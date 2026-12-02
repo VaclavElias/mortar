@@ -1,0 +1,42 @@
+# Mortar
+
+Mortar is an open-source app for managing everything you're working on - personal, work, home, or anything else - in one place.
+
+Most tools force each task into a single project. Mortar doesn't: an item lives once and can belong to as many projects as it needs, the same way a Gmail message can carry several labels.
+
+> [!NOTE]
+> Mortar is at the very start of development. The repository holds the project skeleton and the plan; the features below are what it is being built towards.
+
+## Planned features
+
+- One list for everything - a fast, Gmail-style list with an inbox for quick capture
+- Items in multiple projects - no duplicates, no choosing where something "really" belongs
+- Labels - personal tags that cut across projects
+- Card view - see your items as a masonry wall of cards
+- Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
+- Sharing - invite others to individual projects
+
+## Run it
+
+Mortar needs the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+
+```bash
+dotnet run --project src/Mortar
+```
+
+Then open https://localhost:7291.
+
+## Built with
+
+- Blazor Web App with interactive server rendering, on .NET 11
+- Bootstrap 6
+- EF Core, database-agnostic and self-hostable (planned)
+- Google sign-in (planned)
+
+## Contributing
+
+The project is too young for outside contributions to land smoothly, but issues and ideas are welcome. Commit messages follow [.github/git-commit-instructions.md](.github/git-commit-instructions.md), and the roadmap is [notes/now.md](notes/now.md).
+
+## Licence
+
+[MIT](LICENSE)
