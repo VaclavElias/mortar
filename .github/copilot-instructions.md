@@ -19,21 +19,28 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 ## Repository structure
 
-- `src/Mortar`: the Blazor Web App and, for now, the only project. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
+- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
+- `src/Mortar.Services`: the business and data-access services, registered by `AddMortarServices`.
+- `src/Mortar.Infrastructure`: the EF Core `DbContext` and, later, the clients for external systems. Empty until M1 step 2.
+- `src/Mortar.Domain`: entities and enums; references nothing and stays free of EF Core. Empty until M1 step 2.
+- `tests/Mortar.Tests`: xUnit v3 on Microsoft Testing Platform (`global.json` selects it), with AwesomeAssertions.
 - `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, [m1-items.md](../notes/plans/m1-items.md) being the one in hand.
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules.
 - `Mortar.slnx`: the solution.
 
-The solution is split into layers (domain, infrastructure, services, web) when EF Core arrives in M1, as the M1 plan will set out; not in advance.
+References run one way: `Mortar.Web` to `Mortar.Services` to `Mortar.Infrastructure` to `Mortar.Domain`. Do not add a reference in the other direction.
 
-## Build and run
+The target framework, nullable and implicit usings are set once, in the root `Directory.Build.props`, so a project file that lacks them is not missing anything. MSBuild reads only the nearest `Directory.Build.props`: `tests/Directory.Build.props` imports the root one, and any new nested file must do the same.
+
+## Build, run and test
 
 ```bash
 dotnet build Mortar.slnx
-dotnet run --project src/Mortar          # https://localhost:7291
+dotnet run --project src/Mortar.Web          # https://localhost:7291
+dotnet test --project tests/Mortar.Tests/Mortar.Tests.csproj
 ```
 
-There is no test project yet. Until there is one, validate a change with a build that has no warnings, and say so when a change was not run in the browser.
+Validate a change with a build that has no warnings and the tests, and say so when a change was not run in the browser. `dotnet test` needs `--project`, and filters are xUnit's (`--filter-class`, `--filter-method`). Check the test count, not only the exit code: a filter that matches nothing still passes.
 
 ## Working norms
 

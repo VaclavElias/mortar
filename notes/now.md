@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-04: M0 is done, the shell is accepted and has a light and dark switch; the M1 plan is written and waits on Q10 to Q15. No data, no sign-in yet.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Step 1, the solution split, is built and waits on your review; step 2, the schema and the model, is next. No data, no sign-in yet.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,9 +10,9 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review the light and dark switch and the move to Bootstrap classes (2026-12-04).
-- Read [plans/m1-items.md](plans/m1-items.md) and answer Q10 to Q15 in it: the keys, the web project's name, a development sign-in, Markdown, the default labels, deleting. Then say go for step 1, the solution split.
-- For step 3 of M1: create a Google OAuth client (yours; it needs your Google account) and keep its ID and secret for user secrets.
+- Review and commit M1 step 1 (2026-12-05): the rename to `Mortar.Web`, the three new projects, the test project. Then say go for step 2.
+- An empty folder `src/Mortar/wwwroot` was left behind by the rename because another program held it open; delete `src/Mortar` once it lets go.
+- For step 3 of M1: create a Google OAuth client and an Azure Key Vault (yours), with the secret in the vault as `Authentication--Google--ClientSecret`.
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -24,8 +24,8 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Bootstrap 6 Alpha 2 (yours).
     - ✅ Template clean-up and the Mortar shell, accepted; the light and dark switch.
 - 🟡 **M1, items for one user** - the core, usable alone → [plans/m1-items.md](plans/m1-items.md):
-    - ⏸ The M1 plan: written 2026-12-04, waiting on Q10 to Q15.
-    - ⬜ Step 1, the solution split and the test project.
+    - ✅ The M1 plan, with Q10 to Q15 settled (2026-12-05).
+    - 🟡 Step 1, the solution split and the test project (2026-12-05, waiting on your review).
     - ⬜ Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB.
     - ⬜ Step 3, Google sign-in on cookie authentication, `User` and `UserLogin` tables, Data Protection keys persisted.
     - ⬜ Items, projects and labels; the inbox as a project; an item in several projects.
@@ -53,6 +53,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each.
 
+- 2026-12-05: M1 step 1: the web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` and `tests/Mortar.Tests` added; `Directory.Build.props` and `global.json`. Validation: build with no warnings, 2 tests pass, the app runs under the new name with its styles.
+- 2026-12-05: Q10 to Q15 answered; Google's secret goes to Azure Key Vault, loaded as Twenty360 does.
 - 2026-12-04: M1 plan written ([plans/m1-items.md](plans/m1-items.md)); Q8 and Q9 answered and recorded as D23 and D24.
 - 2026-12-04: Light and dark switch added (`theme.js`, D26) and the shell's own CSS replaced by Bootstrap 6 classes where one exists (D25). Validation: build with no warnings; both modes checked in the browser at 1280px, the choice survives a reload; the drawer was not rechecked after the change.
 - 2026-12-04: Template cleaned up (Counter, Weather, the template's layout and CSS removed) and the Mortar shell built on Bootstrap 6: `MainLayout`, `NavMenu`, an `Icon` component, an empty inbox page. Validation: build with no warnings; checked in the browser at desktop width and at 375px, drawer opened and closed; dark mode not looked at.

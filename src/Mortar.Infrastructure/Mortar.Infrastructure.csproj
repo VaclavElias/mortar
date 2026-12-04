@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mortar.Domain\Mortar.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

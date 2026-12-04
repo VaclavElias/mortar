@@ -1,3 +1,11 @@
 <Solution>
-  <Project Path="src/Mortar/Mortar.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Mortar.Domain/Mortar.Domain.csproj" />
+    <Project Path="src/Mortar.Infrastructure/Mortar.Infrastructure.csproj" />
+    <Project Path="src/Mortar.Services/Mortar.Services.csproj" />
+    <Project Path="src/Mortar.Web/Mortar.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mortar.Tests/Mortar.Tests.csproj" />
+  </Folder>
 </Solution>

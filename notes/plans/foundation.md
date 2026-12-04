@@ -59,7 +59,7 @@ An item in M1 has a title, a Markdown body, done or not done, starred, archived,
 
 ## Open questions
 
-None here. The questions for M1 are Q10 to Q15 in [m1-items.md](m1-items.md#open-questions).
+None. Q10 to Q15 were settled on 2026-12-05 and are in [m1-items.md](m1-items.md#settled-questions).
 
 ## Steps
 

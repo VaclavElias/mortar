@@ -18,11 +18,11 @@ sql/                         hand-written scripts, numbered: 001-initial.sql, 00
 src/Mortar.Domain            entities and enums; references nothing
 src/Mortar.Infrastructure    MortarDbContext and the entity configurations (EF Core, SQL Server)
 src/Mortar.Services          ItemService, ProjectService, LabelService, UserService; AddMortarServices
-src/Mortar                   the Blazor Web App: pages, components, sign-in endpoints
+src/Mortar.Web               the Blazor Web App: pages, components, sign-in endpoints
 tests/Mortar.Tests           xUnit v3 on Microsoft Testing Platform, against LocalDB
 ```
 
-References run one way: `Mortar` to `Mortar.Services` to `Mortar.Infrastructure` to `Mortar.Domain`. This is layered rather than strict onion: with no repository layer (D8), a service uses the `DbContext` directly, so it must reference the project that holds it. The domain stays free of EF Core, which is the part of onion that pays off. Shared settings (target framework, nullable, implicit usings) move to a root `Directory.Build.props`.
+References run one way: `Mortar.Web` to `Mortar.Services` to `Mortar.Infrastructure` to `Mortar.Domain`. This is layered rather than strict onion: with no repository layer (D8), a service uses the `DbContext` directly, so it must reference the project that holds it. The domain stays free of EF Core, which is the part of onion that pays off. Shared settings (target framework, nullable, implicit usings) are in the root `Directory.Build.props`; `tests/Directory.Build.props` imports it and adds the test packages. Built in step 1.
 
 ## Schema
 
@@ -40,14 +40,15 @@ One script, `sql/001-initial.sql`, creates everything M1 needs. Each script ends
 | `DataProtectionKeys` | As the EF Core key store expects | D7 |
 | `SchemaVersions` | `Version`, `AppliedAt` | |
 
-Times are UTC in `datetime2(3)`. `ProjectMembers` waits for M3 and arrives in its own script.
+Every `Id` is an `int` identity column (Q10). Times are UTC in `datetime2(3)`. `ProjectMembers` waits for M3 and arrives in its own script.
 
 The mapping is checked, not trusted: a test builds a database from the scripts and reads and writes every entity through the `DbContext`, so a column the script and the model disagree on fails a test.
 
 ## Sign-in
 
-- `AddAuthentication().AddCookie().AddGoogle()`; the client ID and secret come from user secrets (`Authentication:Google:ClientId`, `Authentication:Google:ClientSecret`).
-- Minimal API endpoints `/auth/sign-in` (challenge) and `/auth/sign-out` (D5).
+- `AddAuthentication().AddCookie().AddGoogle()`; the client ID and secret are read from configuration as `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret`.
+- The secret lives in Azure Key Vault (the maintainer's choice, 2026-12-05), loaded the way Twenty360 does it: when `KeyVault:Enabled` is true, `Program.cs` checks that `KeyVault:VaultUri` is an absolute HTTPS address and adds the vault to configuration before any service is registered, with `VisualStudioCredential` in Development and the system-assigned managed identity elsewhere. A vault secret is named with `--` for `:`, so `Authentication--Google--ClientSecret`. The package is `Azure.Extensions.AspNetCore.Configuration.Secrets`. With `KeyVault:Enabled` false the app still starts, and only the development sign-in works.
+- Minimal API endpoints `/auth/sign-in` (challenge) and `/auth/sign-out` (D5), and in Development only `/auth/dev-sign-in`, which signs in a fixed local user (Q12).
 - On the first sign-in, `UserService` creates the `User`, the `UserLogin` and the user's inbox with its default labels, in one transaction. The cookie carries Mortar's user id, not Google's.
 - Every page requires a signed-in user; an anonymous visitor sees a sign-in page.
 - A scoped `CurrentUser` gives services the user id. Every query filters on it; there is no query without an owner.
@@ -79,9 +80,9 @@ The list row: a done checkbox, a star, the title, the labels and other projects 
 
 Each step is one reviewable change, built and left uncommitted for you; the next starts after you commit.
 
-1. **Split the solution.** The three new projects and the test project, empty but wired; `Directory.Build.props`. Validation: the solution builds with no warnings; one placeholder test runs.
+1. ✅ **Split the solution** (2026-12-05, waiting on your review). The web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` with `AddMortarServices`, and `tests/Mortar.Tests`; `Directory.Build.props` and `global.json`. Validation: the solution builds with no warnings, 2 tests pass, the app runs with its styles under the new name.
 2. **Schema and model.** `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string, the test fixture that builds a database from the scripts, the mapping test. You run the script on your development database.
-3. **Sign-in.** Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the sign-in page and the user menu. You create the Google OAuth client and put its ID and secret in user secrets.
+3. **Sign-in.** Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. You create the Google OAuth client and the vault, and put the secret in the vault.
 4. **Items in the inbox.** Quick add, the list, done, star, archive; the Starred and Archive pages.
 5. **Projects.** Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23).
 6. **Labels.** Per project with the default set; chips on the row; the label filter.
@@ -89,13 +90,15 @@ Each step is one reviewable change, built and left uncommitted for you; the next
 
 After step 7 this plan is reduced to what stayed open, and the instruction file's "(planned)" sections are rewritten to describe what exists.
 
-## Open questions
+## Settled questions
 
-Each has my recommendation first; answer under the question as before.
+Answered by the maintainer on 2026-12-05.
 
-- **Q10, the keys.** Recommended: `int` identity columns. They are simple to write by hand in SQL and short in a URL. A version 7 GUID sorts by time in .NET but not in SQL Server, which orders `uniqueidentifier` by its last bytes, so it fragments the index like a random GUID. A GUID would only matter for merging databases or hiding counts.
-- **Q11, the web project's name.** Recommended: keep `Mortar`. The alternative is `Mortar.Web`, consistent with the others at the cost of a rename now.
-- **Q12, signing in without Google.** Recommended: a development-only endpoint, `/auth/dev-sign-in`, that signs in a fixed local user and exists only when the environment is Development. It lets steps 4 to 7 and any browser check run before the Google client exists. Without it, step 3 waits on the Google client.
-- **Q13, Markdown.** Recommended: render the body with Markdig, a small, widely used package, with HTML in the source disabled. The alternative is plain text in M1 and Markdown later.
-- **Q14, the default labels.** Recommended: `urgent`, `waiting`, `idea`, `someday`, since a project here is not only software. GitHub's own set (`bug`, `enhancement`, ...) arrives with a linked repository in M4.
-- **Q15, deleting.** Recommended: deleting an item is permanent, since archive already exists as the soft option; deleting a project moves its items that have no other project back to the inbox and deletes nothing else.
+| # | Question | Answer |
+|---|---|---|
+| Q10 | The keys | `int` identity columns |
+| Q11 | The web project's name | `Mortar.Web` (renamed in step 1) |
+| Q12 | Signing in without Google | A development-only `/auth/dev-sign-in` endpoint |
+| Q13 | Markdown | Markdig, with HTML in the source disabled |
+| Q14 | The default labels | `urgent`, `waiting`, `idea`, `someday` |
+| Q15 | Deleting | An item is deleted for good; deleting a project moves its items that have no other project back to the inbox |

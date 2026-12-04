@@ -3,7 +3,7 @@
   "items": [
     {
       "name": "libman.json",
-      "path": "src\\Mortar\\libman.json"
+      "path": "src\\Mortar.Web\\libman.json"
     },
     {
       "name": "now.md",

@@ -21,7 +21,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 Mortar needs the [.NET 11 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-dotnet run --project src/Mortar
+dotnet run --project src/Mortar.Web
 ```
 
 Then open https://localhost:7291.
