@@ -1,0 +1,55 @@
+.icon {
+    flex-shrink: 0;
+}
+
+.page-title {
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+    padding: 4rem 1rem;
+    color: var(--bs-fg-3);
+    text-align: center;
+}
+
+.empty-state-title {
+    margin: 0.75rem 0 0;
+    font-weight: 600;
+    color: var(--bs-fg-body);
+}
+
+.empty-state-text {
+    margin: 0;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+.validation-message {
+    color: #e50000;
+}
+
+.blazor-error-boundary {
+    padding: 1rem;
+    color: white;
+    background: #b32121;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }

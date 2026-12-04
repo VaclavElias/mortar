@@ -1,0 +1,41 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <header class="app-bar">
+        <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+            <Icon Name="IconName.Menu" Size="20" />
+        </button>
+
+        <a class="app-brand" href="">Mortar</a>
+
+        <label class="app-search">
+            <Icon Name="IconName.Search" />
+            <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
+        </label>
+    </header>
+
+    <div class="app-body">
+        <aside class="app-sidebar">
+            <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
+                <div class="drawer-header lg:d-none">
+                    <span class="drawer-title app-brand">Mortar</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+                </div>
+
+                <div class="drawer-body">
+                    <NavMenu />
+                </div>
+            </dialog>
+        </aside>
+
+        <main class="app-main">
+            @Body
+        </main>
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

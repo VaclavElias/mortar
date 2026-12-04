@@ -10,21 +10,21 @@ These repository instructions guide GitHub Copilot, Claude and similar AI assist
 Mortar is an open-source app for managing personal, work, home or any other projects in one place. An item lives once and can belong to several projects, the way a Gmail message carries several labels. It has a Gmail-style list with an inbox, labels, and a masonry card view. Projects can later be linked to GitHub Issues or Azure DevOps, and shared with other users.
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled.
-- **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha).
-- **Data (planned):** EF Core, database-agnostic; SQL Server (Azure SQL) first, SQLite for development and tests.
+- **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
+- **Data (planned):** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts, not EF Core migrations.
 - **Authentication (planned):** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity.
-- **Hosting (planned):** Azure App Service to start with; self-hostable.
+- **Hosting (planned):** not decided; the maintainer's to research.
 
 "Planned" means decided and not built. The decisions and the open questions are in [notes/plans/foundation.md](../notes/plans/foundation.md). Do not write code that assumes a planned part exists; check the tree first.
 
 ## Repository structure
 
-- `src/Mortar`: the Blazor Web App and, for now, the only project. `Program.cs` is the composition root; `Components/Layout` holds the layouts, `Components/Pages` the routable pages, `wwwroot` the static assets.
+- `src/Mortar`: the Blazor Web App and, for now, the only project. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
 - `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work.
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules.
 - `Mortar.slnx`: the solution.
 
-The solution is split into more projects (domain, data, integrations) only when the first code that needs the split arrives, not in advance.
+The solution is split into layers (domain, infrastructure, services, web) when EF Core arrives in M1, as the M1 plan will set out; not in advance.
 
 ## Build and run
 
@@ -97,12 +97,38 @@ StateHasChanged();
 - Component styles go in `.razor.css`. Use Bootstrap utilities and components before writing custom CSS.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
+- Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
+
+## Bootstrap 6
+
+Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version 5 fail silently. Check a class against `wwwroot/lib/bootstrap/css/bootstrap.css` or the documentation before using it: the index is https://getbootstrap.com/llms.txt, the pages are under https://getbootstrap.com/docs/6.0/, and the migration guide is https://getbootstrap.com/docs/6.0/guides/migration/.
+
+| Bootstrap 5 | Bootstrap 6 |
+|---|---|
+| `btn btn-primary`, `btn-outline-primary` | `btn-solid theme-primary`, `btn-outline theme-primary`; also `btn-subtle`, `btn-text`, `btn-icon` |
+| A colour per component (`alert-danger`, `badge bg-primary`) | The component with `theme-primary`, `theme-secondary`, `theme-danger` and so on |
+| `d-md-none`, `col-md-6`, `p-lg-3` | A prefix: `md:d-none`, `md:col-6`, `lg:p-3` |
+| `xxl` | `2xl`; the breakpoints are 1024px for `lg`, 1280px for `xl`, 1536px for `2xl` |
+| `offcanvas` on a `div` | `drawer` on a `dialog`, with `data-bs-toggle="drawer"`; `lg:drawer` is inline from `lg` up |
+| `modal` | `dialog` on a `dialog` element, with `dialog-header`, `dialog-body`, `dialog-footer` |
+| `dropdown-menu`, `dropdown-item` | `menu`, `menu-item`, with `data-bs-toggle="menu"`; no wrapper and no `dropdown-toggle` |
+| `form-check-input` | `check` on the input, inside `form-field` |
+| `text-muted`, `text-body-secondary`, `bg-body-tertiary` | `fg-2`, `fg-3` and `bg-1`, `bg-2`, `bg-3` |
+| `text-danger` | `fg-danger` |
+| `fs-5` | `fs-xs` to `fs-6xl` |
+| `--bs-body-bg`, `--bs-body-color` | `--bs-bg-body`, `--bs-fg-body`, with `--bs-bg-1` to `--bs-bg-3` and `--bs-fg-2`, `--bs-fg-3` |
+
+- Light and dark follow the system setting through `color-scheme` and `light-dark()`; `data-bs-theme="dark"` on an element forces a mode. Use the `--bs-*` variables in custom CSS, never a fixed colour, so both modes work.
+- The script is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
+- An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; `NavMenu` wraps its content in a column for that reason.
 
 ## Data access (planned)
 
 - EF Core through `IDbContextFactory<TContext>`, one context per operation. A scoped `DbContext` lives as long as the circuit and goes stale.
 - No repository or unit-of-work layer over EF Core.
-- Database-agnostic: the provider is chosen in configuration, migrations live in one assembly per provider, and provider-specific features (full-text search, for one) sit behind an interface.
+- SQL Server is the only supported database for now, on LocalDB in development. Keep SQL Server-only features (full-text search, for one) behind an interface, so a second provider stays possible.
+- No EF Core migrations. A schema change is a hand-written SQL script that the maintainer runs; say in the handoff which script a change needs.
+- Tests run against LocalDB in a database of their own, built from the same scripts, never against the development database.
 - Business and data-access logic lives in services, registered through one `IServiceCollection` extension method. Do not copy a query into a second service; move it to the service that owns the entity and depend on that.
 
 ## Notes and work queue

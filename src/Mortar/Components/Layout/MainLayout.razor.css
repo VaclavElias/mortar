@@ -1,0 +1,102 @@
+.app-shell {
+    --app-bar-height: 3.5rem;
+    --app-sidebar-width: 16rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--bs-bg-1);
+}
+
+.app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    height: var(--app-bar-height);
+    padding-inline: 1rem;
+    background-color: var(--bs-bg-1);
+}
+
+.app-brand {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--bs-fg-body);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+}
+
+.app-search {
+    display: flex;
+    flex: 1;
+    gap: 0.75rem;
+    align-items: center;
+    max-width: 45rem;
+    height: 2.5rem;
+    padding-inline: 1rem;
+    margin-inline: auto;
+    color: var(--bs-fg-2);
+    background-color: var(--bs-bg-2);
+    border-radius: 2rem;
+}
+
+    .app-search:focus-within {
+        background-color: var(--bs-bg-body);
+        outline: 2px solid var(--bs-primary-base);
+    }
+
+.app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--bs-bg-body);
+}
+
+@media (min-width: 1024px) {
+    .app-brand {
+        width: calc(var(--app-sidebar-width) - 1rem);
+        padding-inline-start: 0.75rem;
+    }
+
+    .app-sidebar {
+        position: sticky;
+        top: var(--app-bar-height);
+        flex-shrink: 0;
+        width: var(--app-sidebar-width);
+        height: calc(100vh - var(--app-bar-height));
+        overflow-y: auto;
+    }
+
+    .app-main {
+        margin: 0 0.75rem 0.75rem 0;
+        border-radius: 1rem;
+    }
+}
+
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
