@@ -1,6 +1,6 @@
 # M1, items for one user
 
-The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; nothing here is built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
+The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; steps 1 and 2 are built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
 
 ## Goal
 
@@ -42,6 +42,15 @@ One script, `sql/001-initial.sql`, creates everything M1 needs. Each script ends
 
 Every `Id` is an `int` identity column (Q10). Times are UTC in `datetime2(3)`. `ProjectMembers` waits for M3 and arrives in its own script.
 
+A script is one batch in one transaction and refuses to run twice. To set up the development database once:
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Mortar"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d Mortar -b -i sql\001-initial.sql
+```
+
+Deleting a user does not cascade to projects and items (SQL Server refuses the two cascade paths to `ItemProjects`); a service that deletes a user will delete those first. `DataProtectionKeys` is created now and mapped in step 3.
+
 The mapping is checked, not trusted: a test builds a database from the scripts and reads and writes every entity through the `DbContext`, so a column the script and the model disagree on fails a test.
 
 ## Sign-in
@@ -80,8 +89,8 @@ The list row: a done checkbox, a star, the title, the labels and other projects 
 
 Each step is one reviewable change, built and left uncommitted for you; the next starts after you commit.
 
-1. ✅ **Split the solution** (2026-12-05, waiting on your review). The web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` with `AddMortarServices`, and `tests/Mortar.Tests`; `Directory.Build.props` and `global.json`. Validation: the solution builds with no warnings, 2 tests pass, the app runs with its styles under the new name.
-2. **Schema and model.** `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string, the test fixture that builds a database from the scripts, the mapping test. You run the script on your development database.
+1. ✅ **Split the solution** (2026-12-05, committed). The web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` with `AddMortarServices`, and `tests/Mortar.Tests`; `Directory.Build.props` and `global.json`. Validation: the solution builds with no warnings, 2 tests pass, the app runs with its styles under the new name.
+2. ✅ **Schema and model** (2026-12-05, waiting on your review). `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string in `appsettings.Development.json`, the test fixture that builds a database from the scripts, the mapping tests. Validation: build with no warnings, 8 tests pass, 4 of them against LocalDB. You run the script on your development database.
 3. **Sign-in.** Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. You create the Google OAuth client and the vault, and put the secret in the vault.
 4. **Items in the inbox.** Quick add, the list, done, star, archive; the Starred and Archive pages.
 5. **Projects.** Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23).

@@ -1,0 +1,129 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Mortar.Domain;
+
+namespace Mortar.Tests.Database;
+
+/// <summary>
+/// Proves that the hand-written scripts and the EF Core model describe the same database.
+/// </summary>
+public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime Now = new(2026, 12, 5, 10, 30, 0, 123, DateTimeKind.Utc);
+
+    [Fact]
+    public async Task Scripts_RecordTheirVersion()
+    {
+        var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
+
+        version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task EveryEntity_IsWrittenAndReadBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        int itemId;
+
+        await using (var context = database.CreateContext())
+        {
+            var user = NewUser("mapping");
+            user.Logins.Add(new UserLogin { Provider = "google", ProviderKey = Guid.NewGuid().ToString("N") });
+
+            var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now };
+            var home = new Project { Name = "Home", CreatedAt = Now };
+            var urgent = new Label { Name = "urgent", Colour = "danger" };
+            home.Labels.Add(urgent);
+            user.Projects.AddRange([inbox, home]);
+
+            var item = new Item { Owner = user, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = Now, UpdatedAt = Now };
+            item.Projects.AddRange([inbox, home]);
+            item.Labels.Add(urgent);
+
+            context.AddRange(user, item);
+            await context.SaveChangesAsync(token);
+
+            itemId = item.Id;
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var item = await context.Items
+                .Include(i => i.Owner!).ThenInclude(u => u.Logins)
+                .Include(i => i.Projects).ThenInclude(p => p.Labels)
+                .Include(i => i.Labels)
+                .AsSplitQuery()
+                .SingleAsync(i => i.Id == itemId, token);
+
+            item.Title.Should().Be("Renew the car insurance");
+            item.Body.Should().Be("Before **March**.");
+            item.IsStarred.Should().BeTrue();
+            item.IsDone.Should().BeFalse();
+            item.IsArchived.Should().BeFalse();
+            item.CreatedAt.Should().Be(Now);
+            item.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+            item.Owner!.Email.Should().Be("mapping@example.com");
+            item.Owner.Logins.Should().ContainSingle(l => l.Provider == "google");
+            item.Projects.Select(p => p.Name).Should().BeEquivalentTo("Inbox", "Home");
+            item.Projects.Single(p => p.Name == "Home").Labels.Should().ContainSingle(l => l.Name == "urgent");
+            item.Labels.Should().ContainSingle(l => l.Colour == "danger");
+        }
+    }
+
+    [Fact]
+    public async Task ASecondInbox_IsRefused()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        await using var context = database.CreateContext();
+        var user = NewUser("inbox");
+        user.Projects.Add(new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now });
+        user.Projects.Add(new Project { Name = "Second inbox", IsInbox = true, CreatedAt = Now });
+        context.Add(user);
+
+        var act = () => context.SaveChangesAsync(token);
+
+        (await act.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*UX_Projects_OwnerId_Inbox*");
+    }
+
+    [Fact]
+    public async Task DeletingAProject_RemovesItsLabelsAndMemberships_ButNotTheItem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        int itemId, projectId;
+
+        await using (var context = database.CreateContext())
+        {
+            var user = NewUser("delete");
+            var work = new Project { Name = "Work", CreatedAt = Now };
+            var waiting = new Label { Name = "waiting", Colour = "warning" };
+            work.Labels.Add(waiting);
+            user.Projects.Add(work);
+
+            var item = new Item { Owner = user, Title = "Fix the login bug", CreatedAt = Now, UpdatedAt = Now };
+            item.Projects.Add(work);
+            item.Labels.Add(waiting);
+
+            context.AddRange(user, item);
+            await context.SaveChangesAsync(token);
+
+            (itemId, projectId) = (item.Id, work.Id);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            await context.Projects.Where(p => p.Id == projectId).ExecuteDeleteAsync(token);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var item = await context.Items.Include(i => i.Projects).Include(i => i.Labels).SingleAsync(i => i.Id == itemId, token);
+
+            item.Projects.Should().BeEmpty();
+            item.Labels.Should().BeEmpty();
+            (await context.Labels.AnyAsync(l => l.ProjectId == projectId, token)).Should().BeFalse();
+        }
+    }
+
+    private static User NewUser(string name) => new() { DisplayName = name, Email = $"{name}@example.com", CreatedAt = Now };
+}

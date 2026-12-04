@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Mortar.Infrastructure;
 
 namespace Mortar.Services;
 
@@ -8,11 +10,14 @@ namespace Mortar.Services;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds every Mortar service. The web project calls this once from <c>Program.cs</c>.
+    /// Adds every Mortar service and the database context factory they use. The web project calls this once from <c>Program.cs</c>.
     /// </summary>
-    public static IServiceCollection AddMortarServices(this IServiceCollection services)
+    public static IServiceCollection AddMortarServices(this IServiceCollection services, string connectionString)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.AddDbContextFactory<MortarDbContext>(options => options.UseSqlServer(connectionString));
 
         return services;
     }

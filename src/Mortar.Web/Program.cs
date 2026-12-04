@@ -7,7 +7,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddMortarServices();
+var connectionString = builder.Configuration.GetConnectionString("Mortar")
+    ?? throw new InvalidOperationException("The connection string 'ConnectionStrings:Mortar' is missing. Set it in appsettings.Development.json, in user secrets or in the environment.");
+
+builder.Services.AddMortarServices(connectionString);
 
 var app = builder.Build();
 

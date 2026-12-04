@@ -11,7 +11,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled.
 - **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
-- **Data (planned):** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts, not EF Core migrations.
+- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema and the model exist; no service reads or writes yet.
 - **Authentication (planned):** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity.
 - **Hosting (planned):** not decided; the maintainer's to research.
 
@@ -21,9 +21,10 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 - `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
 - `src/Mortar.Services`: the business and data-access services, registered by `AddMortarServices`.
-- `src/Mortar.Infrastructure`: the EF Core `DbContext` and, later, the clients for external systems. Empty until M1 step 2.
-- `src/Mortar.Domain`: entities and enums; references nothing and stays free of EF Core. Empty until M1 step 2.
-- `tests/Mortar.Tests`: xUnit v3 on Microsoft Testing Platform (`global.json` selects it), with AwesomeAssertions.
+- `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
+- `src/Mortar.Domain`: the entities (`User`, `UserLogin`, `Project`, `Label`, `Item`) and enums; references nothing and stays free of EF Core.
+- `sql/`: the schema as numbered, hand-written scripts (`001-initial.sql`); each ends by recording its number in `SchemaVersions`.
+- `tests/Mortar.Tests`: xUnit v3 on Microsoft Testing Platform (`global.json` selects it), with AwesomeAssertions. `Database/DatabaseFixture` builds a LocalDB database from `sql/` for a test class and drops it afterwards.
 - `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, [m1-items.md](../notes/plans/m1-items.md) being the one in hand.
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules.
 - `Mortar.slnx`: the solution.
@@ -131,13 +132,14 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 - The script is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
 - An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; `NavMenu` wraps its content in a column for that reason.
 
-## Data access (planned)
+## Data access
 
-- EF Core through `IDbContextFactory<TContext>`, one context per operation. A scoped `DbContext` lives as long as the circuit and goes stale.
+- EF Core through `IDbContextFactory<MortarDbContext>`, one context per operation. A scoped `DbContext` lives as long as the circuit and goes stale. `AddMortarServices` registers the factory from `ConnectionStrings:Mortar`.
 - No repository or unit-of-work layer over EF Core.
 - SQL Server is the only supported database for now, on LocalDB in development. Keep SQL Server-only features (full-text search, for one) behind an interface, so a second provider stays possible.
-- No EF Core migrations. A schema change is a hand-written SQL script that the maintainer runs; say in the handoff which script a change needs.
-- Tests run against LocalDB in a database of their own, built from the same scripts, never against the development database.
+- No EF Core migrations. A schema change is a new numbered script in `sql/` that the maintainer runs, with the matching change in `MortarDbContext`; say in the handoff which script a change needs. Never edit a script that has been committed. `SchemaMappingTests` reads and writes every entity against a database built from the scripts, so extend it with each new table or column.
+- Times are UTC in `datetime2(3)`; the context's convention converts every `DateTime`, so do not configure one per property.
+- Tests run against LocalDB in a database of their own, built from the same scripts, never against the development database. Each test creates its own user, so tests sharing a database do not see each other's rows.
 - Business and data-access logic lives in services, registered through one `IServiceCollection` extension method. Do not copy a query into a second service; move it to the service that owns the entity and depend on that.
 
 ## Notes and work queue

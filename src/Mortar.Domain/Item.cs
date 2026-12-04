@@ -1,0 +1,34 @@
+namespace Mortar.Domain;
+
+/// <summary>
+/// One thing to do or keep. It lives once and belongs to one or more projects.
+/// </summary>
+public class Item
+{
+    public int Id { get; set; }
+
+    public int OwnerId { get; set; }
+
+    public User? Owner { get; set; }
+
+    public required string Title { get; set; }
+
+    /// <summary>
+    /// The item's text, as Markdown.
+    /// </summary>
+    public string Body { get; set; } = "";
+
+    public bool IsDone { get; set; }
+
+    public bool IsStarred { get; set; }
+
+    public bool IsArchived { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+
+    public List<Project> Projects { get; } = [];
+
+    public List<Label> Labels { get; } = [];
+}

@@ -30,7 +30,7 @@ Then open https://localhost:7291.
 
 - Blazor Web App with interactive server rendering, on .NET 11
 - Bootstrap 6
-- EF Core on SQL Server (planned)
+- EF Core on SQL Server, with LocalDB in development
 - Google sign-in (planned)
 
 ## Contributing

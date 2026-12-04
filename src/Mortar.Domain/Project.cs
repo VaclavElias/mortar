@@ -1,0 +1,23 @@
+namespace Mortar.Domain;
+
+/// <summary>
+/// A container of items with its own labels. Every user has one inbox project, which cannot be deleted.
+/// </summary>
+public class Project
+{
+    public int Id { get; set; }
+
+    public int OwnerId { get; set; }
+
+    public User? Owner { get; set; }
+
+    public required string Name { get; set; }
+
+    public bool IsInbox { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public List<Label> Labels { get; } = [];
+
+    public List<Item> Items { get; } = [];
+}

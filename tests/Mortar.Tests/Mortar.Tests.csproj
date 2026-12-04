@@ -4,4 +4,9 @@
     <ProjectReference Include="..\..\src\Mortar.Services\Mortar.Services.csproj" />
   </ItemGroup>
 
+  <!-- The schema scripts travel with the tests, so a test database is built from the same files the maintainer runs. -->
+  <ItemGroup>
+    <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

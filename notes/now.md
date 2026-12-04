@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Step 1, the solution split, is built and waits on your review; step 2, the schema and the model, is next. No data, no sign-in yet.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Step 1, the solution split, is committed; step 2, the schema and the model, is built and waits on your review. Nothing reads or writes data yet, and there is no sign-in.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,8 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit M1 step 1 (2026-12-05): the rename to `Mortar.Web`, the three new projects, the test project. Then say go for step 2.
-- An empty folder `src/Mortar/wwwroot` was left behind by the rename because another program held it open; delete `src/Mortar` once it lets go.
+- Review and commit M1 step 2 (2026-12-05): `sql/001-initial.sql`, the entities, `MortarDbContext`, the connection string, the database tests. Then say go for step 3.
+- Create your development database and run the script on it; the commands are in [plans/m1-items.md](plans/m1-items.md#schema). The app starts without it, but step 3 needs it.
 - For step 3 of M1: create a Google OAuth client and an Azure Key Vault (yours), with the secret in the vault as `Authentication--Google--ClientSecret`.
 - Hosting is yours to research (D14).
 
@@ -25,8 +25,8 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Template clean-up and the Mortar shell, accepted; the light and dark switch.
 - 🟡 **M1, items for one user** - the core, usable alone → [plans/m1-items.md](plans/m1-items.md):
     - ✅ The M1 plan, with Q10 to Q15 settled (2026-12-05).
-    - 🟡 Step 1, the solution split and the test project (2026-12-05, waiting on your review).
-    - ⬜ Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB.
+    - ✅ Step 1, the solution split and the test project (2026-12-05).
+    - 🟡 Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB (2026-12-05, waiting on your review).
     - ⬜ Step 3, Google sign-in on cookie authentication, `User` and `UserLogin` tables, Data Protection keys persisted.
     - ⬜ Items, projects and labels; the inbox as a project; an item in several projects.
     - ⬜ The list view: inbox, archive, star, bulk select, a filter by project and label.
@@ -53,6 +53,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each.
 
+- 2026-12-05: M1 step 2: `sql/001-initial.sql` (nine tables), the five entities, `MortarDbContext` with a UTC time convention, `AddMortarServices` taking the connection string, `ConnectionStrings:Mortar` for development, and a test fixture that builds a LocalDB database from the scripts. Validation: build with no warnings, 8 tests pass (4 of them against LocalDB: every entity written and read back, the second inbox refused, a project delete cascading, the schema version), the test database dropped afterwards. The script was not run on a development database and the app was not started.
 - 2026-12-05: M1 step 1: the web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` and `tests/Mortar.Tests` added; `Directory.Build.props` and `global.json`. Validation: build with no warnings, 2 tests pass, the app runs under the new name with its styles.
 - 2026-12-05: Q10 to Q15 answered; Google's secret goes to Azure Key Vault, loaded as Twenty360 does.
 - 2026-12-04: M1 plan written ([plans/m1-items.md](plans/m1-items.md)); Q8 and Q9 answered and recorded as D23 and D24.
