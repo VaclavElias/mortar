@@ -1,10 +1,13 @@
-using Mortar.Components;
+using Mortar.Services;
+using Mortar.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddMortarServices();
 
 var app = builder.Build();
 

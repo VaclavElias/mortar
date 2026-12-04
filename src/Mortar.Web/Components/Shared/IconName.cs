@@ -1,4 +1,4 @@
-namespace Mortar.Components.Shared;
+namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// The icons <see cref="Icon"/> can draw.
