@@ -1,24 +1,29 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="app-shell">
-    <header class="app-bar">
+<div class="app-shell d-flex flex-column min-vh-100 bg-1">
+    <header class="app-bar sticky-top d-flex align-items-center gap-4 px-5 bg-1">
         <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
             <Icon Name="IconName.Menu" Size="20" />
         </button>
 
-        <a class="app-brand" href="">Mortar</a>
+        <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="">Mortar</a>
 
-        <label class="app-search">
+        <label class="app-search d-flex flex-fill align-items-center gap-4 px-5 mx-auto fg-2 bg-2 rounded-pill">
             <Icon Name="IconName.Search" />
             <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
         </label>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
+            <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
+            <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
+        </button>
     </header>
 
-    <div class="app-body">
-        <aside class="app-sidebar">
+    <div class="d-flex flex-fill min-w-0">
+        <aside class="app-sidebar lg:flex-shrink-0">
             <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
                 <div class="drawer-header lg:d-none">
-                    <span class="drawer-title app-brand">Mortar</span>
+                    <span class="drawer-title fs-lg fw-semibold">Mortar</span>
                     <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
                 </div>
 
@@ -28,7 +33,7 @@
             </dialog>
         </aside>
 
-        <main class="app-main">
+        <main class="app-main flex-fill min-w-0 p-7 bg-body lg:me-4 lg:mb-4">
             @Body
         </main>
     </div>

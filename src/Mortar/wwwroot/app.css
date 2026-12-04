@@ -1,31 +1,9 @@
-.icon {
-    flex-shrink: 0;
-}
+/* Bootstrap 6 classes come first; this file holds only what Bootstrap has no class for. */
 
-.page-title {
-    margin-bottom: 1rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-}
-
-.empty-state {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    align-items: center;
-    padding: 4rem 1rem;
-    color: var(--bs-fg-3);
-    text-align: center;
-}
-
-.empty-state-title {
-    margin: 0.75rem 0 0;
-    font-weight: 600;
-    color: var(--bs-fg-body);
-}
-
-.empty-state-text {
-    margin: 0;
+/* The theme switch shows the moon in light mode and the sun in dark mode (theme.js sets data-bs-theme). */
+[data-bs-theme=dark] .theme-icon-when-light,
+[data-bs-theme=light] .theme-icon-when-dark {
+    display: none;
 }
 
 h1:focus {

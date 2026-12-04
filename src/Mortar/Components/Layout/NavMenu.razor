@@ -1,23 +1,23 @@
-﻿<div class="nav-menu">
-    <button type="button" class="btn-solid theme-primary new-item" disabled>
+﻿<div class="vstack min-w-0 lg:px-4 lg:py-3">
+    <button type="button" class="btn-solid theme-primary rounded-pill align-self-start gap-3 mb-5" disabled>
         <Icon Name="IconName.Plus" /> New item
     </button>
 
-    <nav class="nav flex-column" aria-label="Views">
-        <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+    <nav class="nav flex-column flex-nowrap" aria-label="Views">
+        <NavLink class="nav-link rounded-pill" href="" Match="NavLinkMatch.All">
             <Icon Name="IconName.Inbox" /> Inbox
         </NavLink>
-        <span class="nav-link disabled" aria-disabled="true">
+        <span class="nav-link rounded-pill disabled" aria-disabled="true">
             <Icon Name="IconName.Star" /> Starred
         </span>
-        <span class="nav-link disabled" aria-disabled="true">
+        <span class="nav-link rounded-pill disabled" aria-disabled="true">
             <Icon Name="IconName.Archive" /> Archive
         </span>
     </nav>
 
-    <h2 class="nav-heading">Projects</h2>
-    <p class="nav-empty"><Icon Name="IconName.Folder" /> No projects yet</p>
+    <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Projects</h2>
+    <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Folder" /> No projects yet</p>
 
-    <h2 class="nav-heading">Labels</h2>
-    <p class="nav-empty"><Icon Name="IconName.Tag" /> No labels yet</p>
+    <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Labels</h2>
+    <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Tag" /> No labels yet</p>
 </div>

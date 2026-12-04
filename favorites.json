@@ -2,6 +2,10 @@
   "version": 2,
   "items": [
     {
+      "name": "libman.json",
+      "path": "src\\Mortar\\libman.json"
+    },
+    {
       "name": "now.md",
       "path": "notes\\now.md"
     }

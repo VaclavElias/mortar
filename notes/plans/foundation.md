@@ -51,14 +51,15 @@ An item in M1 has a title, a Markdown body, done or not done, starred, archived,
 | D19 | The GitHub connection is a GitHub App (2026-12-04) | Installed on chosen repositories; delivers webhooks |
 | D20 | Tests from M1: xUnit v3 on Microsoft Testing Platform against LocalDB. A test run builds its own database from the SQL scripts and drops it; each test creates its own user, so tests do not see each other's rows. No Linux CI (2026-12-04) | The same engine as production; the scripts are tested too; development data is never touched |
 | D21 | The notes folder is tracked and public; no secrets in it (2026-12-04) | An open-source project can show its plan |
-| D22 | The shell is Gmail-style: a top bar with search, a sidebar with the views, projects and labels that is inline from 1024px and a drawer below (2026-12-04, built, waiting on the maintainer's verdict) | The list is the product; the navigation stays out of its way |
+| D22 | The shell is Gmail-style: a top bar with search, a sidebar with the views, projects and labels that is inline from 1024px and a drawer below (built and accepted 2026-12-04) | The list is the product; the navigation stays out of its way |
+| D23 | Adding an item to another project takes it out of the inbox; removing its last project puts it back (2026-12-04) | As archiving does in Gmail; the inbox holds only what is not sorted yet |
+| D24 | An inbox item carries only the inbox's own labels, and they do not follow it into another project; "copy label to project" can come later (2026-12-04) | Follows from D17; simple first |
+| D25 | Bootstrap 6 classes first; a class of Mortar's own only where Bootstrap has none (2026-12-04) | The maintainer's rule; less CSS to keep, and light and dark come for free |
+| D26 | A light and dark switch in the top bar, kept in the browser's local storage; without a choice the system setting is followed (2026-12-04, built) | Both modes are tested from the start |
 
 ## Open questions
 
-Each has my recommendation first.
-
-- **Q8, leaving the inbox.** Recommended: adding an item to another project takes it out of the inbox, as archiving does in Gmail, and removing its last project puts it back. The alternative keeps it in both until it is removed by hand.
-- **Q9, labels of the inbox.** With D17 an inbox item can carry only the inbox's own labels, and they do not follow it into another project. Recommended: accept that, and offer "copy label to project" later if it is missed.
+None here. The questions for M1 are Q10 to Q15 in [m1-items.md](m1-items.md#open-questions).
 
 ## Steps
 

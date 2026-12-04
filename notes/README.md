@@ -10,7 +10,8 @@ Links run one way, from here outwards: source code and the README do not cite a 
 |---|---|---|
 | [`now.md`](now.md) | **Open this first.** What waits on the maintainer, the roadmap by milestone, and what is done | Ongoing |
 | [`plans/`](plans) | One document per piece of planned work, settled before building | Reduced to what is open when the work lands |
-| [`plans/foundation.md`](plans/foundation.md) | The concept, the domain model, the decisions taken so far and the open questions | Until the first milestones are built |
+| [`plans/foundation.md`](plans/foundation.md) | The concept, the domain model and the numbered decisions | Until the first milestones are built |
+| [`plans/m1-items.md`](plans/m1-items.md) | The plan for M1: the solution layout, the schema, sign-in, services, pages, the seven steps and the open questions | Until M1 lands |
 
 ## How to use them
 

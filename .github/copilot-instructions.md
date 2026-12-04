@@ -20,7 +20,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 ## Repository structure
 
 - `src/Mortar`: the Blazor Web App and, for now, the only project. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
-- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work.
+- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, [m1-items.md](../notes/plans/m1-items.md) being the one in hand.
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules.
 - `Mortar.slnx`: the solution.
 
@@ -94,7 +94,7 @@ StateHasChanged();
 - Pages declare their route with `@page` and live in `Components/Pages`; layouts live in `Components/Layout`.
 - Keep pages and components thin: they orchestrate services and do not query the database.
 - A simple component stays in one `.razor` file; a complex one uses `.razor` with a `.razor.cs` code-behind.
-- Component styles go in `.razor.css`. Use Bootstrap utilities and components before writing custom CSS.
+- **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
 - Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
@@ -118,7 +118,9 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 | `fs-5` | `fs-xs` to `fs-6xl` |
 | `--bs-body-bg`, `--bs-body-color` | `--bs-bg-body`, `--bs-fg-body`, with `--bs-bg-1` to `--bs-bg-3` and `--bs-fg-2`, `--bs-fg-3` |
 
-- Light and dark follow the system setting through `color-scheme` and `light-dark()`; `data-bs-theme="dark"` on an element forces a mode. Use the `--bs-*` variables in custom CSS, never a fixed colour, so both modes work.
+- The spacing scale is not version 5's: `1` is 4px, `2` 6px, `3` 8px, `4` 12px, `5` 16px, `6` 20px, `7` 24px, `8` 28px, `9` 32px, and it continues past `9`. `p-3` is 8px, not 16px.
+- `rounded-1` to `rounded-9` run from small to 1rem; `rounded-pill` and `rounded-circle` remain. Radius utilities have no responsive prefix.
+- Light and dark: `wwwroot/theme.js` sets `data-bs-theme` on `<html>` before the page paints, from the choice in local storage or else the system setting, and any element with `data-theme-toggle` switches it. Use the `--bs-*` variables in custom CSS, never a fixed colour, so both modes work, and check a new page in both.
 - The script is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
 - An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; `NavMenu` wraps its content in a column for that reason.
 

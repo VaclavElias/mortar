@@ -12,5 +12,7 @@ public enum IconName
     Star,
     Archive,
     Folder,
-    Tag
+    Tag,
+    Sun,
+    Moon
 }
