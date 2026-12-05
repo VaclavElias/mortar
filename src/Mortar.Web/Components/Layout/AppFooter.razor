@@ -5,7 +5,8 @@
 @inject IHostEnvironment HostEnvironment
 @inject TimeProvider TimeProvider
 
-@* One line about the app, along the bottom of the shell's footer and over a season's artwork. *@
+@* One line about the app, along the bottom of whatever positioned box holds it: the shell's footer or the sign-in page,
+   over a season's artwork in both. *@
 <p class="position-absolute bottom-0 start-0 w-100 mb-0 px-5 pb-1 fs-xs fg-2 text-center text-truncate">
     &copy; @TimeProvider.GetUtcNow().Year Mortar
     <span class="mx-2" aria-hidden="true">🍁</span>
