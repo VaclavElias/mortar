@@ -1,4 +1,4 @@
-<svg class="flex-shrink-0" width="@Size" height="@Size" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)Shapes)</svg>
+<svg class="flex-shrink-0" width="@Size" height="@Size" viewBox="0 0 16 16" fill="@(IsFilled ? "currentColor" : "none")" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)Shapes)</svg>
 
 @code {
     [Parameter, EditorRequired]
@@ -6,6 +6,9 @@
 
     [Parameter]
     public int Size { get; set; } = 16;
+
+    [Parameter]
+    public bool IsFilled { get; set; }
 
     private string Shapes => Name switch
     {

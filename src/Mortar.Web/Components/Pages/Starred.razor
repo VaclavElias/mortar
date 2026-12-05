@@ -1,0 +1,16 @@
+@page "/starred"
+@inject ItemService ItemService
+
+<PageTitle>Starred - Mortar</PageTitle>
+
+<h1 class="fs-lg fw-semibold mb-5">Starred</h1>
+
+<ItemList Load="ItemService.GetStarredAsync">
+    <Empty>
+        <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+            <Icon Name="IconName.Star" Size="40" />
+            <p class="mt-4 mb-0 fw-semibold fg-body">Nothing is starred</p>
+            <p class="mb-0">Star an item to keep it within reach, whichever project it is in.</p>
+        </div>
+    </Empty>
+</ItemList>

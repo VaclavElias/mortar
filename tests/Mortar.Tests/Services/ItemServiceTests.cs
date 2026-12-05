@@ -1,0 +1,142 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Mortar.Services;
+using Mortar.Tests.Database;
+
+namespace Mortar.Tests.Services;
+
+public class ItemServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    [Fact]
+    public async Task ACapturedItem_LandsInTheInbox_WithItsTitleTrimmed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var _ = services;
+        var itemService = services.GetRequiredService<ItemService>();
+
+        var captured = await itemService.CaptureAsync("  Renew the car insurance  ", token);
+
+        await using var context = database.CreateContext();
+        var stored = await context.Items.Include(item => item.Projects).SingleAsync(item => item.Id == captured.Id, token);
+
+        stored.Title.Should().Be("Renew the car insurance");
+        stored.OwnerId.Should().Be(user.Id);
+        stored.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
+        (await itemService.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == captured.Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task AnEmptyTitle_IsRefused(string title)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+
+        var act = () => services.GetRequiredService<ItemService>().CaptureAsync(title, token);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task ATitleThatIsTooLong_IsRefused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+
+        var act = () => services.GetRequiredService<ItemService>().CaptureAsync(new string('a', 501), token);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task TheInbox_ListsNewestFirst()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+
+        var first = await itemService.CaptureAsync("First", token);
+        var second = await itemService.CaptureAsync("Second", token);
+
+        var inbox = await itemService.GetInboxAsync(token);
+
+        inbox.Select(item => item.Id).Should().Equal(second.Id, first.Id);
+    }
+
+    [Fact]
+    public async Task DoneAndStarred_AreStored_AndStarredItemsAreListed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var plain = await itemService.CaptureAsync("Plain", token);
+        var starred = await itemService.CaptureAsync("Starred", token);
+
+        await itemService.SetStarredAsync(starred.Id, true, token);
+        await itemService.SetDoneAsync(starred.Id, true, token);
+
+        var listed = (await itemService.GetStarredAsync(token)).Should().ContainSingle().Subject;
+        listed.Id.Should().Be(starred.Id);
+        listed.IsDone.Should().BeTrue();
+        listed.UpdatedAt.Should().BeOnOrAfter(listed.CreatedAt);
+        (await itemService.GetInboxAsync(token)).Should().Contain(item => item.Id == plain.Id && !item.IsStarred && !item.IsDone);
+
+        await itemService.SetStarredAsync(starred.Id, false, token);
+
+        (await itemService.GetStarredAsync(token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnArchivedItem_LeavesTheInboxAndTheStarredList_AndComesBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var item = await itemService.CaptureAsync("Old news", token);
+        await itemService.SetStarredAsync(item.Id, true, token);
+
+        await itemService.SetArchivedAsync(item.Id, true, token);
+
+        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemService.GetStarredAsync(token)).Should().BeEmpty();
+        (await itemService.GetArchiveAsync(token)).Should().ContainSingle(archived => archived.Id == item.Id);
+
+        await itemService.SetArchivedAsync(item.Id, false, token);
+
+        (await itemService.GetArchiveAsync(token)).Should().BeEmpty();
+        (await itemService.GetInboxAsync(token)).Should().ContainSingle(restored => restored.Id == item.Id);
+    }
+
+    [Fact]
+    public async Task AnotherUsersItems_AreNeitherListedNorChanged()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var ownerItems = ownerServices.GetRequiredService<ItemService>();
+        var strangerItems = strangerServices.GetRequiredService<ItemService>();
+        var item = await ownerItems.CaptureAsync("Private", token);
+
+        await strangerItems.SetDoneAsync(item.Id, true, token);
+        await strangerItems.SetStarredAsync(item.Id, true, token);
+        await strangerItems.SetArchivedAsync(item.Id, true, token);
+
+        (await strangerItems.GetInboxAsync(token)).Should().BeEmpty();
+        (await strangerItems.GetStarredAsync(token)).Should().BeEmpty();
+        (await strangerItems.GetArchiveAsync(token)).Should().BeEmpty();
+
+        var untouched = (await ownerItems.GetInboxAsync(token)).Should().ContainSingle().Subject;
+        untouched.IsDone.Should().BeFalse();
+        untouched.IsStarred.Should().BeFalse();
+    }
+}

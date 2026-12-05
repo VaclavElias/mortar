@@ -1,6 +1,6 @@
 # M1, items for one user
 
-The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; steps 1 to 3 are built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
+The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; steps 1 to 4 are built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
 
 ## Goal
 
@@ -67,7 +67,7 @@ Built in step 3 as written, with these details: Google is added only when both i
 
 Open after step 3:
 
-- A cookie whose user no longer exists (the database was recreated) is still accepted until it expires; sign out and in again. A check when the cookie is validated can come with step 4, when a missing user first matters.
+- A cookie whose user no longer exists is rejected since step 4. The check is one query on every authenticated request, static files included; if that shows up when hosted, check only every few minutes.
 - The keys in `DataProtectionKeys` are not encrypted at rest, and ASP.NET Core logs a warning about it. Encrypting them with a Key Vault key is a hosting decision.
 - `appsettings.Development.json` turns the vault on with the maintainer's vault address. A contributor without access sets `KeyVault:Enabled` to false and uses the development sign-in.
 
@@ -99,8 +99,8 @@ Each step is one reviewable change, built and left uncommitted for you; the next
 
 1. ✅ **Split the solution** (2026-12-05, committed). The web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` with `AddMortarServices`, and `tests/Mortar.Tests`; `Directory.Build.props` and `global.json`. Validation: the solution builds with no warnings, 2 tests pass, the app runs with its styles under the new name.
 2. ✅ **Schema and model** (2026-12-05, committed). `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string in `appsettings.Development.json`, the test fixture that builds a database from the scripts, the mapping tests. Validation: build with no warnings, 8 tests pass, 4 of them against LocalDB. You run the script on your development database.
-3. ✅ **Sign-in** (2026-12-05, waiting on your review). Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. Validation: build with no warnings, 14 tests pass; the development sign-in, the user menu and sign-out checked in the browser in light and dark; the redirect to Google checked, the return from Google not.
-4. **Items in the inbox.** Quick add, the list, done, star, archive; the Starred and Archive pages.
+3. ✅ **Sign-in** (2026-12-05, committed). Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. Validation: build with no warnings, 14 tests pass; the development sign-in, the user menu and sign-out checked in the browser in light and dark; the redirect to Google checked, the return from Google not.
+4. ✅ **Items in the inbox** (2026-12-05, waiting on your review). Quick add, the list, done, star, archive; the Starred and Archive pages; a cookie without a user is rejected. A done item stays in its list, struck through, until it is archived; an archived item leaves the inbox and the starred list and shows only in the archive. Validation: build with no warnings, 23 tests pass; adding, done, star, archive and moving back checked in the browser at desktop and 375px width, in light and dark.
 5. **Projects.** Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23).
 6. **Labels.** Per project with the default set; chips on the row; the label filter.
 7. **The item dialog and bulk actions.** Edit the title and the Markdown body, change projects and labels; select rows and act on them.

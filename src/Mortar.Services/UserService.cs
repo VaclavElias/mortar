@@ -33,6 +33,16 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
         return user;
     }
 
+    /// <summary>
+    /// Says whether the user still exists; a cookie can outlive its user.
+    /// </summary>
+    public async Task<bool> ExistsAsync(int userId, CancellationToken token = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Users.AnyAsync(user => user.Id == userId, token);
+    }
+
     private async Task<User> CreateAsync(MortarDbContext context, ExternalLogin login, CancellationToken token)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;

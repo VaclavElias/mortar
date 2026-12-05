@@ -37,6 +37,7 @@ public static class AuthenticationExtensions
                 options.ReturnUrlParameter = "returnUrl";
                 options.ExpireTimeSpan = TimeSpan.FromDays(30);
                 options.SlidingExpiration = true;
+                options.Events.OnValidatePrincipal = RejectUnknownUserAsync;
             });
 
         var clientId = builder.Configuration["Authentication:Google:ClientId"];
@@ -120,6 +121,19 @@ public static class AuthenticationExtensions
         if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return "/";
 
         return url;
+    }
+
+    // A cookie can outlive its user, when the database was recreated for one: such a visitor is signed out.
+    private static async Task RejectUnknownUserAsync(CookieValidatePrincipalContext context)
+    {
+        var userId = context.Principal?.GetUserId();
+        var userService = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+
+        if (userId is null || !await userService.ExistsAsync(userId.Value, context.HttpContext.RequestAborted))
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
     }
 
     private static async Task ReplaceWithMortarUserAsync(TicketReceivedContext context)

@@ -1,0 +1,35 @@
+@if (CanAdd)
+{
+    <form class="d-flex gap-3 mb-5" @onsubmit="AddAsync">
+        <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" @bind="_newTitle" @bind:event="oninput" />
+        <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newTitle)">Add</button>
+    </form>
+}
+
+@if (_items is { Count: 0 })
+{
+    @Empty
+}
+else if (_items is not null)
+{
+    <ul class="list-group list-group-flush">
+        @foreach (var item in _items)
+        {
+            <li class="list-group-item d-flex align-items-center gap-3 px-0" @key="item.Id">
+                <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
+
+                <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
+                    <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
+                </button>
+
+                <span class="flex-fill min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+
+                <time class="fs-sm fg-3 text-nowrap" datetime="@item.CreatedAt.ToString("o")">@item.CreatedAt.ToString("d MMM")</time>
+
+                <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive"): @item.Title" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="() => ToggleArchivedAsync(item)">
+                    <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
+                </button>
+            </li>
+        }
+    </ul>
+}

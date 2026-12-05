@@ -60,7 +60,7 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
         modelBuilder.Entity<Item>(item =>
         {
-            item.Property(i => i.Title).HasMaxLength(500);
+            item.Property(i => i.Title).HasMaxLength(Item.TitleMaxLength);
             item.HasOne(i => i.Owner).WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.NoAction);
 
             item.HasMany(i => i.Projects).WithMany(p => p.Items).UsingEntity(

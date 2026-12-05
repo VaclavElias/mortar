@@ -11,7 +11,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled.
 - **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
-- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema, the model and `UserService` exist; items, projects and labels have no service yet.
+- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema, the model, `UserService` and `ItemService` exist; projects and labels have no service yet.
 - **Authentication:** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity. See [Authentication](#authentication).
 - **Hosting (planned):** not decided; the maintainer's to research.
 
@@ -19,8 +19,8 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 ## Repository structure
 
-- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
-- `src/Mortar.Services`: the business and data-access services (`UserService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
+- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`, `ItemList`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
+- `src/Mortar.Services`: the business and data-access services (`UserService` and `ItemService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
 - `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
 - `src/Mortar.Domain`: the entities (`User`, `UserLogin`, `Project`, `Label`, `Item`) and enums; references nothing and stays free of EF Core.
 - `sql/`: the schema as numbered, hand-written scripts (`001-initial.sql`); each ends by recording its number in `SchemaVersions`.
@@ -105,6 +105,7 @@ StateHasChanged();
 - **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
+- A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only.
 - Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
 
 ## Bootstrap 6
@@ -150,7 +151,8 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 - SQL Server is the only supported database for now, on LocalDB in development. Keep SQL Server-only features (full-text search, for one) behind an interface, so a second provider stays possible.
 - No EF Core migrations. A schema change is a new numbered script in `sql/` that the maintainer runs, with the matching change in `MortarDbContext`; say in the handoff which script a change needs. Never edit a script that has been committed. `SchemaMappingTests` reads and writes every entity against a database built from the scripts, so extend it with each new table or column.
 - Times are UTC in `datetime2(3)`; the context's convention converts every `DateTime`, so do not configure one per property.
-- Tests run against LocalDB in a database of their own, built from the same scripts, never against the development database. Each test creates its own user, so tests sharing a database do not see each other's rows.
+- Tests run against LocalDB in a database of their own, built from the same scripts, never against the development database. Each test creates its own user, so tests sharing a database do not see each other's rows; `DatabaseFixture.CreateServicesForNewUserAsync` gives a test the services with a new user signed in.
+- A service that reads or changes a user's data takes the user id from `CurrentUser` and filters on the owner in every query. A change to a row that is missing or somebody else's does nothing.
 - Business and data-access logic lives in services, registered through one `IServiceCollection` extension method. Do not copy a query into a second service; move it to the service that owns the entity and depend on that.
 
 ## Notes and work queue

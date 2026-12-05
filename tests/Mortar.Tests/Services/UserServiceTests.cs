@@ -68,6 +68,18 @@ public class UserServiceTests(DatabaseFixture database) : IClassFixture<Database
         fromElsewhere.Id.Should().NotBe(fromGoogle.Id);
     }
 
+    [Fact]
+    public async Task ExistsAsync_TellsAStoredUserFromAMissingOne()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = database.CreateServices();
+        var userService = services.GetRequiredService<UserService>();
+        var user = await userService.SignInAsync(NewLogin("Katherine Johnson"), token);
+
+        (await userService.ExistsAsync(user.Id, token)).Should().BeTrue();
+        (await userService.ExistsAsync(int.MaxValue, token)).Should().BeFalse();
+    }
+
     private static ExternalLogin NewLogin(string name)
     {
         var key = Guid.NewGuid().ToString("N");

@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Mortar.Domain;
 using Mortar.Infrastructure;
 using Mortar.Services;
 
@@ -31,6 +33,29 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// Builds Mortar's services over this database, registered as the web project registers them.
     /// </summary>
     public ServiceProvider CreateServices() => new ServiceCollection().AddLogging().AddMortarServices(ConnectionString).BuildServiceProvider();
+
+    /// <summary>
+    /// Creates a user with an inbox, as a first sign-in does, and builds the services with that user signed in.
+    /// </summary>
+    public async Task<(ServiceProvider Services, User User)> CreateServicesForNewUserAsync(CancellationToken token)
+    {
+        var key = Guid.NewGuid().ToString("N");
+        User user;
+
+        await using (var services = CreateServices())
+        {
+            var login = new ExternalLogin("test", key, $"User {key}", $"{key}@example.com", null);
+            user = await services.GetRequiredService<UserService>().SignInAsync(login, token);
+        }
+
+        var signedIn = new ServiceCollection()
+            .AddLogging()
+            .AddMortarServices(ConnectionString)
+            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user))
+            .BuildServiceProvider();
+
+        return (signedIn, user);
+    }
 
     public async ValueTask InitializeAsync()
     {
