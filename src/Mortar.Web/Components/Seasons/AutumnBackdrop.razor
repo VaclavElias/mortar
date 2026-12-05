@@ -1,0 +1,70 @@
+@* Autumn behind a whole page: a low sun, two hills and a line of trees standing between them.
+   In dark the sun is the moon, with its craters, and stars come out over the whole page. *@
+<svg class="autumn-stars position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
+    <circle cx="4%" cy="9%" r="1.2" />
+    <circle cx="9%" cy="31%" r="0.8" />
+    <circle cx="13%" cy="17%" r="1.5" />
+    <circle cx="18%" cy="46%" r="1" />
+    <circle cx="22%" cy="6%" r="0.9" />
+    <circle cx="27%" cy="25%" r="1.3" />
+    <circle cx="31%" cy="39%" r="0.8" />
+    <circle cx="36%" cy="12%" r="1.6" />
+    <circle cx="41%" cy="28%" r="0.9" />
+    <circle cx="46%" cy="5%" r="1.1" />
+    <circle cx="50%" cy="19%" r="0.8" />
+    <circle cx="55%" cy="33%" r="1.4" />
+    <circle cx="60%" cy="10%" r="1" />
+    <circle cx="64%" cy="24%" r="0.8" />
+    <circle cx="69%" cy="7%" r="1.5" />
+    <circle cx="73%" cy="36%" r="0.9" />
+    <circle cx="78%" cy="15%" r="1.2" />
+    <circle cx="83%" cy="29%" r="0.8" />
+    <circle cx="87%" cy="8%" r="1" />
+    <circle cx="91%" cy="21%" r="1.6" />
+    <circle cx="95%" cy="40%" r="0.9" />
+    <circle cx="97%" cy="13%" r="1.1" />
+    <circle cx="7%" cy="55%" r="0.9" />
+    <circle cx="24%" cy="58%" r="1.1" />
+    <circle cx="93%" cy="56%" r="0.8" />
+</svg>
+
+<div class="autumn-backdrop position-absolute bottom-0 start-0 w-100 pe-none" aria-hidden="true">
+    <svg class="autumn-sun position-absolute" viewBox="0 0 120 120">
+        <circle class="autumn-sun-halo" cx="60" cy="60" r="60" />
+        <circle class="autumn-sun-disc" cx="60" cy="60" r="34" />
+        <circle class="autumn-moon-crater" cx="48" cy="50" r="8" />
+        <circle class="autumn-moon-crater" cx="72" cy="46" r="4.5" />
+        <circle class="autumn-moon-crater" cx="68" cy="72" r="6.5" />
+        <circle class="autumn-moon-crater" cx="47" cy="74" r="3.5" />
+        <circle class="autumn-moon-crater" cx="80" cy="60" r="2.5" />
+    </svg>
+
+    <svg class="autumn-hill-back position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <path d="M0 45C120 10 260 5 400 30c120 22 240 30 360 5 100-21 180-15 240-3v68H0z" />
+    </svg>
+
+    <div class="autumn-tree-line position-absolute start-0 w-100 d-flex justify-content-around align-items-end">
+        <AutumnTree Tone="leaf" Height="150" />
+        <AutumnTree Tone="plane" Height="110" Class="d-none md:d-block" />
+        <AutumnTree Tone="ivy" Height="130" />
+        <AutumnTree Tone="canopy" Height="96" Class="d-none lg:d-block" />
+        <AutumnTree Tone="leaf" Height="120" Class="d-none md:d-block" />
+        <AutumnTree Tone="plane" Height="140" />
+        <AutumnTree Tone="ivy" Height="100" Class="d-none lg:d-block" />
+        <AutumnTree Tone="leaf" Height="134" Class="d-none md:d-block" />
+        <AutumnTree Tone="canopy" Height="112" />
+    </div>
+
+    <svg class="autumn-hill-front position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <path d="M0 55C90 30 210 25 330 48c120 22 230 24 350 2 110-20 220-22 320 0v50H0z" />
+    </svg>
+
+    <AutumnLeaf Tone="ivy" Left="6" Bottom="9" Rotation="35" />
+    <AutumnLeaf Tone="leaf" Left="19" Bottom="16" Rotation="-50" Size="12" />
+    <AutumnLeaf Tone="plane" Left="38" Bottom="6" Rotation="110" />
+    <AutumnLeaf Tone="leaf" Left="57" Bottom="11" Rotation="20" Size="16" />
+    <AutumnLeaf Tone="ivy" Left="73" Bottom="5" Rotation="-120" Size="12" />
+    <AutumnLeaf Tone="plane" Left="88" Bottom="14" Rotation="70" />
+    <AutumnLeaf Tone="leaf" Left="30" Bottom="62" Rotation="-25" Size="12" />
+    <AutumnLeaf Tone="ivy" Left="66" Bottom="74" Rotation="140" Size="12" />
+</div>

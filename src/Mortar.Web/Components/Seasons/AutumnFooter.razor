@@ -1,0 +1,29 @@
+@* Autumn along the bottom of the shell: two low hills, a few trees at each edge and some fallen leaves. *@
+<div class="autumn-footer position-relative h-100 overflow-hidden pe-none" aria-hidden="true">
+    <svg class="autumn-hill-back position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <path d="M0 45C120 10 260 5 400 30c120 22 240 30 360 5 100-21 180-15 240-3v68H0z" />
+    </svg>
+
+    <div class="autumn-tree-line position-absolute start-0 w-100 d-flex justify-content-between align-items-end px-5">
+        <div class="d-flex align-items-end gap-2">
+            <AutumnTree Tone="leaf" Height="50" />
+            <AutumnTree Tone="plane" Height="38" />
+            <AutumnTree Tone="ivy" Height="44" Class="d-none md:d-block" />
+        </div>
+
+        <div class="d-flex align-items-end gap-2">
+            <AutumnTree Tone="canopy" Height="36" Class="d-none md:d-block" />
+            <AutumnTree Tone="ivy" Height="48" />
+            <AutumnTree Tone="leaf" Height="40" />
+        </div>
+    </div>
+
+    <svg class="autumn-hill-front position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <path d="M0 55C90 30 210 25 330 48c120 22 230 24 350 2 110-20 220-22 320 0v50H0z" />
+    </svg>
+
+    <AutumnLeaf Tone="ivy" Left="24" Bottom="10" Rotation="35" Size="10" />
+    <AutumnLeaf Tone="leaf" Left="41" Bottom="4" Rotation="-50" Size="10" />
+    <AutumnLeaf Tone="plane" Left="58" Bottom="12" Rotation="110" Size="10" />
+    <AutumnLeaf Tone="leaf" Left="76" Bottom="6" Rotation="20" Size="10" />
+</div>

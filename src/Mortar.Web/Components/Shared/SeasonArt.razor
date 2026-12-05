@@ -1,0 +1,19 @@
+@* The current season's artwork for one place in a layout; nothing when no season is on.
+   A layout says where, and never checks which season it is. *@
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> Options
+
+@switch ((Options.Value.Current, Placement))
+{
+    case (Season.Autumn, SeasonArtPlacement.Backdrop):
+        <AutumnBackdrop />
+        break;
+    case (Season.Autumn, SeasonArtPlacement.Footer):
+        <AutumnFooter />
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public SeasonArtPlacement Placement { get; set; }
+}

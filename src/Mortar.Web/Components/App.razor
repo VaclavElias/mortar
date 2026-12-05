@@ -1,5 +1,7 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> SeasonOptions
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-season="@SeasonName">
 
 <head>
     <meta charset="utf-8" />
@@ -10,9 +12,14 @@
     <link rel="stylesheet" href="@Assets["palette.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Mortar.Web.styles.css"]" />
+    @if (SeasonName is not null)
+    {
+        <link rel="stylesheet" href="@Assets[$"seasons/{SeasonName}.css"]" />
+    }
     <script src="@Assets["theme.js"]"></script>
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
@@ -28,6 +35,9 @@
 @code {
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+    // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.
+    private string? SeasonName => SeasonOptions.Value.Current is Season.None ? null : SeasonOptions.Value.Current.ToString().ToLowerInvariant();
 
     // The sign-in page opts out of interactivity; every other page runs on the circuit.
     private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;

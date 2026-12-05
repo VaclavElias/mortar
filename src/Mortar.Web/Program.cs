@@ -2,6 +2,7 @@ using Mortar.Services;
 using Mortar.Web.Authentication;
 using Mortar.Web.Components;
 using Mortar.Web.Configuration;
+using Mortar.Web.Seasons;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ var connectionString = builder.Configuration.GetConnectionString("Mortar")
     ?? throw new InvalidOperationException("The connection string 'ConnectionStrings:Mortar' is missing. Set it in appsettings.Development.json, in user secrets or in the environment.");
 
 builder.Services.AddMortarServices(connectionString);
+builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
 
 var app = builder.Build();
 

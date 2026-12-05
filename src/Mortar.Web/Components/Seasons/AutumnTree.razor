@@ -1,0 +1,21 @@
+@* One autumn tree. The tone picks the crown's colours in seasons/autumn.css: leaf, ivy, plane or canopy. *@
+<svg class="autumn-tree autumn-tone-@Tone flex-shrink-0 @Class" height="@Height" viewBox="0 0 66 100">
+    <path class="autumn-trunk" d="M33 100V62c-3-6-8-9-13-12M33 70c4-6 9-10 15-12" />
+    <circle class="autumn-crown-deep" cx="22" cy="46" r="15" />
+    <circle class="autumn-crown-mid" cx="44" cy="44" r="16" />
+    <circle class="autumn-crown-mid" cx="33" cy="30" r="18" />
+    <circle class="autumn-crown-light" cx="26" cy="22" r="10" />
+    <circle class="autumn-crown-light" cx="45" cy="28" r="9" />
+    <circle class="autumn-crown-deep" cx="36" cy="52" r="11" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Tone { get; set; } = "";
+
+    [Parameter]
+    public int Height { get; set; } = 96;
+
+    [Parameter]
+    public string? Class { get; set; }
+}

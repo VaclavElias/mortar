@@ -1,14 +1,16 @@
 @inherits LayoutComponentBase
 
-<div class="d-flex flex-column min-vh-100 bg-1">
-    <header class="d-flex justify-content-end p-4">
+<div class="position-relative d-flex flex-column min-vh-100 overflow-hidden bg-1">
+    <SeasonArt Placement="SeasonArtPlacement.Backdrop" />
+
+    <header class="position-relative z-1 d-flex justify-content-end p-4">
         <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
             <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
             <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
         </button>
     </header>
 
-    <main class="sign-in-card vstack flex-grow-0 gap-5 m-auto p-9 bg-body rounded-7 text-center">
+    <main class="sign-in-card position-relative z-1 vstack flex-grow-0 gap-5 m-auto p-9 bg-body rounded-7 text-center">
         @Body
     </main>
 </div>

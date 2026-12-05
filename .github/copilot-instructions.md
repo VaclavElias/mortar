@@ -19,7 +19,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 ## Repository structure
 
-- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`, `ItemList`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
+- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`, `ItemList`, `SeasonArt`), `Components/Seasons` a season's artwork and `Seasons` its option, `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
 - `src/Mortar.Services`: the business and data-access services (`UserService` and `ItemService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
 - `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
 - `src/Mortar.Domain`: the entities (`User`, `UserLogin`, `Project`, `Label`, `Item`) and enums; references nothing and stays free of EF Core.
@@ -107,6 +107,7 @@ StateHasChanged();
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
 - A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only.
 - Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
+- Seasons: `Season:Current` in configuration (`None` or `Autumn`) is the season; there is no calendar yet. `App.razor` puts `data-season="autumn"` on `<html>` and links `wwwroot/seasons/autumn.css` only while it is on. A layout places `<SeasonArt Placement="..." />` (`Backdrop` behind the sign-in page, `Footer` in the shell) and never checks which season it is; `SeasonArt` picks the component from `Components/Seasons`. Artwork is inline SVG, decorative (`aria-hidden`, `pe-none`), coloured in the season's stylesheet from the `palette.css` ramps with `light-dark()`, so it follows both modes. A new season is an enum value, its components, a case in `SeasonArt` and `seasons/{name}.css`.
 
 ## Bootstrap 6
 

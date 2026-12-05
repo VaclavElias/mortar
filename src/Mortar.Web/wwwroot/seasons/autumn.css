@@ -1,0 +1,127 @@
+/* The autumn season: the colours and sizes of its artwork (Components/Seasons). App.razor links this file
+   only while the season is on. Every colour is a stop of palette.css, so light and dark both work. */
+
+/* Sizes of the scene behind a page; Bootstrap has no class for these. */
+.autumn-backdrop {
+    height: min(55vh, 26rem);
+}
+
+    .autumn-backdrop .autumn-sun {
+        top: 0;
+        right: 14%;
+        width: 7.5rem;
+    }
+
+    .autumn-backdrop .autumn-hill-back {
+        height: 62%;
+    }
+
+    .autumn-backdrop .autumn-hill-front {
+        height: 40%;
+    }
+
+    .autumn-backdrop .autumn-tree-line {
+        bottom: 17%;
+    }
+
+/* The same hills, lower, in the shell's footer. */
+.autumn-footer .autumn-hill-back {
+    height: 70%;
+}
+
+.autumn-footer .autumn-hill-front {
+    height: 45%;
+}
+
+.autumn-footer .autumn-tree-line {
+    bottom: 12%;
+}
+
+/* The sun by day, the moon in dark. */
+.autumn-sun-disc {
+    fill: light-dark(var(--bs-plane-400), var(--bs-gray-200));
+}
+
+.autumn-sun-halo {
+    fill: light-dark(var(--bs-plane-200), var(--bs-gray-800));
+    opacity: 0.6;
+}
+
+/* Craters and stars belong to the night: hidden until dark. */
+.autumn-moon-crater {
+    display: none;
+    fill: var(--bs-gray-400);
+}
+
+.autumn-stars {
+    display: none;
+    fill: var(--bs-gray-100);
+}
+
+    .autumn-stars circle:nth-child(3n) {
+        opacity: 0.55;
+    }
+
+[data-bs-theme=dark] .autumn-moon-crater,
+[data-bs-theme=dark] .autumn-stars {
+    display: block;
+}
+
+.autumn-hill-back {
+    fill: light-dark(var(--bs-plane-200), var(--bs-brick-900));
+}
+
+.autumn-hill-front {
+    fill: light-dark(var(--bs-leaf-200), var(--bs-brick-800));
+}
+
+.autumn-trunk {
+    fill: none;
+    stroke: light-dark(var(--bs-brick-500), var(--bs-brick-600));
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+/* A tone gives a tree's crown, or a leaf, three stops of one colour; dark takes deeper ones. */
+.autumn-tone-leaf {
+    --autumn-light: light-dark(var(--bs-leaf-300), var(--bs-leaf-600));
+    --autumn-mid: light-dark(var(--bs-leaf-400), var(--bs-leaf-700));
+    --autumn-deep: light-dark(var(--bs-leaf-500), var(--bs-leaf-800));
+}
+
+.autumn-tone-ivy {
+    --autumn-light: light-dark(var(--bs-ivy-300), var(--bs-ivy-600));
+    --autumn-mid: light-dark(var(--bs-ivy-400), var(--bs-ivy-700));
+    --autumn-deep: light-dark(var(--bs-ivy-500), var(--bs-ivy-800));
+}
+
+.autumn-tone-plane {
+    --autumn-light: light-dark(var(--bs-plane-400), var(--bs-plane-700));
+    --autumn-mid: light-dark(var(--bs-plane-500), var(--bs-plane-800));
+    --autumn-deep: light-dark(var(--bs-plane-600), var(--bs-plane-900));
+}
+
+.autumn-tone-canopy {
+    --autumn-light: light-dark(var(--bs-canopy-400), var(--bs-canopy-700));
+    --autumn-mid: light-dark(var(--bs-canopy-500), var(--bs-canopy-800));
+    --autumn-deep: light-dark(var(--bs-canopy-600), var(--bs-canopy-900));
+}
+
+.autumn-crown-light {
+    fill: var(--autumn-light);
+}
+
+.autumn-crown-mid {
+    fill: var(--autumn-mid);
+}
+
+.autumn-crown-deep {
+    fill: var(--autumn-deep);
+}
+
+.autumn-leaf-vein {
+    fill: none;
+    stroke: var(--autumn-deep);
+    stroke-width: 1;
+    stroke-linecap: round;
+}
