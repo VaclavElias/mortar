@@ -1,0 +1,53 @@
+@page "/cards"
+
+<PageTitle>Cards - Mortar</PageTitle>
+
+<h1 class="fs-lg fw-semibold mb-5">Cards</h1>
+
+@if (_projects is not null)
+{
+    @* Each column takes the height of its own card, so cards do not stretch to the tallest in their row. *@
+    <div class="row g-5 align-items-start">
+        @foreach (var project in _projects)
+        {
+            <div class="col-12 md:col-6 xl:col-4" @key="project.Id">
+                @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
+                <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)">
+                    <header class="card-header flex-row align-items-center gap-3">
+                        <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
+
+                        @if (project.IsInbox)
+                        {
+                            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="">Inbox</a>
+                        }
+                        else
+                        {
+                            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")">@project.Name</a>
+                        }
+
+                        <span class="badge theme-secondary ms-auto">@project.Items.Count</span>
+                    </header>
+
+                    <div class="card-body">
+                        @if (project.Items.Count == 0)
+                        {
+                            <p class="mb-0 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
+                        }
+                        else
+                        {
+                            <ul class="list-unstyled vstack gap-2 mb-0">
+                                @foreach (var item in project.Items)
+                                {
+                                    <li class="card-item d-flex align-items-center gap-3 px-3 py-2 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "opacity-50" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
+                                        <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
+                                        <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </section>
+            </div>
+        }
+    </div>
+}

@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Steps 1 to 4.1 are committed; step 4.2, the autumn season and the favicon, is built and waits on your review. You can sign in, add items, mark them done, star and archive them; projects come next.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Steps 1 to 4.2 are committed; step 5, projects, with a first cards view, is built and waits on your review. You can sign in, add items, mark them done, star and archive them, sort them into projects and drag them between project cards; labels come next.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,7 +10,9 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit M1 step 4.2 (2026-12-05): the autumn artwork on the sign-in page and in the shell's footer, and `favicon.svg`. Say what to change in the drawing, or go for step 5.
+- Review and commit M1 step 5 (2026-12-05): projects, the cards page and `GlobalUsings.cs`. Then say go for step 6.
+- The cards page is a first look, for you to resize and judge: Bootstrap's `row` with one, two or three columns. Say whether to keep the grid, try CSS columns for a tighter masonry packing, or wait for CSS Grid Lanes.
+- Drag and drop: say whether dragging an item should move it (as built) or add it to the second project, and what to drag next (a label on an item, an item on a project in the sidebar).
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -28,8 +30,8 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 3, Google sign-in on cookie authentication, the inbox at first sign-in, Data Protection keys persisted (2026-12-05).
     - ✅ Step 4, items in the inbox: quick add, the list, done, star, archive, the Starred and Archive pages (2026-12-05).
     - ✅ Step 4.1, Mortar's colours: eight London autumn colours over Bootstrap's roles, two of them extra themes (2026-12-05).
-    - 🟡 Step 4.2, seasons: the autumn scene behind the sign-in page, a footer strip in the shell, a favicon (2026-12-05, waiting on your review).
-    - ⬜ Step 5, projects: create, rename, delete; an item in several projects.
+    - ✅ Step 4.2, seasons: the autumn scene behind the sign-in page, a footer strip in the shell, a favicon (2026-12-05).
+    - 🟡 Step 5, projects: create, rename, delete; an item in several projects; a first cards page with drag between projects (2026-12-05, waiting on your review).
     - ⬜ Step 6, labels per project, with the label filter.
     - ⬜ Step 7, the item dialog and bulk actions.
 - ⬜ **M2, the card view and saved views**:
@@ -56,6 +58,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each.
 
+- 2026-12-05: M1 step 5: `ProjectService` (list, create with the default labels, rename, delete with lonely items going back to the inbox, the board); `ItemService` captures into a project, lists a project and adds, removes and moves an item between projects under the inbox rule (D23); projects in the sidebar with "New project"; the project page with rename and delete; a projects menu and project chips on every item row; `/cards`, every project as a card, an item dragged from one card to another with the browser's own drag events; `GlobalUsings.cs` in the services, web and test projects. Validation: build with no warnings, 34 tests pass (28 against LocalDB). In the browser at 1024px, against a throwaway database: two projects created, an item put in a project from its menu, an item dragged from the Inbox card to a project card, a project renamed (the sidebar followed) and deleted (its item came back to the inbox), the cards page in light and dark. Not checked: the 375px width, a touch screen (dragging does not work there), Firefox and Safari, the chip of a second project on a row.
 - 2026-12-05: M1 step 4.2: a season, after Twenty360's seasonal themes but small: `Season:Current` in configuration (set to `Autumn`), `data-season` on `<html>`, `wwwroot/seasons/autumn.css`, and `SeasonArt` showing the artwork in `Components/Seasons`: a sun (in dark the moon with craters, and stars over the whole page), hills, trees and leaves behind the sign-in page, and a 4rem strip that stays at the bottom of the shell. `favicon.svg`: a sun over two hills that read as an M. Validation: build with no warnings; in the browser, against a throwaway database, the sign-in page and the inbox at 1024px in light and dark. The tests were not rerun: no service changed. Not checked: the 375px width, `Season:Current` set to `None`, the favicon in a real browser tab.
 - 2026-12-05: M1 step 4.1: `wwwroot/palette.css` gives Mortar its colours over the shipped Bootstrap 6: primary orange, accent lime, success green, danger red, warning gold, info sky blue, with slate and brick as the extra `theme-slate` and `theme-brick`; secondary and inverse stay Bootstrap's. Compiling Bootstrap's Sass was tried and dropped: it compiles with Dart Sass 1.95 or later, but the output lacks the `--bs-` prefix, which needs a PostCSS step. Validation: build with no warnings; in the browser, against a throwaway database, all ten themes as solid, outline, subtle and text buttons in light and dark, and the inbox page in both. The tests were not rerun: no C# changed. Not checked: the sign-in page and the 375px width. Open: white text on the orange and green solid buttons has about 3:1 contrast.
 - 2026-12-05: M1 step 4: `ItemService` (capture into the inbox, the inbox, starred and archive lists, done, star, archive), the `ItemList` component with a quick-add box, the Inbox, Starred and Archive pages, and a cookie whose user is gone is rejected. Validation: build with no warnings, 23 tests pass (17 against LocalDB, through `MORTAR_TEST_SQL_SERVER`). In the browser, against a throwaway database: three items added, one marked done, one starred, one archived and moved back, the state kept after a reload, at desktop and 375px width, in light and dark; a deleted user's cookie lands on the sign-in page.

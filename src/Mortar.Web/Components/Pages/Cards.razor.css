@@ -1,0 +1,4 @@
+/* Bootstrap has no cursor utility for something that can be picked up. */
+.card-item {
+    cursor: grab;
+}

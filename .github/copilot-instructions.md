@@ -11,7 +11,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled.
 - **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
-- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema, the model, `UserService` and `ItemService` exist; projects and labels have no service yet.
+- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema, the model, `UserService`, `ItemService` and `ProjectService` exist; labels have no service yet.
 - **Authentication:** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity. See [Authentication](#authentication).
 - **Hosting (planned):** not decided; the maintainer's to research.
 
@@ -20,7 +20,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 ## Repository structure
 
 - `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`, `ItemList`, `SeasonArt`), `Components/Seasons` a season's artwork and `Seasons` its option, `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
-- `src/Mortar.Services`: the business and data-access services (`UserService` and `ItemService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
+- `src/Mortar.Services`: the business and data-access services (`UserService`, `ItemService` and `ProjectService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
 - `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
 - `src/Mortar.Domain`: the entities (`User`, `UserLogin`, `Project`, `Label`, `Item`) and enums; references nothing and stays free of EF Core.
 - `sql/`: the schema as numbered, hand-written scripts (`001-initial.sql`); each ends by recording its number in `SchemaVersions`.
@@ -58,6 +58,7 @@ Validate a change with a build that has no warnings and the tests, and say so wh
 
 `.editorconfig` sets only the spelling languages, the encoding, the line endings and the whitespace; everything else is the Visual Studio default. The style rules below are not enforced by tooling, so follow them by hand.
 
+- `Mortar.Services`, `Mortar.Web` and `Mortar.Tests` each have a `GlobalUsings.cs` for the namespaces nearly every file needs (`Mortar.Domain`, `Mortar.Services`, EF Core, the components namespace). Do not repeat those in a file; add a namespace there only when most files of the project use it.
 - Use the latest C# features where they improve clarity: file-scoped namespaces, target-typed `new`, pattern matching, collection expressions, raw string literals, `required`/`init`, the `field` keyword, primary constructors where they reduce boilerplate.
 - Use `var` when the type is obvious from the right-hand side or it improves readability.
 - Keep nullable-reference warnings at zero. Avoid the null-forgiving operator (`!`) unless the invariant is obvious or documented.
@@ -104,8 +105,10 @@ StateHasChanged();
 - A simple component stays in one `.razor` file; a complex one uses `.razor` with a `.razor.cs` code-behind.
 - **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules and `wwwroot/palette.css` for the colours.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
-- For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
-- A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only.
+- For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s. `ProjectService.Changed` is the example: the sidebar reloads its projects when a page creates, renames or deletes one, and goes through `InvokeAsync` to do it.
+- A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only. A project's page also passes `ProjectId`, so the quick-add box captures into that project.
+- The inbox rule lives in one place, `ItemService.ChangeProjectsAsync`: an item in any other project is not in the inbox, and an item in no project is. Change an item's projects through `AddToProjectAsync`, `RemoveFromProjectAsync` and `MoveToProjectAsync` only.
+- Drag and drop uses the browser's own events, with no script: the source has `draggable="true"` and `@ondragstart` remembers what is dragged in a field of the component; the target has `ondragover="event.preventDefault();"` as a plain attribute and `@ondrop`. `Pages/Cards.razor` is the example. It does not work on touch screens, so every drag has a menu that does the same.
 - Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
 - Seasons: `Season:Current` in configuration (`None` or `Autumn`) is the season; there is no calendar yet. `App.razor` puts `data-season="autumn"` on `<html>` and links `wwwroot/seasons/autumn.css` only while it is on. A layout places `<SeasonArt Placement="..." />` (`Backdrop` behind the sign-in page, `Footer` in the shell) and never checks which season it is; `SeasonArt` picks the component from `Components/Seasons`. Artwork is inline SVG, decorative (`aria-hidden`, `pe-none`), coloured in the season's stylesheet from the `palette.css` ramps with `light-dark()`, so it follows both modes. A new season is an enum value, its components, a case in `SeasonArt` and `seasons/{name}.css`.
 
