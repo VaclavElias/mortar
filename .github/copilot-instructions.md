@@ -102,7 +102,7 @@ StateHasChanged();
 - Pages declare their route with `@page` and live in `Components/Pages`; layouts live in `Components/Layout`.
 - Keep pages and components thin: they orchestrate services and do not query the database.
 - A simple component stays in one `.razor` file; a complex one uses `.razor` with a `.razor.cs` code-behind.
-- **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules.
+- **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules and `wwwroot/palette.css` for the colours.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s.
 - A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only.
@@ -130,6 +130,8 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 - The spacing scale is not version 5's: `1` is 4px, `2` 6px, `3` 8px, `4` 12px, `5` 16px, `6` 20px, `7` 24px, `8` 28px, `9` 32px, and it continues past `9`. `p-3` is 8px, not 16px.
 - `rounded-1` to `rounded-9` run from small to 1rem; `rounded-pill` and `rounded-circle` remain. Radius utilities have no responsive prefix.
 - Light and dark: `wwwroot/theme.js` sets `data-bs-theme` on `<html>` before the page paints, from the choice in local storage or else the system setting, and any element with `data-theme-toggle` switches it. Use the `--bs-*` variables in custom CSS, never a fixed colour, so both modes work, and check a new page in both.
+- Colours: `wwwroot/palette.css`, loaded after Bootstrap, is the one place with fixed colours. It defines a ramp (`--bs-leaf-025` to `--bs-leaf-975`, mixed the way Bootstrap mixes its own) for each of Mortar's eight colours and points the roles at them: primary is `leaf` (orange), accent `canopy` (lime), success `park`, danger `ivy`, warning `plane`, info `sky`. Secondary and inverse stay Bootstrap's greys. `theme-slate` and `theme-brick` are Mortar's two extra themes; they have a theme class only, no `bg-`, `fg-` or `border-` utilities.
+- Bootstrap is used as shipped, not compiled from its Sass: the sources write variables without the `--bs-` prefix and need a PostCSS step (`postcss-prefix-custom-properties`) that the scripts and `--bs-*` names depend on. Customise through `palette.css` and the `--bs-*` variables.
 - The script is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
 - An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; `NavMenu` wraps its content in a column for that reason.
 

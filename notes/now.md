@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Steps 1 to 3 are committed; step 4, items in the inbox, is built and waits on your review. You can sign in, add items, mark them done, star and archive them; projects come next.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Steps 1 to 4 are committed; step 4.1, Mortar's own colours, is built and waits on your review. You can sign in, add items, mark them done, star and archive them; projects come next.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,7 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit M1 step 4 (2026-12-05): items in the inbox. Then say go for step 5.
+- Review and commit M1 step 4.1 (2026-12-05): the colours in `wwwroot/palette.css`. Then say go for step 5.
+- `wwwroot/custom.scss` and `compilerconfig.json` are yours and untracked; the palette does not use them. Delete them, or keep them if you want to try the Sass route with a PostCSS step.
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -25,8 +26,9 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ The M1 plan, with Q10 to Q15 settled (2026-12-05).
     - ✅ Step 1, the solution split and the test project (2026-12-05).
     - ✅ Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB (2026-12-05).
-    - 🟡 Step 3, Google sign-in on cookie authentication, the inbox at first sign-in, Data Protection keys persisted (2026-12-05).
-    - 🟡 Step 4, items in the inbox: quick add, the list, done, star, archive, the Starred and Archive pages (2026-12-05, waiting on your review).
+    - ✅ Step 3, Google sign-in on cookie authentication, the inbox at first sign-in, Data Protection keys persisted (2026-12-05).
+    - ✅ Step 4, items in the inbox: quick add, the list, done, star, archive, the Starred and Archive pages (2026-12-05).
+    - 🟡 Step 4.1, Mortar's colours: eight London autumn colours over Bootstrap's roles, two of them extra themes (2026-12-05, waiting on your review).
     - ⬜ Step 5, projects: create, rename, delete; an item in several projects.
     - ⬜ Step 6, labels per project, with the label filter.
     - ⬜ Step 7, the item dialog and bulk actions.
@@ -53,6 +55,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each.
 
+- 2026-12-05: M1 step 4.1: `wwwroot/palette.css` gives Mortar its colours over the shipped Bootstrap 6: primary orange, accent lime, success green, danger red, warning gold, info sky blue, with slate and brick as the extra `theme-slate` and `theme-brick`; secondary and inverse stay Bootstrap's. Compiling Bootstrap's Sass was tried and dropped: it compiles with Dart Sass 1.95 or later, but the output lacks the `--bs-` prefix, which needs a PostCSS step. Validation: build with no warnings; in the browser, against a throwaway database, all ten themes as solid, outline, subtle and text buttons in light and dark, and the inbox page in both. The tests were not rerun: no C# changed. Not checked: the sign-in page and the 375px width. Open: white text on the orange and green solid buttons has about 3:1 contrast.
 - 2026-12-05: M1 step 4: `ItemService` (capture into the inbox, the inbox, starred and archive lists, done, star, archive), the `ItemList` component with a quick-add box, the Inbox, Starred and Archive pages, and a cookie whose user is gone is rejected. Validation: build with no warnings, 23 tests pass (17 against LocalDB, through `MORTAR_TEST_SQL_SERVER`). In the browser, against a throwaway database: three items added, one marked done, one starred, one archived and moved back, the state kept after a reload, at desktop and 375px width, in light and dark; a deleted user's cookie lands on the sign-in page.
 - 2026-12-05: M1 step 3: cookie sign-in with Google, the secret from Azure Key Vault, `/auth/sign-in`, `/auth/sign-out` and the development `/auth/dev-sign-in`; `UserService` creating the user, the login and the inbox with four default labels; `CurrentUser` and `MortarPrincipal`; Data Protection keys in the database; the sign-in page and the user menu; every page requires a signed-in user. Validation: build with no warnings, 14 tests pass (8 against LocalDB). In the browser, against a throwaway database: an anonymous visit lands on the sign-in page, the development sign-in reaches the inbox, the user menu and sign-out work, light and dark both checked, the vault secret was read and `/auth/sign-in` redirects to Google. The maintainer then signed in with Google and with the development sign-in on the development database: both users are stored and the avatar shows. Not verified: the 375px width.
 - 2026-12-05: `sql/001-initial.sql` sets `QUOTED_IDENTIFIER` on, which `sqlcmd` needs for the filtered index.
