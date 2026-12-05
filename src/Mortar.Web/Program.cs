@@ -1,11 +1,17 @@
 using Mortar.Services;
+using Mortar.Web.Authentication;
 using Mortar.Web.Components;
+using Mortar.Web.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// The vault comes first, so every registration below can read its secrets from configuration.
+builder.AddKeyVault();
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.AddMortarAuthentication();
 
 var connectionString = builder.Configuration.GetConnectionString("Mortar")
     ?? throw new InvalidOperationException("The connection string 'ConnectionStrings:Mortar' is missing. Set it in appsettings.Development.json, in user secrets or in the environment.");
@@ -24,8 +30,13 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+app.MapAuthenticationEndpoints();
 
 app.Run();

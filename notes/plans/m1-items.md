@@ -1,6 +1,6 @@
 # M1, items for one user
 
-The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; steps 1 and 2 are built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
+The plan for the first milestone that stores anything: one signed-in user, their inbox, projects, labels and items, in the list view. Written 2026-12-04; steps 1 to 3 are built. The decisions it stands on are D1 to D26 in [foundation.md](foundation.md); the queue is [../now.md](../now.md).
 
 ## Goal
 
@@ -49,7 +49,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Mortar"
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Mortar -b -i sql\001-initial.sql
 ```
 
-Deleting a user does not cascade to projects and items (SQL Server refuses the two cascade paths to `ItemProjects`); a service that deletes a user will delete those first. `DataProtectionKeys` is created now and mapped in step 3.
+Deleting a user does not cascade to projects and items (SQL Server refuses the two cascade paths to `ItemProjects`); a service that deletes a user will delete those first. `DataProtectionKeys` is mapped by the Data Protection package's own entity.
 
 The mapping is checked, not trusted: a test builds a database from the scripts and reads and writes every entity through the `DbContext`, so a column the script and the model disagree on fails a test.
 
@@ -62,6 +62,14 @@ The mapping is checked, not trusted: a test builds a database from the scripts a
 - Every page requires a signed-in user; an anonymous visitor sees a sign-in page.
 - A scoped `CurrentUser` gives services the user id. Every query filters on it; there is no query without an owner.
 - Data Protection keys are stored through the `DbContext` (D7).
+
+Built in step 3 as written, with these details: Google is added only when both its client ID and secret are configured; the sign-in page is static and the other pages interactive; the cookie is `Mortar.Auth`, lasts 30 days and slides; a later sign-in refreshes the name, email and avatar from the provider. A second provider needs no schema change, only a "connect another account" action for a signed-in user; accounts are never linked by email address.
+
+Open after step 3:
+
+- A cookie whose user no longer exists (the database was recreated) is still accepted until it expires; sign out and in again. A check when the cookie is validated can come with step 4, when a missing user first matters.
+- The keys in `DataProtectionKeys` are not encrypted at rest, and ASP.NET Core logs a warning about it. Encrypting them with a Key Vault key is a hosting decision.
+- `appsettings.Development.json` turns the vault on with the maintainer's vault address. A contributor without access sets `KeyVault:Enabled` to false and uses the development sign-in.
 
 ## Services
 
@@ -90,8 +98,8 @@ The list row: a done checkbox, a star, the title, the labels and other projects 
 Each step is one reviewable change, built and left uncommitted for you; the next starts after you commit.
 
 1. ✅ **Split the solution** (2026-12-05, committed). The web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` with `AddMortarServices`, and `tests/Mortar.Tests`; `Directory.Build.props` and `global.json`. Validation: the solution builds with no warnings, 2 tests pass, the app runs with its styles under the new name.
-2. ✅ **Schema and model** (2026-12-05, waiting on your review). `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string in `appsettings.Development.json`, the test fixture that builds a database from the scripts, the mapping tests. Validation: build with no warnings, 8 tests pass, 4 of them against LocalDB. You run the script on your development database.
-3. **Sign-in.** Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. You create the Google OAuth client and the vault, and put the secret in the vault.
+2. ✅ **Schema and model** (2026-12-05, committed). `sql/001-initial.sql`, the entities, `MortarDbContext`, the LocalDB connection string in `appsettings.Development.json`, the test fixture that builds a database from the scripts, the mapping tests. Validation: build with no warnings, 8 tests pass, 4 of them against LocalDB. You run the script on your development database.
+3. ✅ **Sign-in** (2026-12-05, waiting on your review). Google, the cookie, the endpoints, `UserService`, the inbox at first sign-in, the Data Protection keys, the Key Vault loading, the development sign-in, the sign-in page and the user menu. Validation: build with no warnings, 14 tests pass; the development sign-in, the user menu and sign-out checked in the browser in light and dark; the redirect to Google checked, the return from Google not.
 4. **Items in the inbox.** Quick add, the list, done, star, archive; the Starred and Archive pages.
 5. **Projects.** Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23).
 6. **Labels.** Per project with the default set; chips on the row; the label filter.

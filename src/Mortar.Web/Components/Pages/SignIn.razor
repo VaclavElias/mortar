@@ -1,0 +1,54 @@
+@page "/sign-in"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Google
+@using Mortar.Web.Authentication
+@inject IAuthenticationSchemeProvider Schemes
+@inject IHostEnvironment Environment
+
+<PageTitle>Sign in - Mortar</PageTitle>
+
+<h1 class="fs-2xl fw-semibold mb-0">Mortar</h1>
+<p class="mb-0 fg-2">Everything you are working on, in one place.</p>
+
+@if (ErrorMessage is not null)
+{
+    <div class="alert theme-warning mb-0" role="alert">@ErrorMessage</div>
+}
+
+@* The links leave the page for good: a full navigation, not Blazor's enhanced one, which cannot follow Google's redirect. *@
+@if (_isGoogleConfigured)
+{
+    <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Google</a>
+}
+
+@if (Environment.IsDevelopment())
+{
+    <a class="btn-outline theme-secondary" data-enhance-nav="false" href="auth/dev-sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in as the local developer</a>
+}
+
+@code {
+    private bool _isGoogleConfigured;
+    private string _returnUrl = "/";
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    private string? ErrorMessage => Error switch
+    {
+        null or "" => null,
+        "not-configured" => "Google sign-in is not configured on this server.",
+        _ => "Signing in did not work. Please try again."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isGoogleConfigured = await Schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) is not null;
+        _returnUrl = AuthenticationExtensions.LocalUrlOrHome(ReturnUrl);
+    }
+}

@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Mortar.Infrastructure;
 
 namespace Mortar.Services;
@@ -18,6 +20,15 @@ public static class ServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.AddDbContextFactory<MortarDbContext>(options => options.UseSqlServer(connectionString));
+
+        // The keys behind the sign-in cookie live in the database, so a restart signs nobody out.
+        services.AddDataProtection()
+            .SetApplicationName("Mortar")
+            .PersistKeysToDbContext<MortarDbContext>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<CurrentUser>();
+        services.AddScoped<UserService>();
 
         return services;
     }

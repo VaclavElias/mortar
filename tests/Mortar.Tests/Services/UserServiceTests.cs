@@ -1,0 +1,77 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Mortar.Services;
+using Mortar.Tests.Database;
+
+namespace Mortar.Tests.Services;
+
+public class UserServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    [Fact]
+    public async Task TheFirstSignIn_CreatesTheUserTheLoginAndAnInboxWithTheDefaultLabels()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = database.CreateServices();
+        var login = NewLogin("Ada Lovelace");
+
+        var user = await services.GetRequiredService<UserService>().SignInAsync(login, token);
+
+        await using var context = database.CreateContext();
+        var stored = await context.Users
+            .Include(u => u.Logins)
+            .Include(u => u.Projects).ThenInclude(p => p.Labels)
+            .AsSplitQuery()
+            .SingleAsync(u => u.Id == user.Id, token);
+
+        stored.DisplayName.Should().Be("Ada Lovelace");
+        stored.Email.Should().Be(login.Email);
+        stored.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.Logins.Should().ContainSingle(l => l.Provider == "google" && l.ProviderKey == login.ProviderKey);
+
+        var inbox = stored.Projects.Should().ContainSingle().Subject;
+        inbox.IsInbox.Should().BeTrue();
+        inbox.Labels.Select(l => l.Name).Should().BeEquivalentTo("urgent", "waiting", "idea", "someday");
+    }
+
+    [Fact]
+    public async Task ALaterSignIn_ReturnsTheSameUser_AndRefreshesTheProfile()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = database.CreateServices();
+        var userService = services.GetRequiredService<UserService>();
+        var login = NewLogin("Grace Hopper");
+
+        var first = await userService.SignInAsync(login, token);
+        var second = await userService.SignInAsync(login with { DisplayName = "Rear Admiral Hopper", AvatarUrl = "https://example.com/grace.png" }, token);
+
+        second.Id.Should().Be(first.Id);
+
+        await using var context = database.CreateContext();
+        var stored = await context.Users.Include(u => u.Projects).SingleAsync(u => u.Id == first.Id, token);
+
+        stored.DisplayName.Should().Be("Rear Admiral Hopper");
+        stored.AvatarUrl.Should().Be("https://example.com/grace.png");
+        stored.Projects.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task TheSameEmailFromAnotherProvider_IsAnotherUser()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = database.CreateServices();
+        var userService = services.GetRequiredService<UserService>();
+        var login = NewLogin("Alan Turing");
+
+        var fromGoogle = await userService.SignInAsync(login, token);
+        var fromElsewhere = await userService.SignInAsync(login with { Provider = "elsewhere" }, token);
+
+        fromElsewhere.Id.Should().NotBe(fromGoogle.Id);
+    }
+
+    private static ExternalLogin NewLogin(string name)
+    {
+        var key = Guid.NewGuid().ToString("N");
+
+        return new ExternalLogin("google", key, name, $"{key}@example.com", null);
+    }
+}

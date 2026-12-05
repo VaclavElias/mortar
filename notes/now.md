@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Step 1, the solution split, is committed; step 2, the schema and the model, is built and waits on your review. Nothing reads or writes data yet, and there is no sign-in.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-05: M1 is under way. Steps 1 and 2 are committed; step 3, sign-in, is built and waits on your review. A signed-in user gets an inbox with the default labels; items come next.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,9 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit M1 step 2 (2026-12-05): `sql/001-initial.sql`, the entities, `MortarDbContext`, the connection string, the database tests. Then say go for step 3.
-- Create your development database and run the script on it; the commands are in [plans/m1-items.md](plans/m1-items.md#schema). The app starts without it, but step 3 needs it.
-- For step 3 of M1: create a Google OAuth client and an Azure Key Vault (yours), with the secret in the vault as `Authentication--Google--ClientSecret`.
+- Review and commit M1 step 3 (2026-12-05): sign-in. Then say go for step 4.
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -26,8 +24,8 @@ The milestone in hand first, then the next ones in the order I think they should
 - 🟡 **M1, items for one user** - the core, usable alone → [plans/m1-items.md](plans/m1-items.md):
     - ✅ The M1 plan, with Q10 to Q15 settled (2026-12-05).
     - ✅ Step 1, the solution split and the test project (2026-12-05).
-    - 🟡 Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB (2026-12-05, waiting on your review).
-    - ⬜ Step 3, Google sign-in on cookie authentication, `User` and `UserLogin` tables, Data Protection keys persisted.
+    - ✅ Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB (2026-12-05).
+    - 🟡 Step 3, Google sign-in on cookie authentication, the inbox at first sign-in, Data Protection keys persisted (2026-12-05, waiting on your review).
     - ⬜ Items, projects and labels; the inbox as a project; an item in several projects.
     - ⬜ The list view: inbox, archive, star, bulk select, a filter by project and label.
 - ⬜ **M2, the card view and saved views**:
@@ -53,6 +51,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each.
 
+- 2026-12-05: M1 step 3: cookie sign-in with Google, the secret from Azure Key Vault, `/auth/sign-in`, `/auth/sign-out` and the development `/auth/dev-sign-in`; `UserService` creating the user, the login and the inbox with four default labels; `CurrentUser` and `MortarPrincipal`; Data Protection keys in the database; the sign-in page and the user menu; every page requires a signed-in user. Validation: build with no warnings, 14 tests pass (8 against LocalDB). In the browser, against a throwaway database: an anonymous visit lands on the sign-in page, the development sign-in reaches the inbox, the user menu and sign-out work, light and dark both checked, the vault secret was read and `/auth/sign-in` redirects to Google. The maintainer then signed in with Google and with the development sign-in on the development database: both users are stored and the avatar shows. Not verified: the 375px width.
+- 2026-12-05: `sql/001-initial.sql` sets `QUOTED_IDENTIFIER` on, which `sqlcmd` needs for the filtered index.
 - 2026-12-05: M1 step 2: `sql/001-initial.sql` (nine tables), the five entities, `MortarDbContext` with a UTC time convention, `AddMortarServices` taking the connection string, `ConnectionStrings:Mortar` for development, and a test fixture that builds a LocalDB database from the scripts. Validation: build with no warnings, 8 tests pass (4 of them against LocalDB: every entity written and read back, the second inbox refused, a project delete cascading, the schema version), the test database dropped afterwards. The script was not run on a development database and the app was not started.
 - 2026-12-05: M1 step 1: the web project renamed to `Mortar.Web`; `Mortar.Domain`, `Mortar.Infrastructure`, `Mortar.Services` and `tests/Mortar.Tests` added; `Directory.Build.props` and `global.json`. Validation: build with no warnings, 2 tests pass, the app runs under the new name with its styles.
 - 2026-12-05: Q10 to Q15 answered; Google's secret goes to Azure Key Vault, loaded as Twenty360 does.

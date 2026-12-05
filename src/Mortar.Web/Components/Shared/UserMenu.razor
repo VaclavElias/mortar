@@ -1,0 +1,33 @@
+@using System.Security.Claims
+@using Mortar.Services
+
+<AuthorizeView>
+    @{
+        var name = context.User.FindFirstValue(ClaimTypes.Name) ?? "";
+        var avatarUrl = context.User.FindFirstValue(MortarPrincipal.AvatarClaimType);
+    }
+
+    <button type="button" class="btn-text theme-secondary btn-icon rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Account of @name">
+        <span class="avatar avatar-sm">
+            @if (avatarUrl is not null)
+            {
+                <img class="avatar-img" src="@avatarUrl" alt="" referrerpolicy="no-referrer" />
+            }
+            else
+            {
+                @name.FirstOrDefault('?')
+            }
+        </span>
+    </button>
+    <div class="menu">
+        <div class="menu-text">
+            <div class="fw-semibold fg-body">@name</div>
+            <div class="fs-sm fg-2">@context.User.FindFirstValue(ClaimTypes.Email)</div>
+        </div>
+        <hr class="menu-divider" />
+        <form method="post" action="auth/sign-out">
+            <AntiforgeryToken />
+            <button type="submit" class="menu-item">Sign out</button>
+        </form>
+    </div>
+</AuthorizeView>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Mortar.Domain;
 
@@ -6,7 +7,7 @@ namespace Mortar.Infrastructure;
 /// <summary>
 /// Mortar's database. The schema is the hand-written scripts under <c>sql/</c>; this class only maps it.
 /// </summary>
-public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbContext(options)
+public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<User> Users => Set<User>();
 
@@ -17,6 +18,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
     public DbSet<Label> Labels => Set<Label>();
 
     public DbSet<Item> Items => Set<Item>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -29,7 +32,6 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
     {
         modelBuilder.Entity<User>(user =>
         {
-            user.ToTable("Users");
             user.Property(u => u.DisplayName).HasMaxLength(200);
             user.Property(u => u.Email).HasMaxLength(320);
             user.Property(u => u.AvatarUrl).HasMaxLength(2000);
@@ -37,7 +39,6 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
         modelBuilder.Entity<UserLogin>(login =>
         {
-            login.ToTable("UserLogins");
             login.HasKey(l => new { l.Provider, l.ProviderKey });
             login.Property(l => l.Provider).HasMaxLength(50);
             login.Property(l => l.ProviderKey).HasMaxLength(200);
@@ -46,14 +47,12 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
         modelBuilder.Entity<Project>(project =>
         {
-            project.ToTable("Projects");
             project.Property(p => p.Name).HasMaxLength(200);
             project.HasOne(p => p.Owner).WithMany(u => u.Projects).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<Label>(label =>
         {
-            label.ToTable("Labels");
             label.Property(l => l.Name).HasMaxLength(100);
             label.Property(l => l.Colour).HasMaxLength(20);
             label.HasOne(l => l.Project).WithMany(p => p.Labels).HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Cascade);
@@ -61,7 +60,6 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
         modelBuilder.Entity<Item>(item =>
         {
-            item.ToTable("Items");
             item.Property(i => i.Title).HasMaxLength(500);
             item.HasOne(i => i.Owner).WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.NoAction);
 

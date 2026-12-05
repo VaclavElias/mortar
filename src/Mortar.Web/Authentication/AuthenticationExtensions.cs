@@ -1,0 +1,149 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
+using Mortar.Services;
+
+namespace Mortar.Web.Authentication;
+
+/// <summary>
+/// Sign-in for Mortar: a cookie that carries Mortar's own user, Google as the external provider, and the
+/// endpoints that set and clear the cookie, which an interactive component cannot do.
+/// </summary>
+public static class AuthenticationExtensions
+{
+    public const string SignInPath = "/sign-in";
+
+    private const string GoogleProvider = "google";
+
+    private static readonly ExternalLogin DevelopmentLogin = new("development", "local", "Local developer", "developer@localhost", null);
+
+    /// <summary>
+    /// Adds the cookie, and Google when its client ID and secret are configured. Without them the app still starts,
+    /// and only the development sign-in works.
+    /// </summary>
+    public static void AddMortarAuthentication(this WebApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        var authentication = builder.Services
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "Mortar.Auth";
+                options.LoginPath = SignInPath;
+                options.AccessDeniedPath = SignInPath;
+                options.ReturnUrlParameter = "returnUrl";
+                options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                options.SlidingExpiration = true;
+            });
+
+        var clientId = builder.Configuration["Authentication:Google:ClientId"];
+        var clientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+
+        if (!string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret))
+        {
+            authentication.AddGoogle(options =>
+            {
+                options.ClientId = clientId;
+                options.ClientSecret = clientSecret;
+                options.ClaimActions.MapJsonKey(MortarPrincipal.AvatarClaimType, "picture");
+                options.Events.OnTicketReceived = ReplaceWithMortarUserAsync;
+                options.Events.OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect($"{SignInPath}?error=failed");
+                    context.HandleResponse();
+
+                    return Task.CompletedTask;
+                };
+            });
+        }
+
+        builder.Services.AddAuthorization();
+        builder.Services.AddCascadingAuthenticationState();
+    }
+
+    /// <summary>
+    /// Maps <c>/auth/sign-in</c>, <c>/auth/sign-out</c> and, in Development only, <c>/auth/dev-sign-in</c>.
+    /// </summary>
+    public static void MapAuthenticationEndpoints(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var group = app.MapGroup("/auth");
+
+        group.MapGet("/sign-in", async (string? returnUrl, IAuthenticationSchemeProvider schemes) =>
+        {
+            if (await schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) is null)
+            {
+                return Results.LocalRedirect($"{SignInPath}?error=not-configured");
+            }
+
+            var properties = new AuthenticationProperties { RedirectUri = LocalUrlOrHome(returnUrl), IsPersistent = true };
+
+            return Results.Challenge(properties, [GoogleDefaults.AuthenticationScheme]);
+        }).AllowAnonymous();
+
+        group.MapPost("/sign-out", async (HttpContext httpContext, IAntiforgery antiforgery) =>
+        {
+            if (!await antiforgery.IsRequestValidAsync(httpContext))
+            {
+                return Results.BadRequest("The sign-out request did not come from Mortar's own page.");
+            }
+
+            await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            return Results.LocalRedirect(SignInPath);
+        }).AllowAnonymous();
+
+        if (app.Environment.IsDevelopment())
+        {
+            group.MapGet("/dev-sign-in", async (string? returnUrl, HttpContext httpContext, UserService userService, CancellationToken token) =>
+            {
+                var user = await userService.SignInAsync(DevelopmentLogin, token);
+                var properties = new AuthenticationProperties { IsPersistent = true };
+                await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user), properties);
+
+                return Results.LocalRedirect(LocalUrlOrHome(returnUrl));
+            }).AllowAnonymous();
+        }
+    }
+
+    /// <summary>
+    /// Returns the address when it stays on this site, and the home page otherwise, so a link cannot send a
+    /// freshly signed-in user somewhere else.
+    /// </summary>
+    public static string LocalUrlOrHome(string? url)
+    {
+        if (url is not ['/', ..]) return "/";
+        if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return "/";
+
+        return url;
+    }
+
+    private static async Task ReplaceWithMortarUserAsync(TicketReceivedContext context)
+    {
+        var principal = context.Principal;
+        var providerKey = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = principal?.FindFirstValue(ClaimTypes.Email);
+
+        if (principal is null || string.IsNullOrEmpty(providerKey) || string.IsNullOrEmpty(email))
+        {
+            context.Fail("Google did not return an id and an email address.");
+            return;
+        }
+
+        var login = new ExternalLogin(
+            GoogleProvider,
+            providerKey,
+            principal.FindFirstValue(ClaimTypes.Name) ?? email,
+            email,
+            principal.FindFirstValue(MortarPrincipal.AvatarClaimType));
+
+        var userService = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+        var user = await userService.SignInAsync(login, context.HttpContext.RequestAborted);
+
+        context.Principal = MortarPrincipal.Create(user);
+    }
+}

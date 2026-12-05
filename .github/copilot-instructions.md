@@ -11,16 +11,16 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled.
 - **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
-- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema and the model exist; no service reads or writes yet.
-- **Authentication (planned):** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity.
+- **Data:** EF Core on SQL Server only for now: LocalDB in development and tests, Azure SQL when hosted. The schema is hand-written SQL scripts under `sql/`, not EF Core migrations. The schema, the model and `UserService` exist; items, projects and labels have no service yet.
+- **Authentication:** cookie authentication with Google as the only external provider at first; no ASP.NET Core Identity. See [Authentication](#authentication).
 - **Hosting (planned):** not decided; the maintainer's to research.
 
 "Planned" means decided and not built. The decisions and the open questions are in [notes/plans/foundation.md](../notes/plans/foundation.md). Do not write code that assumes a planned part exists; check the tree first.
 
 ## Repository structure
 
-- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`), `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
-- `src/Mortar.Services`: the business and data-access services, registered by `AddMortarServices`.
+- `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root; `Authentication` holds the cookie and Google set-up and the `/auth` endpoints, `Configuration` the Key Vault loading; `Components/Layout` holds the shell (`MainLayout`, `NavMenu`) and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components (`Icon`, `UserMenu`), `wwwroot` the static assets, with Bootstrap under `wwwroot/lib/bootstrap`.
+- `src/Mortar.Services`: the business and data-access services (`UserService` so far), `CurrentUser` and `MortarPrincipal`, registered by `AddMortarServices`.
 - `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
 - `src/Mortar.Domain`: the entities (`User`, `UserLogin`, `Project`, `Label`, `Item`) and enums; references nothing and stays free of EF Core.
 - `sql/`: the schema as numbered, hand-written scripts (`001-initial.sql`); each ends by recording its number in `SchemaVersions`.
@@ -41,7 +41,7 @@ dotnet run --project src/Mortar.Web          # https://localhost:7291
 dotnet test --project tests/Mortar.Tests/Mortar.Tests.csproj
 ```
 
-Validate a change with a build that has no warnings and the tests, and say so when a change was not run in the browser. `dotnet test` needs `--project`, and filters are xUnit's (`--filter-class`, `--filter-method`). Check the test count, not only the exit code: a filter that matches nothing still passes.
+Validate a change with a build that has no warnings and the tests, and say so when a change was not run in the browser. `dotnet test` needs `--project`, and filters are xUnit's (`--filter-class`, `--filter-method`). Check the test count, not only the exit code: a filter that matches nothing still passes. The database tests use `(localdb)\MSSQLLocalDB`; set the environment variable `MORTAR_TEST_SQL_SERVER` to run them against another server, such as the instance's named pipe (`np:\\.\pipe\LOCALDB#...\tsql\query`) when a session cannot reach LocalDB by its name.
 
 ## Working norms
 
@@ -131,6 +131,17 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 - Light and dark: `wwwroot/theme.js` sets `data-bs-theme` on `<html>` before the page paints, from the choice in local storage or else the system setting, and any element with `data-theme-toggle` switches it. Use the `--bs-*` variables in custom CSS, never a fixed colour, so both modes work, and check a new page in both.
 - The script is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
 - An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; `NavMenu` wraps its content in a column for that reason.
+
+## Authentication
+
+- The cookie carries Mortar's own user: `MortarPrincipal.Create` builds the claims, and the name identifier is `Users.Id`, never the provider's id. Read it with `GetUserId()`; a service takes the user id from the scoped `CurrentUser`.
+- A user is found by provider and provider key only (`UserService.SignInAsync`), never by email address. Do not link accounts by email: not every provider verifies it.
+- The first sign-in creates the user, the login and the inbox with its default labels in one save.
+- Every page requires a signed-in user through `@attribute [Authorize]` in `Components/Pages/_Imports.razor`; a page for anonymous visitors adds `[AllowAnonymous]`.
+- The sign-in page is static (`[ExcludeFromInteractiveRouting]`), and a link to an `/auth` endpoint carries `data-enhance-nav="false"`: Blazor's enhanced navigation cannot follow the redirect to Google and drops the theme attribute from `<html>`.
+- `/auth/sign-in` challenges Google, `/auth/sign-out` is a POST with an antiforgery token, and `/auth/dev-sign-in` exists in Development only and signs in a fixed local user. A return address is passed through `LocalUrlOrHome`.
+- Google is added only when `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` are both configured. The secret comes from Azure Key Vault as `Authentication--Google--ClientSecret`, loaded when `KeyVault:Enabled` is true; with it false the app starts and only the development sign-in works.
+- Data Protection keys are stored in the `DataProtectionKeys` table through `MortarDbContext`, so the app needs its database to issue or read a cookie.
 
 ## Data access
 

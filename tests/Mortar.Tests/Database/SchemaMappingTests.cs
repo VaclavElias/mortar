@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Mortar.Domain;
@@ -67,6 +68,26 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.Select(p => p.Name).Should().BeEquivalentTo("Inbox", "Home");
             item.Projects.Single(p => p.Name == "Home").Labels.Should().ContainSingle(l => l.Name == "urgent");
             item.Labels.Should().ContainSingle(l => l.Colour == "danger");
+        }
+    }
+
+    [Fact]
+    public async Task ADataProtectionKey_IsWrittenAndReadBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var name = $"key-{Guid.NewGuid():N}";
+
+        await using (var context = database.CreateContext())
+        {
+            context.DataProtectionKeys.Add(new DataProtectionKey { FriendlyName = name, Xml = "<key />" });
+            await context.SaveChangesAsync(token);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var key = await context.DataProtectionKeys.SingleAsync(k => k.FriendlyName == name, token);
+
+            key.Xml.Should().Be("<key />");
         }
     }
 

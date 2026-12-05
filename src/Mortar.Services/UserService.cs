@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using Mortar.Domain;
+using Mortar.Infrastructure;
+
+namespace Mortar.Services;
+
+/// <summary>
+/// Finds the user behind an external sign-in, and creates the user with an inbox the first time.
+/// </summary>
+public class UserService(IDbContextFactory<MortarDbContext> contextFactory, TimeProvider timeProvider)
+{
+    /// <summary>
+    /// Returns the user for the sign-in, looked up by provider and provider key only. A first sign-in creates
+    /// the user, the login and the inbox with its default labels in one transaction; a later one refreshes the profile.
+    /// </summary>
+    public async Task<User> SignInAsync(ExternalLogin login, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(login);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+        var user = await FindAsync(context, login, token);
+
+        if (user is null)
+        {
+            return await CreateAsync(context, login, token);
+        }
+
+        user.DisplayName = login.DisplayName;
+        user.Email = login.Email;
+        user.AvatarUrl = login.AvatarUrl;
+        await context.SaveChangesAsync(token);
+
+        return user;
+    }
+
+    private async Task<User> CreateAsync(MortarDbContext context, ExternalLogin login, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var user = new User { DisplayName = login.DisplayName, Email = login.Email, AvatarUrl = login.AvatarUrl, CreatedAt = now };
+        user.Logins.Add(new UserLogin { Provider = login.Provider, ProviderKey = login.ProviderKey });
+
+        var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = now };
+        inbox.Labels.AddRange(DefaultLabels.Create());
+        user.Projects.Add(inbox);
+
+        context.Users.Add(user);
+
+        try
+        {
+            await context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            // Two first sign-ins at once: the other request created the user, and the login's key refused this one.
+            await using var retryContext = await contextFactory.CreateDbContextAsync(token);
+            var existing = await FindAsync(retryContext, login, token);
+            if (existing is null) throw;
+
+            return existing;
+        }
+
+        return user;
+    }
+
+    private static Task<User?> FindAsync(MortarDbContext context, ExternalLogin login, CancellationToken token) =>
+        context.UserLogins
+            .Where(userLogin => userLogin.Provider == login.Provider && userLogin.ProviderKey == login.ProviderKey)
+            .Select(userLogin => userLogin.User)
+            .SingleOrDefaultAsync(token);
+}

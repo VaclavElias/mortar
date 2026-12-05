@@ -1,6 +1,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Mortar.Infrastructure;
+using Mortar.Services;
 
 namespace Mortar.Tests.Database;
 
@@ -10,7 +12,9 @@ namespace Mortar.Tests.Database;
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private const string Server = @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True";
+    // LocalDB by default; MORTAR_TEST_SQL_SERVER names another server, for a session that cannot reach LocalDB by its name.
+    private static readonly string Server =
+        $"Server={Environment.GetEnvironmentVariable("MORTAR_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB"};Trusted_Connection=True;TrustServerCertificate=True";
 
     private readonly string _databaseName = $"Mortar_Test_{Guid.NewGuid():N}";
 
@@ -22,6 +26,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         return new MortarDbContext(options);
     }
+
+    /// <summary>
+    /// Builds Mortar's services over this database, registered as the web project registers them.
+    /// </summary>
+    public ServiceProvider CreateServices() => new ServiceCollection().AddLogging().AddMortarServices(ConnectionString).BuildServiceProvider();
 
     public async ValueTask InitializeAsync()
     {
