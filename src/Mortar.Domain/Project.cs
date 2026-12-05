@@ -5,6 +5,8 @@ namespace Mortar.Domain;
 /// </summary>
 public class Project
 {
+    public const int NameMaxLength = 200;
+
     public int Id { get; set; }
 
     public int OwnerId { get; set; }

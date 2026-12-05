@@ -14,5 +14,9 @@ public enum IconName
     Folder,
     Tag,
     Sun,
-    Moon
+    Moon,
+    Cards,
+    More,
+    Pencil,
+    Trash
 }

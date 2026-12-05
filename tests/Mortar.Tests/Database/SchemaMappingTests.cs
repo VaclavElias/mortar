@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
-using Mortar.Domain;
 
 namespace Mortar.Tests.Database;
 

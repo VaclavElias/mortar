@@ -1,4 +1,4 @@
-﻿<div class="vstack min-w-0 lg:px-4 lg:py-3">
+<div class="vstack min-w-0 lg:px-4 lg:py-3">
     <button type="button" class="btn-solid theme-primary rounded-pill align-self-start gap-3 mb-5" disabled>
         <Icon Name="IconName.Plus" /> New item
     </button>
@@ -13,10 +13,36 @@
         <NavLink class="nav-link rounded-pill" href="archive">
             <Icon Name="IconName.Archive" /> Archive
         </NavLink>
+        <NavLink class="nav-link rounded-pill" href="cards">
+            <Icon Name="IconName.Cards" /> Cards
+        </NavLink>
     </nav>
 
     <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Projects</h2>
-    <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Folder" /> No projects yet</p>
+
+    <nav class="nav flex-column flex-nowrap" aria-label="Projects">
+        @foreach (var project in _projects)
+        {
+            <NavLink class="nav-link rounded-pill" href="@($"projects/{project.Id}")" Match="NavLinkMatch.All" @key="project.Id">
+                <Icon Name="IconName.Folder" /> <span class="text-truncate">@project.Name</span>
+            </NavLink>
+        }
+    </nav>
+
+    @if (_isAddingProject)
+    {
+        <form class="d-flex gap-2 mt-3" @onsubmit="AddProjectAsync">
+            <input type="text" class="form-control form-control-sm" placeholder="Project name" aria-label="Project name" maxlength="@Project.NameMaxLength" @ref="_projectNameInput" @bind="_newProjectName" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_newProjectName)">Add</button>
+            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="CancelAddingProject">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm align-self-start gap-3 mt-2 ms-2" @onclick="StartAddingProject">
+            <Icon Name="IconName.Plus" /> New project
+        </button>
+    }
 
     <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Labels</h2>
     <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Tag" /> No labels yet</p>

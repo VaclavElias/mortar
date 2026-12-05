@@ -1,0 +1,59 @@
+@page "/projects/{ProjectId:int}"
+
+@if (_isMissing)
+{
+    <PageTitle>Not found - Mortar</PageTitle>
+
+    <h1 class="fs-lg fw-semibold mb-5">Not found</h1>
+
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <p class="mb-0 fw-semibold fg-body">This project does not exist any more</p>
+        <p class="mb-0"><a href="">Back to the inbox</a></p>
+    </div>
+}
+else if (_project is not null)
+{
+    <PageTitle>@_project.Name - Mortar</PageTitle>
+
+    @if (_isRenaming)
+    {
+        <form class="d-flex gap-3 mb-5" @onsubmit="RenameAsync">
+            <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
+            <button type="button" class="btn-text theme-secondary" @onclick="() => _isRenaming = false">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <div class="d-flex align-items-center gap-3 mb-5">
+            <h1 class="fs-lg fw-semibold mb-0 min-w-0 text-truncate">@_project.Name</h1>
+
+            <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Project settings">
+                <Icon Name="IconName.More" />
+            </button>
+            <div class="menu">
+                <button type="button" class="menu-item" @onclick="StartRenaming"><Icon Name="IconName.Pencil" /> Rename</button>
+                <button type="button" class="menu-item theme-danger" @onclick="() => _isConfirmingDelete = true"><Icon Name="IconName.Trash" /> Delete</button>
+            </div>
+        </div>
+    }
+
+    @if (_isConfirmingDelete)
+    {
+        <div class="alert theme-danger d-flex flex-wrap align-items-center gap-3 mb-5" role="alert">
+            <span class="flex-fill">Delete this project and its labels? Items that are in no other project go back to the inbox.</span>
+            <button type="button" class="btn-solid theme-danger" @onclick="DeleteAsync">Delete</button>
+            <button type="button" class="btn-text theme-secondary" @onclick="() => _isConfirmingDelete = false">Cancel</button>
+        </div>
+    }
+
+    <ItemList Load="LoadItemsAsync" CanAdd="true" ProjectId="ProjectId" @key="ProjectId">
+        <Empty>
+            <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+                <Icon Name="IconName.Folder" Size="40" />
+                <p class="mt-4 mb-0 fw-semibold fg-body">Nothing in this project yet</p>
+                <p class="mb-0">Add an item above, or put one here from its projects menu.</p>
+            </div>
+        </Empty>
+    </ItemList>
+}

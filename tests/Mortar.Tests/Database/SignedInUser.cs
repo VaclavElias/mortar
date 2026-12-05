@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Components.Authorization;
-using Mortar.Domain;
-using Mortar.Services;
 
 namespace Mortar.Tests.Database;
 

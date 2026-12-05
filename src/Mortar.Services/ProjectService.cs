@@ -1,0 +1,145 @@
+namespace Mortar.Services;
+
+/// <summary>
+/// Lists, creates, renames and deletes the signed-in user's projects. The inbox is a project too,
+/// but it is never renamed or deleted here.
+/// </summary>
+public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
+{
+    /// <summary>
+    /// Raised after a project is created, renamed or deleted, so a component that shows the projects can reload them.
+    /// </summary>
+    public event Action? Changed;
+
+    /// <summary>
+    /// Returns the user's projects by name, without the inbox.
+    /// </summary>
+    public async Task<List<Project>> GetProjectsAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Projects.AsNoTracking()
+            .Where(project => project.OwnerId == userId && !project.IsInbox)
+            .OrderBy(project => project.Name)
+            .ThenBy(project => project.Id)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// Returns one of the user's projects, or null when it is gone, somebody else's or the inbox.
+    /// </summary>
+    public async Task<Project?> GetAsync(int projectId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Projects.AsNoTracking()
+            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+    }
+
+    /// <summary>
+    /// Returns every project with its items that are not archived, newest first: the inbox, then the others by name.
+    /// </summary>
+    public async Task<List<Project>> GetBoardAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Projects.AsNoTracking()
+            .Where(project => project.OwnerId == userId)
+            .Include(project => project.Items
+                .Where(item => !item.IsArchived)
+                .OrderByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.Id))
+            .OrderByDescending(project => project.IsInbox)
+            .ThenBy(project => project.Name)
+            .ThenBy(project => project.Id)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// Creates a project with the default labels.
+    /// </summary>
+    public async Task<Project> CreateAsync(string name, CancellationToken token = default)
+    {
+        var trimmedName = TrimAndValidate(name);
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var project = new Project { OwnerId = userId, Name = trimmedName, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
+        project.Labels.AddRange(DefaultLabels.Create());
+
+        context.Projects.Add(project);
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+
+        return project;
+    }
+
+    /// <summary>
+    /// Renames a project. A project that is gone, somebody else's or the inbox is left alone.
+    /// </summary>
+    public async Task RenameAsync(int projectId, string name, CancellationToken token = default)
+    {
+        var trimmedName = TrimAndValidate(name);
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+        var project = await context.Projects
+            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+        if (project is null) return;
+
+        project.Name = trimmedName;
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Deletes a project with its labels. Its items stay: one that belongs to no other project goes back to the inbox.
+    /// A project that is gone, somebody else's or the inbox is left alone.
+    /// </summary>
+    public async Task DeleteAsync(int projectId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+        var project = await context.Projects
+            .Include(project => project.Items)
+            .ThenInclude(item => item.Projects)
+            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+        if (project is null) return;
+
+        var inbox = await context.Projects.SingleAsync(project => project.OwnerId == userId && project.IsInbox, token);
+
+        foreach (var item in project.Items.Where(item => item.Projects.Count == 1))
+        {
+            item.Projects.Add(inbox);
+        }
+
+        context.Projects.Remove(project);
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+    }
+
+    private static string TrimAndValidate(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var trimmedName = name.Trim();
+
+        if (trimmedName.Length is 0 or > Project.NameMaxLength)
+        {
+            throw new ArgumentException($"A project name has between 1 and {Project.NameMaxLength} characters.", nameof(name));
+        }
+
+        return trimmedName;
+    }
+}

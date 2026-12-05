@@ -24,7 +24,29 @@ else if (_items is not null)
 
                 <span class="flex-fill min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
 
+                @* The projects the item is in, apart from the one this list shows. *@
+                @foreach (var project in item.Projects.Where(project => !project.IsInbox && project.Id != ProjectId))
+                {
+                    <a class="chip theme-secondary d-none md:d-inline-flex" href="@($"projects/{project.Id}")" @key="project.Id">@project.Name</a>
+                }
+
                 <time class="fs-sm fg-3 text-nowrap" datetime="@item.CreatedAt.ToString("o")">@item.CreatedAt.ToString("d MMM")</time>
+
+                @if (_projects.Count > 0)
+                {
+                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects">
+                        <Icon Name="IconName.Folder" />
+                    </button>
+                    <div class="menu">
+                        <div class="menu-header">In projects</div>
+                        @foreach (var project in _projects)
+                        {
+                            var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);
+
+                            <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleProjectAsync(item, project, isIn)">@project.Name</button>
+                        }
+                    </div>
+                }
 
                 <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive"): @item.Title" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="() => ToggleArchivedAsync(item)">
                     <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />

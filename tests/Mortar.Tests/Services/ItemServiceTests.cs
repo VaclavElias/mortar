@@ -1,8 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Mortar.Services;
-using Mortar.Tests.Database;
-
 namespace Mortar.Tests.Services;
 
 public class ItemServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
@@ -113,6 +108,88 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         (await itemService.GetArchiveAsync(token)).Should().BeEmpty();
         (await itemService.GetInboxAsync(token)).Should().ContainSingle(restored => restored.Id == item.Id);
+    }
+
+    [Fact]
+    public async Task AddingAnItemToAProject_TakesItOutOfTheInbox_AndRemovingItsLastProjectPutsItBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var projectService = services.GetRequiredService<ProjectService>();
+        var house = await projectService.CreateAsync("House", token);
+        var garden = await projectService.CreateAsync("Garden", token);
+        var item = await itemService.CaptureAsync("Fix the fence", token);
+
+        await itemService.AddToProjectAsync(item.Id, house.Id, token);
+        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
+        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
+
+        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
+        var listed = (await itemService.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Subject;
+        listed.Projects.Select(project => project.Name).Should().BeEquivalentTo("House", "Garden");
+
+        await itemService.RemoveFromProjectAsync(item.Id, house.Id, token);
+
+        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
+        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
+
+        await itemService.RemoveFromProjectAsync(item.Id, garden.Id, token);
+
+        (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+    }
+
+    [Fact]
+    public async Task MovingAnItem_ChangesItsProject_AndMovingItToTheInboxTakesItOutOfTheProject()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var projectService = services.GetRequiredService<ProjectService>();
+        var house = await projectService.CreateAsync("House", token);
+        var garden = await projectService.CreateAsync("Garden", token);
+        var item = await itemService.CaptureAsync("Fix the fence", token);
+
+        await using var context = database.CreateContext();
+        var inbox = await context.Projects.SingleAsync(project => project.OwnerId == user.Id && project.IsInbox, token);
+
+        await itemService.MoveToProjectAsync(item.Id, inbox.Id, house.Id, token);
+
+        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle();
+
+        await itemService.MoveToProjectAsync(item.Id, house.Id, garden.Id, token);
+        await itemService.MoveToProjectAsync(item.Id, house.Id, inbox.Id, token);
+
+        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
+        (await itemService.GetProjectItemsAsync(garden.Id, token)).Should().ContainSingle();
+
+        await itemService.MoveToProjectAsync(item.Id, garden.Id, inbox.Id, token);
+
+        (await itemService.GetProjectItemsAsync(garden.Id, token)).Should().BeEmpty();
+        (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+    }
+
+    [Fact]
+    public async Task AnItem_CannotBePutInAnotherUsersProject()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var strangerItems = strangerServices.GetRequiredService<ItemService>();
+        var project = await ownerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
+        var item = await strangerItems.CaptureAsync("Mine", token);
+
+        await strangerItems.AddToProjectAsync(item.Id, project.Id, token);
+        var capture = () => strangerItems.CaptureAsync("Sneaky", project.Id, token);
+
+        await capture.Should().ThrowAsync<InvalidOperationException>();
+        (await strangerItems.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+        (await ownerServices.GetRequiredService<ItemService>().GetProjectItemsAsync(project.Id, token)).Should().BeEmpty();
     }
 
     [Fact]

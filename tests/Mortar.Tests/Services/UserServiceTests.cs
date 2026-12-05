@@ -1,8 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Mortar.Services;
-using Mortar.Tests.Database;
-
 namespace Mortar.Tests.Services;
 
 public class UserServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>

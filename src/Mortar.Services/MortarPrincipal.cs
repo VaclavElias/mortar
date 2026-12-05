@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Claims;
-using Mortar.Domain;
 
 namespace Mortar.Services;
 
