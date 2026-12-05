@@ -33,6 +33,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var project = await context.Projects.Where(project => project.OwnerId == userId).SingleOrDefaultAsync(isTarget, token)
             ?? throw new InvalidOperationException("The project to add the item to does not exist any more. Reload the page.");
 
@@ -109,15 +110,18 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             if (!target.IsInbox && !item.Projects.Contains(target)) item.Projects.Add(target);
         }, token);
 
+    // Every list has its open items first and the done ones below them, each group newest first.
     private async Task<List<Item>> ListAsync(Func<IQueryable<Item>, IQueryable<Item>> filter, CancellationToken token)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var ownItems = context.Items.AsNoTracking().Include(item => item.Projects).Where(item => item.OwnerId == userId);
 
         return await filter(ownItems)
-            .OrderByDescending(item => item.CreatedAt)
+            .OrderBy(item => item.IsDone)
+            .ThenByDescending(item => item.CreatedAt)
             .ThenByDescending(item => item.Id)
             .ToListAsync(token);
     }
@@ -128,6 +132,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var item = await context.Items.SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
         if (item is null) return;
 
@@ -143,6 +148,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var item = await context.Items.Include(item => item.Projects).SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
         if (item is null) return;
 

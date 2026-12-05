@@ -10,6 +10,8 @@
     <div class="row g-5 align-items-start">
         @foreach (var project in _projects)
         {
+            var isAdding = _newTitles.ContainsKey(project.Id);
+
             <div class="col-12 md:col-6 xl:col-4" @key="project.Id">
                 @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
                 <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)">
@@ -25,25 +27,40 @@
                             <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")">@project.Name</a>
                         }
 
-                        <span class="badge theme-secondary ms-auto">@project.Items.Count</span>
+                        <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="Add an item" @onclick="() => ToggleAdding(project)">
+                            <Icon Name="IconName.Plus" />
+                        </button>
+                        <span class="badge theme-secondary">@project.Items.Count</span>
                     </header>
 
-                    <div class="card-body">
-                        @if (project.Items.Count == 0)
+                    <div class="card-body p-2">
+                        @if (isAdding)
                         {
-                            <p class="mb-0 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
+                            <form class="d-flex gap-2" @onsubmit="() => AddAsync(project)">
+                                <input type="text" class="form-control form-control-sm" placeholder="Add an item" aria-label="Add an item to @project.Name" maxlength="@Item.TitleMaxLength" @ref="_titleInputs[project.Id]" @bind="_newTitles[project.Id]" @bind:event="oninput" @onkeydown="@(args => CloseOnEscape(args.Key, project))" />
+                                <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_newTitles[project.Id])">Add</button>
+                            </form>
                         }
-                        else
+
+                        @if (project.Items.Count > 0)
                         {
                             <ul class="list-unstyled vstack gap-2 mb-0">
                                 @foreach (var item in project.Items)
                                 {
-                                    <li class="card-item d-flex align-items-center gap-3 px-3 py-2 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "opacity-50" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
+                                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "opacity-50" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
                                         <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
                                         <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+
+                                        <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" @onclick="() => ArchiveAsync(item)">
+                                            <Icon Name="IconName.Archive" />
+                                        </button>
                                     </li>
                                 }
                             </ul>
+                        }
+                        else if (!isAdding)
+                        {
+                            <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
                         }
                     </div>
                 </section>

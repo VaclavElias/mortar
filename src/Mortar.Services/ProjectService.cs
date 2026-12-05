@@ -41,7 +41,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Returns every project with its items that are not archived, newest first: the inbox, then the others by name.
+    /// Returns every project with its items that are not archived: the inbox, then the others by name.
+    /// A project's open items come first and the done ones below them, each group newest first.
     /// </summary>
     public async Task<List<Project>> GetBoardAsync(CancellationToken token = default)
     {
@@ -53,7 +54,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
             .Where(project => project.OwnerId == userId)
             .Include(project => project.Items
                 .Where(item => !item.IsArchived)
-                .OrderByDescending(item => item.CreatedAt)
+                .OrderBy(item => item.IsDone)
+                .ThenByDescending(item => item.CreatedAt)
                 .ThenByDescending(item => item.Id))
             .OrderByDescending(project => project.IsInbox)
             .ThenBy(project => project.Name)
@@ -91,6 +93,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var project = await context.Projects
             .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
         if (project is null) return;
@@ -110,6 +113,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var project = await context.Projects
             .Include(project => project.Items)
             .ThenInclude(item => item.Projects)

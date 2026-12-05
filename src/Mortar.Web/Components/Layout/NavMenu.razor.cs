@@ -3,7 +3,7 @@ namespace Mortar.Web.Components.Layout;
 /// <summary>
 /// The sidebar: the views, the user's projects and the box that creates one.
 /// </summary>
-public partial class NavMenu : ComponentBase, IDisposable
+public partial class NavMenu(ProjectService projectService, NavigationManager navigation) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
@@ -13,15 +13,9 @@ public partial class NavMenu : ComponentBase, IDisposable
     private string _newProjectName = "";
     private ElementReference _projectNameInput;
 
-    [Inject]
-    private ProjectService ProjectService { get; set; } = default!;
-
-    [Inject]
-    private NavigationManager Navigation { get; set; } = default!;
-
     protected override async Task OnInitializedAsync()
     {
-        ProjectService.Changed += OnProjectsChanged;
+        projectService.Changed += OnProjectsChanged;
 
         await LoadProjectsAsync();
     }
@@ -37,7 +31,7 @@ public partial class NavMenu : ComponentBase, IDisposable
 
     public void Dispose()
     {
-        ProjectService.Changed -= OnProjectsChanged;
+        projectService.Changed -= OnProjectsChanged;
 
         _disposal.Cancel();
         _disposal.Dispose();
@@ -47,10 +41,10 @@ public partial class NavMenu : ComponentBase, IDisposable
     {
         if (string.IsNullOrWhiteSpace(_newProjectName)) return;
 
-        var project = await ProjectService.CreateAsync(_newProjectName, _disposal.Token);
+        var project = await projectService.CreateAsync(_newProjectName, _disposal.Token);
         CancelAddingProject();
 
-        Navigation.NavigateTo($"projects/{project.Id}");
+        navigation.NavigateTo($"projects/{project.Id}");
     }
 
     private void StartAddingProject()
@@ -72,5 +66,5 @@ public partial class NavMenu : ComponentBase, IDisposable
         StateHasChanged();
     });
 
-    private async Task LoadProjectsAsync() => _projects = await ProjectService.GetProjectsAsync(_disposal.Token);
+    private async Task LoadProjectsAsync() => _projects = await projectService.GetProjectsAsync(_disposal.Token);
 }

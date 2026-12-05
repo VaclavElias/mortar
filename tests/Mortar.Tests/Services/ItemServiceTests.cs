@@ -65,6 +65,24 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task DoneItems_AreListedBelowTheOpenOnes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var first = await itemService.CaptureAsync("First", token);
+        var second = await itemService.CaptureAsync("Second", token);
+        var third = await itemService.CaptureAsync("Third", token);
+        await itemService.SetDoneAsync(third.Id, true, token);
+        await itemService.SetDoneAsync(second.Id, true, token);
+
+        var inbox = await itemService.GetInboxAsync(token);
+
+        inbox.Select(item => item.Id).Should().Equal(first.Id, third.Id, second.Id);
+    }
+
+    [Fact]
     public async Task DoneAndStarred_AreStored_AndStarredItemsAreListed()
     {
         var token = TestContext.Current.CancellationToken;

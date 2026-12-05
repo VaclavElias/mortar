@@ -14,6 +14,7 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
         ArgumentNullException.ThrowIfNull(login);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
         var user = await FindAsync(context, login, token);
 
         if (user is null)
@@ -59,6 +60,7 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
         {
             // Two first sign-ins at once: the other request created the user, and the login's key refused this one.
             await using var retryContext = await contextFactory.CreateDbContextAsync(token);
+
             var existing = await FindAsync(retryContext, login, token);
             if (existing is null) throw;
 

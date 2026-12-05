@@ -34,11 +34,11 @@ else if (_items is not null)
 
                 @if (_projects.Count > 0)
                 {
-                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects">
+                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects: an item can be in several">
                         <Icon Name="IconName.Folder" />
                     </button>
                     <div class="menu">
-                        <div class="menu-header">In projects</div>
+                        <div class="menu-header">In projects, one or several</div>
                         @foreach (var project in _projects)
                         {
                             var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);

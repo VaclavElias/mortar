@@ -98,7 +98,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     }
 
     [Fact]
-    public async Task TheBoard_HasTheInboxFirst_WithEachProjectsOpenItems()
+    public async Task TheBoard_HasTheInboxFirst_WithEachProjectsItems_DoneOnesLast()
     {
         var token = TestContext.Current.CancellationToken;
         var (services, _) = await database.CreateServicesForNewUserAsync(token);
@@ -108,8 +108,10 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var house = await projectService.CreateAsync("House", token);
         var loose = await itemService.CaptureAsync("Loose end", token);
         var kept = await itemService.CaptureAsync("Paint the hall", house.Id, token);
+        var finished = await itemService.CaptureAsync("Buy the paint", house.Id, token);
         var archived = await itemService.CaptureAsync("Old job", house.Id, token);
         await itemService.SetArchivedAsync(archived.Id, true, token);
+        await itemService.SetDoneAsync(finished.Id, true, token);
 
         var board = await projectService.GetBoardAsync(token);
 
@@ -117,7 +119,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         board[0].IsInbox.Should().BeTrue();
         board[0].Items.Should().ContainSingle().Which.Id.Should().Be(loose.Id);
         board[1].Id.Should().Be(house.Id);
-        board[1].Items.Should().ContainSingle().Which.Id.Should().Be(kept.Id);
+        board[1].Items.Select(item => item.Id).Should().Equal(kept.Id, finished.Id);
     }
 
     [Fact]

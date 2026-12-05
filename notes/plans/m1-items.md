@@ -103,11 +103,20 @@ Each step is one reviewable change, built and left uncommitted for you; the next
 4. ✅ **Items in the inbox** (2026-12-05, committed). Quick add, the list, done, star, archive; the Starred and Archive pages; a cookie without a user is rejected. A done item stays in its list, struck through, until it is archived; an archived item leaves the inbox and the starred list and shows only in the archive. Validation: build with no warnings, 23 tests pass; adding, done, star, archive and moving back checked in the browser at desktop and 375px width, in light and dark.
     - ✅ **4.1, colours** (2026-12-05, committed). `wwwroot/palette.css` over the shipped Bootstrap: six roles recoloured, `theme-slate` and `theme-brick` added, no build step. Validation: build with no warnings; every theme checked in the browser in light and dark.
     - ✅ **4.2, seasons** (2026-12-05, committed). The autumn artwork behind the sign-in page and in a footer strip of the shell, switched by `Season:Current`; `favicon.svg`. Validation: build with no warnings; both places checked in the browser in light and dark.
-5. ✅ **Projects** (2026-12-05, waiting on your review). Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23). Brought forward from M2: a first cards page, `/cards`, with every project as a card and an item dragged between cards. Dragging moves the item; the projects menu on a row adds and removes. Validation: build with no warnings, 34 tests pass; projects, the menu, the drag, rename and delete checked in the browser.
+5. ✅ **Projects** (2026-12-05, committed). Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23). Brought forward from M2: a first cards page, `/cards`, with every project as a card and an item dragged between cards. Dragging moves the item; the projects menu on a row adds and removes. Validation: build with no warnings, 34 tests pass; projects, the menu, the drag, rename and delete checked in the browser.
+    - ✅ **5.1, review changes** (2026-12-05, waiting on your review). Done items below the open ones in every list and card; on a card an add button with its box, an archive button per item and less padding; primary constructors in the code-behind files. Validation: build with no warnings, 35 tests pass; the card's add box, the order and the archive button checked in the browser.
 6. **Labels.** Per project with the default set; chips on the row; the label filter.
 7. **The item dialog and bulk actions.** Edit the title and the Markdown body, change projects and labels; select rows and act on them.
 
 After step 7 this plan is reduced to what stayed open, and the instruction file's "(planned)" sections are rewritten to describe what exists.
+
+## Proposed after step 5
+
+Three ideas from the maintainer's review of step 5, with a proposal each. None is built or agreed; each needs a new script in `sql/`.
+
+- **Views of the cards page.** A view is a named set of projects: `Views` (`Id`, `OwnerId`, `Name`, `SortOrder`) and `ViewProjects` (`ViewId`, `ProjectId`). "All" is not a row: it is the cards page with no view chosen. The cards page gets tabs (All, Home, Work, and a "New view"), at `/cards` and `/cards/{viewId}`; a project's settings menu gets "Views" with a tick per view, the way the projects menu works on an item. This is the smaller half of M2's saved views (a filter with a layout), so the table is named for that and can grow a filter later.
+- **A colour per project.** `Projects.Colour`, nullable, holding one of the eight palette names (`leaf`, `sky` and so on), never a hex value, so light and dark keep working. On a card it would tint the header with the colour's subtle background and colour the folder icon; the body stays as it is. Picked in the project's settings menu.
+- **A default button colour per user.** `Users.Settings`, one `nvarchar(max)` column holding JSON, mapped by EF Core as a complex type (`ComplexProperty(...).ToJson()`), so the code reads `user.Settings.Accent` and a new setting needs no script. The first setting is the theme of the primary buttons; it goes on `<html>` as `data-accent` and `palette.css` points the primary role at that ramp. Chosen in the user menu. A column of its own is the alternative for a setting that must be queried or indexed; none of these is.
 
 ## Settled questions
 

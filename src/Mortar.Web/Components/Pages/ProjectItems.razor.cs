@@ -3,7 +3,7 @@ namespace Mortar.Web.Components.Pages;
 /// <summary>
 /// One project: its items, and the menu that renames or deletes it.
 /// </summary>
-public partial class ProjectItems : ComponentBase, IDisposable
+public partial class ProjectItems(ProjectService projectService, ItemService itemService, NavigationManager navigation) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
@@ -12,15 +12,6 @@ public partial class ProjectItems : ComponentBase, IDisposable
     private bool _isRenaming;
     private bool _isConfirmingDelete;
     private string _newName = "";
-
-    [Inject]
-    private ProjectService ProjectService { get; set; } = default!;
-
-    [Inject]
-    private ItemService ItemService { get; set; } = default!;
-
-    [Inject]
-    private NavigationManager Navigation { get; set; } = default!;
 
     [Parameter]
     public int ProjectId { get; set; }
@@ -33,7 +24,7 @@ public partial class ProjectItems : ComponentBase, IDisposable
         _isRenaming = false;
         _isConfirmingDelete = false;
 
-        _project = await ProjectService.GetAsync(ProjectId, _disposal.Token);
+        _project = await projectService.GetAsync(ProjectId, _disposal.Token);
         _isMissing = _project is null;
     }
 
@@ -43,7 +34,7 @@ public partial class ProjectItems : ComponentBase, IDisposable
         _disposal.Dispose();
     }
 
-    private Task<List<Item>> LoadItemsAsync(CancellationToken token) => ItemService.GetProjectItemsAsync(ProjectId, token);
+    private Task<List<Item>> LoadItemsAsync(CancellationToken token) => itemService.GetProjectItemsAsync(ProjectId, token);
 
     private void StartRenaming()
     {
@@ -55,17 +46,17 @@ public partial class ProjectItems : ComponentBase, IDisposable
     {
         if (string.IsNullOrWhiteSpace(_newName)) return;
 
-        await ProjectService.RenameAsync(ProjectId, _newName, _disposal.Token);
+        await projectService.RenameAsync(ProjectId, _newName, _disposal.Token);
 
-        _project = await ProjectService.GetAsync(ProjectId, _disposal.Token);
+        _project = await projectService.GetAsync(ProjectId, _disposal.Token);
         _isMissing = _project is null;
         _isRenaming = false;
     }
 
     private async Task DeleteAsync()
     {
-        await ProjectService.DeleteAsync(ProjectId, _disposal.Token);
+        await projectService.DeleteAsync(ProjectId, _disposal.Token);
 
-        Navigation.NavigateTo("");
+        navigation.NavigateTo("");
     }
 }

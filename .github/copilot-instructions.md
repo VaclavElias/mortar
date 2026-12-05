@@ -102,11 +102,12 @@ StateHasChanged();
 - Blazor-first: no MVC or Razor Pages. Minimal API endpoints are for what a component cannot do, such as the sign-in and sign-out endpoints that set and clear the cookie.
 - Pages declare their route with `@page` and live in `Components/Pages`; layouts live in `Components/Layout`.
 - Keep pages and components thin: they orchestrate services and do not query the database.
-- A simple component stays in one `.razor` file; a complex one uses `.razor` with a `.razor.cs` code-behind.
+- A simple component stays in one `.razor` file; a complex one uses `.razor` with a `.razor.cs` code-behind. A code-behind class takes its services through a primary constructor (`public partial class Cards(ProjectService projectService, ItemService itemService) : ComponentBase`), not `[Inject]` properties.
 - **Bootstrap 6 classes first.** Style with Bootstrap's components and utilities; write a class of Mortar's own only where Bootstrap has none (a fixed size of the shell, a sticky offset), and say in a comment why. Prefer setting a component's `--bs-*` variable over overriding its rules. What remains goes in the component's `.razor.css`; `wwwroot/app.css` is for the few global rules and `wwwroot/palette.css` for the colours.
 - Keep JavaScript interop minimal; a collocated `.razor.js` module when it is needed.
 - For communication across components prefer a scoped state service over a chain of cascading `EventCallback`s. `ProjectService.Changed` is the example: the sidebar reloads its projects when a page creates, renames or deletes one, and goes through `InvokeAsync` to do it.
 - A page that lists items passes a query of `ItemService` to the `ItemList` component (`<ItemList Load="ItemService.GetInboxAsync" />`) and gives it the empty state; the row and its actions live in `ItemList` only. A project's page also passes `ProjectId`, so the quick-add box captures into that project.
+- Every list of items has the open ones first and the done ones below, each group newest first; `ItemService.ListAsync` and `ProjectService.GetBoardAsync` sort them. Ticking an item changes it in place without a reload, so it moves down only when the list is next loaded.
 - The inbox rule lives in one place, `ItemService.ChangeProjectsAsync`: an item in any other project is not in the inbox, and an item in no project is. Change an item's projects through `AddToProjectAsync`, `RemoveFromProjectAsync` and `MoveToProjectAsync` only.
 - Drag and drop uses the browser's own events, with no script: the source has `draggable="true"` and `@ondragstart` remembers what is dragged in a field of the component; the target has `ondragover="event.preventDefault();"` as a plain attribute and `@ondrop`. `Pages/Cards.razor` is the example. It does not work on touch screens, so every drag has a menu that does the same.
 - Icons are drawn by the `Icon` component from the `IconName` enum; add a shape there before reaching for an icon library.
@@ -153,6 +154,7 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 ## Data access
 
 - EF Core through `IDbContextFactory<MortarDbContext>`, one context per operation. A scoped `DbContext` lives as long as the circuit and goes stale. `AddMortarServices` registers the factory from `ConnectionStrings:Mortar`.
+- `await using var context = await contextFactory.CreateDbContextAsync(token);` stands alone, with a blank line before and after it.
 - No repository or unit-of-work layer over EF Core.
 - SQL Server is the only supported database for now, on LocalDB in development. Keep SQL Server-only features (full-text search, for one) behind an interface, so a second provider stays possible.
 - No EF Core migrations. A schema change is a new numbered script in `sql/` that the maintainer runs, with the matching change in `MortarDbContext`; say in the handoff which script a change needs. Never edit a script that has been committed. `SchemaMappingTests` reads and writes every entity against a database built from the scripts, so extend it with each new table or column.

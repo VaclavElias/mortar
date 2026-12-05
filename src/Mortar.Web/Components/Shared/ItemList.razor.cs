@@ -4,19 +4,13 @@ namespace Mortar.Web.Components.Shared;
 /// A list of items with their done, star and archive actions, and optionally a box to add one.
 /// The page says which items to show; the list reloads them after every change.
 /// </summary>
-public partial class ItemList : ComponentBase, IDisposable
+public partial class ItemList(ItemService itemService, ProjectService projectService) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
     private List<Item>? _items;
     private List<Project> _projects = [];
     private string _newTitle = "";
-
-    [Inject]
-    private ItemService ItemService { get; set; } = default!;
-
-    [Inject]
-    private ProjectService ProjectService { get; set; } = default!;
 
     /// <summary>
     /// Loads the items this list shows, such as <see cref="ItemService.GetInboxAsync"/>.
@@ -56,11 +50,11 @@ public partial class ItemList : ComponentBase, IDisposable
 
         if (ProjectId is { } projectId)
         {
-            await ItemService.CaptureAsync(_newTitle, projectId, _disposal.Token);
+            await itemService.CaptureAsync(_newTitle, projectId, _disposal.Token);
         }
         else
         {
-            await ItemService.CaptureAsync(_newTitle, _disposal.Token);
+            await itemService.CaptureAsync(_newTitle, _disposal.Token);
         }
 
         _newTitle = "";
@@ -68,21 +62,22 @@ public partial class ItemList : ComponentBase, IDisposable
         await ReloadAsync();
     }
 
+    // A ticked item stays where it is until the list is next loaded, so a wrong tick is easy to undo.
     private async Task ToggleDoneAsync(Item item)
     {
-        await ItemService.SetDoneAsync(item.Id, !item.IsDone, _disposal.Token);
-        await ReloadAsync();
+        await itemService.SetDoneAsync(item.Id, !item.IsDone, _disposal.Token);
+        item.IsDone = !item.IsDone;
     }
 
     private async Task ToggleStarredAsync(Item item)
     {
-        await ItemService.SetStarredAsync(item.Id, !item.IsStarred, _disposal.Token);
+        await itemService.SetStarredAsync(item.Id, !item.IsStarred, _disposal.Token);
         await ReloadAsync();
     }
 
     private async Task ToggleArchivedAsync(Item item)
     {
-        await ItemService.SetArchivedAsync(item.Id, !item.IsArchived, _disposal.Token);
+        await itemService.SetArchivedAsync(item.Id, !item.IsArchived, _disposal.Token);
         await ReloadAsync();
     }
 
@@ -90,11 +85,11 @@ public partial class ItemList : ComponentBase, IDisposable
     {
         if (isIn)
         {
-            await ItemService.RemoveFromProjectAsync(item.Id, project.Id, _disposal.Token);
+            await itemService.RemoveFromProjectAsync(item.Id, project.Id, _disposal.Token);
         }
         else
         {
-            await ItemService.AddToProjectAsync(item.Id, project.Id, _disposal.Token);
+            await itemService.AddToProjectAsync(item.Id, project.Id, _disposal.Token);
         }
 
         await ReloadAsync();
@@ -102,7 +97,7 @@ public partial class ItemList : ComponentBase, IDisposable
 
     private async Task ReloadAsync()
     {
-        _projects = await ProjectService.GetProjectsAsync(_disposal.Token);
+        _projects = await projectService.GetProjectsAsync(_disposal.Token);
         _items = await Load(_disposal.Token);
     }
 }
