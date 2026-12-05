@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(1);
+        version.Should().Be(2);
     }
 
     [Fact]
@@ -27,10 +27,11 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         await using (var context = database.CreateContext())
         {
             var user = NewUser("mapping");
+            user.Settings.PrimaryColour = Colour.Sky;
             user.Logins.Add(new UserLogin { Provider = "google", ProviderKey = Guid.NewGuid().ToString("N") });
 
             var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now };
-            var home = new Project { Name = "Home", CreatedAt = Now };
+            var home = new Project { Name = "Home", Colour = Colour.Park, CreatedAt = Now };
             var urgent = new Label { Name = "urgent", Colour = "danger" };
             home.Labels.Add(urgent);
             user.Projects.AddRange([inbox, home]);
@@ -39,7 +40,10 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.AddRange([inbox, home]);
             item.Labels.Add(urgent);
 
-            context.AddRange(user, item);
+            var personal = new View { Owner = user, Name = "Personal" };
+            personal.Projects.Add(home);
+
+            context.AddRange(user, item, personal);
             await context.SaveChangesAsync(token);
 
             itemId = item.Id;
@@ -50,6 +54,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var item = await context.Items
                 .Include(i => i.Owner!).ThenInclude(u => u.Logins)
                 .Include(i => i.Projects).ThenInclude(p => p.Labels)
+                .Include(i => i.Projects).ThenInclude(p => p.Views)
                 .Include(i => i.Labels)
                 .AsSplitQuery()
                 .SingleAsync(i => i.Id == itemId, token);
@@ -66,6 +71,10 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.Select(p => p.Name).Should().BeEquivalentTo("Inbox", "Home");
             item.Projects.Single(p => p.Name == "Home").Labels.Should().ContainSingle(l => l.Name == "urgent");
             item.Labels.Should().ContainSingle(l => l.Colour == "danger");
+            item.Owner.Settings.PrimaryColour.Should().Be(Colour.Sky);
+            item.Projects.Single(p => p.Name == "Home").Colour.Should().Be(Colour.Park);
+            item.Projects.Single(p => p.Name == "Home").Views.Should().ContainSingle(v => v.Name == "Personal");
+            item.Projects.Single(p => p.Name == "Inbox").Colour.Should().BeNull();
         }
     }
 

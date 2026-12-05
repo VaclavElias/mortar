@@ -26,17 +26,19 @@ References run one way: `Mortar.Web` to `Mortar.Services` to `Mortar.Infrastruct
 
 ## Schema
 
-One script, `sql/001-initial.sql`, creates everything M1 needs. Each script ends by inserting its number into `SchemaVersions`, so you and the tests can see what a database has.
+`sql/001-initial.sql` creates the tables M1 was planned with, and `sql/002-views-colours-settings.sql` adds what step 5.2 needed. Each script ends by inserting its number into `SchemaVersions`, so you and the tests can see what a database has.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `Users` | `Id`, `DisplayName`, `Email`, `AvatarUrl`, `CreatedAt` | |
+| `Users` | `Id`, `DisplayName`, `Email`, `AvatarUrl`, `Settings`, `CreatedAt` | `Settings` is JSON (script 002) |
 | `UserLogins` | `Provider`, `ProviderKey`, `UserId` | Primary key on the first two (D4) |
-| `Projects` | `Id`, `OwnerId`, `Name`, `IsInbox`, `CreatedAt` | A filtered unique index allows one inbox per owner (D16) |
+| `Projects` | `Id`, `OwnerId`, `Name`, `IsInbox`, `Colour`, `CreatedAt` | A filtered unique index allows one inbox per owner (D16) |
 | `Labels` | `Id`, `ProjectId`, `Name`, `Colour` | Unique on project and name (D17) |
 | `Items` | `Id`, `OwnerId`, `Title`, `Body`, `IsDone`, `IsStarred`, `IsArchived`, `CreatedAt`, `UpdatedAt` | `Body` is Markdown |
 | `ItemProjects` | `ItemId`, `ProjectId` | An item always has at least one row (D16) |
 | `ItemLabels` | `ItemId`, `LabelId` | The service checks the label's project is one of the item's |
+| `Views` | `Id`, `OwnerId`, `Name` | Script 002 |
+| `ViewProjects` | `ViewId`, `ProjectId` | Script 002 |
 | `DataProtectionKeys` | As the EF Core key store expects | D7 |
 | `SchemaVersions` | `Version`, `AppliedAt` | |
 
@@ -104,19 +106,26 @@ Each step is one reviewable change, built and left uncommitted for you; the next
     - ✅ **4.1, colours** (2026-12-05, committed). `wwwroot/palette.css` over the shipped Bootstrap: six roles recoloured, `theme-slate` and `theme-brick` added, no build step. Validation: build with no warnings; every theme checked in the browser in light and dark.
     - ✅ **4.2, seasons** (2026-12-05, committed). The autumn artwork behind the sign-in page and in a footer strip of the shell, switched by `Season:Current`; `favicon.svg`. Validation: build with no warnings; both places checked in the browser in light and dark.
 5. ✅ **Projects** (2026-12-05, committed). Create, rename, delete; the project page; an item in several projects, with the inbox rule (D23). Brought forward from M2: a first cards page, `/cards`, with every project as a card and an item dragged between cards. Dragging moves the item; the projects menu on a row adds and removes. Validation: build with no warnings, 34 tests pass; projects, the menu, the drag, rename and delete checked in the browser.
-    - ✅ **5.1, review changes** (2026-12-05, waiting on your review). Done items below the open ones in every list and card; on a card an add button with its box, an archive button per item and less padding; primary constructors in the code-behind files. Validation: build with no warnings, 35 tests pass; the card's add box, the order and the archive button checked in the browser.
-6. **Labels.** Per project with the default set; chips on the row; the label filter.
+    - ✅ **5.1, review changes** (2026-12-05, committed). Done items below the open ones in every list and card; on a card an add button with its box, an archive button per item and less padding; primary constructors in the code-behind files. Validation: build with no warnings, 35 tests pass; the card's add box, the order and the archive button checked in the browser.
+    - ✅ **5.2, views, colours and settings** (2026-12-05, waiting on your review). Views that group projects on the cards page, a colour per project, the user's main colour; needs `sql/002-views-colours-settings.sql`. Validation: build with no warnings, 46 tests pass; all three checked in the browser in light and dark.
+    - ✅ **5.3, review changes** (2026-12-05, waiting on your review). One header row for every page; the sidebar's hover, row menus, add boxes and views; pages that follow a change made in the sidebar; the footer line; a coloured dragged item. No script. Validation: build with no warnings, 47 tests pass; checked in the browser in light and dark, a real drag excepted.
+6. **Labels.** Per project with the default set; chips on the row; the label filter. The sidebar's "Labels" heading takes the same add button and row menus as projects and views.
 7. **The item dialog and bulk actions.** Edit the title and the Markdown body, change projects and labels; select rows and act on them.
 
 After step 7 this plan is reduced to what stayed open, and the instruction file's "(planned)" sections are rewritten to describe what exists.
 
-## Proposed after step 5
+## Views, colours and settings
 
-Three ideas from the maintainer's review of step 5, with a proposal each. None is built or agreed; each needs a new script in `sql/`.
+Built in step 5.2 from three ideas in the maintainer's review of step 5; `sql/002-views-colours-settings.sql` holds the schema.
 
-- **Views of the cards page.** A view is a named set of projects: `Views` (`Id`, `OwnerId`, `Name`, `SortOrder`) and `ViewProjects` (`ViewId`, `ProjectId`). "All" is not a row: it is the cards page with no view chosen. The cards page gets tabs (All, Home, Work, and a "New view"), at `/cards` and `/cards/{viewId}`; a project's settings menu gets "Views" with a tick per view, the way the projects menu works on an item. This is the smaller half of M2's saved views (a filter with a layout), so the table is named for that and can grow a filter later.
-- **A colour per project.** `Projects.Colour`, nullable, holding one of the eight palette names (`leaf`, `sky` and so on), never a hex value, so light and dark keep working. On a card it would tint the header with the colour's subtle background and colour the folder icon; the body stays as it is. Picked in the project's settings menu.
-- **A default button colour per user.** `Users.Settings`, one `nvarchar(max)` column holding JSON, mapped by EF Core as a complex type (`ComplexProperty(...).ToJson()`), so the code reads `user.Settings.Accent` and a new setting needs no script. The first setting is the theme of the primary buttons; it goes on `<html>` as `data-accent` and `palette.css` points the primary role at that ramp. Chosen in the user menu. A column of its own is the alternative for a setting that must be queried or indexed; none of these is.
+- **Views.** A view is a named set of projects, `Views` and `ViewProjects`. "All" is not a row: it is the cards page with no view chosen. The inbox is in every view. A view's projects are ticked from the cards page or from a project's menu, on its page or in the sidebar. The sidebar lists the views too, each a link to its cards. There is no `SortOrder` column, which the proposal had: views list in the order they were created until reordering is wanted. This is the smaller half of M2's saved views (a filter with a layout); the table is named for that and can grow a filter.
+- **Colours.** `Colour` is an enum of the palette's eight names, stored by name. `Projects.Colour` is nullable. `Labels.Colour` still holds a Bootstrap theme name; step 6 should move it to the enum.
+- **Settings.** `Users.Settings` is one JSON object, mapped as a complex type, so a new setting is a property on `UserSettings` and needs no script. The first is `PrimaryColour`.
+
+Open:
+
+- The sidebar does not show a project's colour: Bootstrap has no utility that colours text by the current theme, so it needs a small class.
+- Placing a project in a chosen column of the cards page; it would be a position per project in `ViewProjects`.
 
 ## Settled questions
 

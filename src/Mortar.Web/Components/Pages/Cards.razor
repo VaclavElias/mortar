@@ -1,8 +1,82 @@
 @page "/cards"
+@page "/cards/{ViewId:int}"
 
-<PageTitle>Cards - Mortar</PageTitle>
+<PageTitle>@(_view is null ? "Cards" : $"{_view.Name} - Cards") - Mortar</PageTitle>
 
-<h1 class="fs-lg fw-semibold mb-5">Cards</h1>
+<PageHeader Title="Cards" Class="flex-wrap">
+    <nav class="nav nav-pills ms-3" aria-label="Card views">
+        <NavLink class="nav-link" href="cards" Match="NavLinkMatch.All">All</NavLink>
+        @foreach (var view in _views)
+        {
+            <NavLink class="nav-link" href="@($"cards/{view.Id}")" Match="NavLinkMatch.All" @key="view.Id">@view.Name</NavLink>
+        }
+    </nav>
+
+    @if (_isAddingView || _isRenamingView)
+    {
+        <form class="d-flex gap-2" @onsubmit="SaveViewNameAsync">
+            <input type="text" class="form-control form-control-sm" placeholder="View name" aria-label="View name" maxlength="@View.NameMaxLength" @ref="_viewNameInput" @bind="_viewName" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_viewName)">@(_isRenamingView ? "Save" : "Add")</button>
+            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="CancelViewName">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" @onclick="StartAddingView">
+            <Icon Name="IconName.Plus" /> New view
+        </button>
+    }
+
+    @if (_view is not null)
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3 ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+            <Icon Name="IconName.Folder" /> Projects
+        </button>
+        <div class="menu">
+            <div class="menu-header">In this view</div>
+            @if (_allProjects.Count == 0)
+            {
+                <div class="menu-text fs-sm">No projects yet.</div>
+            }
+
+            @foreach (var project in _allProjects)
+            {
+                var isIn = _view.Projects.Any(viewProject => viewProject.Id == project.Id);
+
+                <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleViewProjectAsync(project, isIn)">@project.Name</button>
+            }
+        </div>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="View settings">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">
+            <button type="button" class="menu-item" @onclick="StartRenamingView"><Icon Name="IconName.Pencil" /> Rename</button>
+            <button type="button" class="menu-item theme-danger" @onclick="() => _isConfirmingDeleteView = true"><Icon Name="IconName.Trash" /> Delete</button>
+        </div>
+    }
+</PageHeader>
+
+@if (_isConfirmingDeleteView && _view is not null)
+{
+    <div class="alert theme-danger d-flex flex-wrap align-items-center gap-3 mb-4" role="alert">
+        <span class="flex-fill">Delete the view "@_view.Name"? Its projects and their items stay.</span>
+        <button type="button" class="btn-solid theme-danger" @onclick="DeleteViewAsync">Delete</button>
+        <button type="button" class="btn-text theme-secondary" @onclick="() => _isConfirmingDeleteView = false">Cancel</button>
+    </div>
+}
+
+@if (IsViewMissing)
+{
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <p class="mb-0 fw-semibold fg-body">This view does not exist any more</p>
+        <p class="mb-0"><a href="cards">Back to all cards</a></p>
+    </div>
+}
+else if (_view is { Projects.Count: 0 })
+{
+    <p class="fs-sm fg-3 mb-5">This view has no projects yet. Pick them from "Projects" above, or from a project's own menu.</p>
+}
 
 @if (_projects is not null)
 {
@@ -15,7 +89,7 @@
             <div class="col-12 md:col-6 xl:col-4" @key="project.Id">
                 @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
                 <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)">
-                    <header class="card-header flex-row align-items-center gap-3">
+                    <header class="card-header flex-row align-items-center gap-3 @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")">
                         <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
                         @if (project.IsInbox)
@@ -47,7 +121,7 @@
                             <ul class="list-unstyled vstack gap-2 mb-0">
                                 @foreach (var item in project.Items)
                                 {
-                                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "opacity-50" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
+                                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
                                         <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
                                         <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
 

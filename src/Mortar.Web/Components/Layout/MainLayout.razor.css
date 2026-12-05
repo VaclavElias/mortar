@@ -2,10 +2,10 @@
 .app-shell {
     --app-bar-height: 3.5rem;
     --app-sidebar-width: 16rem;
-    --app-footer-height: 0rem;
+    --app-footer-height: 1.5rem;
 }
 
-/* A season's artwork gets a strip along the bottom; without a season the footer takes no room. */
+/* A season's artwork gets a strip along the bottom; without a season the footer is one line of text. */
 html[data-season] .app-shell {
     --app-footer-height: 4rem;
 }

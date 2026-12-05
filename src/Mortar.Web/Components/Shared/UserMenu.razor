@@ -1,5 +1,4 @@
 @using System.Security.Claims
-@using Mortar.Services
 
 <AuthorizeView>
     @{
@@ -23,6 +22,11 @@
         <div class="menu-text">
             <div class="fw-semibold fg-body">@name</div>
             <div class="fs-sm fg-2">@context.User.FindFirstValue(ClaimTypes.Email)</div>
+        </div>
+        <hr class="menu-divider" />
+        <div class="menu-header">Main colour</div>
+        <div class="menu-text pt-0">
+            <ColourPicker Value="_primaryColour" ValueChanged="SetPrimaryColourAsync" Label="Main colour" />
         </div>
         <hr class="menu-divider" />
         <form method="post" action="auth/sign-out">

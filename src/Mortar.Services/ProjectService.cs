@@ -7,7 +7,7 @@ namespace Mortar.Services;
 public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
 {
     /// <summary>
-    /// Raised after a project is created, renamed or deleted, so a component that shows the projects can reload them.
+    /// Raised after a project is created, renamed, coloured or deleted, so a component that shows the projects can reload them.
     /// </summary>
     public event Action? Changed;
 
@@ -41,10 +41,11 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Returns every project with its items that are not archived: the inbox, then the others by name.
+    /// Returns the projects with their items that are not archived: the inbox, then the others by name.
+    /// With a view, only the inbox and that view's projects; without one, every project.
     /// A project's open items come first and the done ones below them, each group newest first.
     /// </summary>
-    public async Task<List<Project>> GetBoardAsync(CancellationToken token = default)
+    public async Task<List<Project>> GetBoardAsync(int? viewId = null, CancellationToken token = default)
     {
         var userId = await currentUser.GetIdAsync();
 
@@ -52,6 +53,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         return await context.Projects.AsNoTracking()
             .Where(project => project.OwnerId == userId)
+            .Where(project => viewId == null || project.IsInbox || project.Views.Any(view => view.Id == viewId && view.OwnerId == userId))
             .Include(project => project.Items
                 .Where(item => !item.IsArchived)
                 .OrderBy(item => item.IsDone)
@@ -99,6 +101,26 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         if (project is null) return;
 
         project.Name = trimmedName;
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+    }
+
+/// <summary>
+    /// Gives a project its colour, or takes it away with <c>null</c>. A project that is gone, somebody else's
+    /// or the inbox is left alone.
+    /// </summary>
+    public async Task SetColourAsync(int projectId, Colour? colour, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var project = await context.Projects
+            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+        if (project is null) return;
+
+        project.Colour = colour;
         await context.SaveChangesAsync(token);
 
         Changed?.Invoke();

@@ -18,5 +18,6 @@ public enum IconName
     Cards,
     More,
     Pencil,
-    Trash
+    Trash,
+    Check
 }

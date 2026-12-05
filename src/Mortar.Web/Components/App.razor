@@ -1,7 +1,8 @@
 @using Microsoft.Extensions.Options
 @inject IOptions<SeasonOptions> SeasonOptions
+@inject UserSettingsService UserSettingsService
 <!DOCTYPE html>
-<html lang="en" data-season="@SeasonName">
+<html lang="en" data-season="@SeasonName" data-primary="@_primaryColour">
 
 <head>
     <meta charset="utf-8" />
@@ -33,8 +34,19 @@
 </html>
 
 @code {
+    // The user's primary colour on <html>, such as "sky"; null for Mortar's own, which leaves the attribute out.
+    private string? _primaryColour;
+
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext.User.GetUserId() is null) return;
+
+        var settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
+        _primaryColour = settings.PrimaryColour?.ToString().ToLowerInvariant();
+    }
 
     // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.
     private string? SeasonName => SeasonOptions.Value.Current is Season.None ? null : SeasonOptions.Value.Current.ToString().ToLowerInvariant();

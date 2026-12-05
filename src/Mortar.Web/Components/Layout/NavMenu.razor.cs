@@ -1,70 +1,107 @@
 namespace Mortar.Web.Components.Layout;
 
 /// <summary>
-/// The sidebar: the views, the user's projects and the box that creates one.
+/// The sidebar: the lists, then the user's projects and views, each with a box that creates one
+/// and a menu on every row.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class NavMenu(ProjectService projectService, ViewService viewService, NavigationManager navigation) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
     private List<Project> _projects = [];
+    private List<View> _views = [];
     private bool _isAddingProject;
-    private bool _focusProjectName;
-    private string _newProjectName = "";
-    private ElementReference _projectNameInput;
+    private bool _isAddingView;
+
+    // The one row that is being renamed or is asking whether to delete; every other row is a link.
+    private (RowKind Kind, int Id, RowAction Action)? _openRow;
+
+    private enum RowKind
+    {
+        Project,
+        View
+    }
+
+    private enum RowAction
+    {
+        Rename,
+        Delete
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        projectService.Changed += OnProjectsChanged;
+        projectService.Changed += OnChanged;
+        viewService.Changed += OnChanged;
 
-        await LoadProjectsAsync();
-    }
-
-    // The name box exists only after the render that follows "New project", so it is focused here.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_focusProjectName) return;
-
-        _focusProjectName = false;
-        await _projectNameInput.FocusAsync();
+        await LoadAsync();
     }
 
     public void Dispose()
     {
-        projectService.Changed -= OnProjectsChanged;
+        projectService.Changed -= OnChanged;
+        viewService.Changed -= OnChanged;
 
         _disposal.Cancel();
         _disposal.Dispose();
     }
 
-    private async Task AddProjectAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_newProjectName)) return;
+    private bool IsOpen(RowKind kind, int id, RowAction action) => _openRow == (kind, id, action);
 
-        var project = await projectService.CreateAsync(_newProjectName, _disposal.Token);
-        CancelAddingProject();
+    private void OpenRow(RowKind kind, int id, RowAction action) => _openRow = (kind, id, action);
+
+    private void CloseRow() => _openRow = null;
+
+    private async Task AddProjectAsync(string name)
+    {
+        var project = await projectService.CreateAsync(name, _disposal.Token);
+        _isAddingProject = false;
 
         navigation.NavigateTo($"projects/{project.Id}");
     }
 
-    private void StartAddingProject()
+    private async Task RenameProjectAsync(Project project, string name)
     {
-        _isAddingProject = true;
-        _focusProjectName = true;
+        await projectService.RenameAsync(project.Id, name, _disposal.Token);
+        CloseRow();
     }
 
-    private void CancelAddingProject()
+    // A page that shows the deleted project or view leaves by itself when it hears of the change.
+    private async Task DeleteProjectAsync(Project project)
     {
-        _isAddingProject = false;
-        _newProjectName = "";
+        await projectService.DeleteAsync(project.Id, _disposal.Token);
+        CloseRow();
     }
 
-    // A page renamed or deleted a project: the event comes from that page's code, so go back through the renderer.
-    private void OnProjectsChanged() => _ = InvokeAsync(async () =>
+    private async Task AddViewAsync(string name)
     {
-        await LoadProjectsAsync();
+        var view = await viewService.CreateAsync(name, _disposal.Token);
+        _isAddingView = false;
+
+        navigation.NavigateTo($"cards/{view.Id}");
+    }
+
+    private async Task RenameViewAsync(View view, string name)
+    {
+        await viewService.RenameAsync(view.Id, name, _disposal.Token);
+        CloseRow();
+    }
+
+    private async Task DeleteViewAsync(View view)
+    {
+        await viewService.DeleteAsync(view.Id, _disposal.Token);
+        CloseRow();
+    }
+
+    // A project or a view changed, here or on a page: the event comes from that code, so go back through the renderer.
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
         StateHasChanged();
     });
 
-    private async Task LoadProjectsAsync() => _projects = await projectService.GetProjectsAsync(_disposal.Token);
+    private async Task LoadAsync()
+    {
+        _projects = await projectService.GetProjectsAsync(_disposal.Token);
+        _views = await viewService.GetViewsAsync(_disposal.Token);
+    }
 }

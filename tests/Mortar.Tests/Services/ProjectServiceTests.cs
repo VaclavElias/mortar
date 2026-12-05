@@ -61,6 +61,22 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await context.Projects.AsNoTracking().SingleAsync(stored => stored.Id == inbox.Id, token)).Name.Should().Be("Inbox");
     }
 
+[Fact]
+    public async Task AColour_IsStoredAndTakenAwayAgain()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var projectService = services.GetRequiredService<ProjectService>();
+        var house = await projectService.CreateAsync("House", token);
+
+        await projectService.SetColourAsync(house.Id, Colour.Park, token);
+        (await projectService.GetAsync(house.Id, token))!.Colour.Should().Be(Colour.Park);
+
+        await projectService.SetColourAsync(house.Id, null, token);
+        (await projectService.GetAsync(house.Id, token))!.Colour.Should().BeNull();
+    }
+
     [Fact]
     public async Task DeletingAProject_SendsItsLonelyItemsBackToTheInbox_AndLeavesSharedOnesWhereTheyAre()
     {
@@ -113,7 +129,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await itemService.SetArchivedAsync(archived.Id, true, token);
         await itemService.SetDoneAsync(finished.Id, true, token);
 
-        var board = await projectService.GetBoardAsync(token);
+        var board = await projectService.GetBoardAsync(null, token);
 
         board.Should().HaveCount(2);
         board[0].IsInbox.Should().BeTrue();

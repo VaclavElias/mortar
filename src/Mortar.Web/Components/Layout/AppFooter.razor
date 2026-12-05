@@ -1,0 +1,17 @@
+@using System.Runtime.InteropServices
+@using Microsoft.Extensions.Options
+@using Mortar.Web.Configuration
+@inject IOptions<AppOptions> Options
+@inject IHostEnvironment HostEnvironment
+@inject TimeProvider TimeProvider
+
+@* One line about the app, along the bottom of the shell's footer and over a season's artwork. *@
+<p class="position-absolute bottom-0 start-0 w-100 mb-0 px-5 pb-1 fs-xs fg-2 text-center text-truncate">
+    &copy; @TimeProvider.GetUtcNow().Year Mortar
+    <span class="mx-2" aria-hidden="true">🍁</span>
+    v@(Options.Value.Version)
+    <span class="mx-2" aria-hidden="true">🍂</span>
+    @HostEnvironment.EnvironmentName
+    <span class="mx-2" aria-hidden="true">🍃</span>
+    Powered by @RuntimeInformation.FrameworkDescription
+</p>

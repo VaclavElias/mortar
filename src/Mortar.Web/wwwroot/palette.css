@@ -115,15 +115,26 @@
     --bs-brick-950: color-mix(in oklch, var(--bs-black) 70%, #8a5a3c);
     --bs-brick-975: color-mix(in oklch, var(--bs-black) 76%, #8a5a3c);
 
-    --bs-primary-base: var(--bs-leaf-500);
-    --bs-primary-fg: light-dark(var(--bs-leaf-600), var(--bs-leaf-400));
-    --bs-primary-fg-emphasis: light-dark(var(--bs-leaf-800), var(--bs-leaf-300));
-    --bs-primary-bg: var(--bs-leaf-500);
-    --bs-primary-bg-subtle: light-dark(var(--bs-leaf-100), var(--bs-leaf-900));
-    --bs-primary-bg-muted: light-dark(var(--bs-leaf-200), var(--bs-leaf-800));
-    --bs-primary-border: light-dark(var(--bs-leaf-300), var(--bs-leaf-600));
-    --bs-primary-focus-ring: light-dark(color-mix(in oklch, var(--bs-leaf-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-leaf-500) 75%, var(--bs-bg-body)));
-    --bs-primary-contrast: var(--bs-white);
+    /* Leaf has a role of its own, so a project can stay orange when the user's primary colour is another. */
+    --bs-leaf-base: var(--bs-leaf-500);
+    --bs-leaf-fg: light-dark(var(--bs-leaf-600), var(--bs-leaf-400));
+    --bs-leaf-fg-emphasis: light-dark(var(--bs-leaf-800), var(--bs-leaf-300));
+    --bs-leaf-bg: var(--bs-leaf-500);
+    --bs-leaf-bg-subtle: light-dark(var(--bs-leaf-100), var(--bs-leaf-900));
+    --bs-leaf-bg-muted: light-dark(var(--bs-leaf-200), var(--bs-leaf-800));
+    --bs-leaf-border: light-dark(var(--bs-leaf-300), var(--bs-leaf-600));
+    --bs-leaf-focus-ring: light-dark(color-mix(in oklch, var(--bs-leaf-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-leaf-500) 75%, var(--bs-bg-body)));
+    --bs-leaf-contrast: var(--bs-white);
+
+    --bs-primary-base: var(--bs-leaf-base);
+    --bs-primary-fg: var(--bs-leaf-fg);
+    --bs-primary-fg-emphasis: var(--bs-leaf-fg-emphasis);
+    --bs-primary-bg: var(--bs-leaf-bg);
+    --bs-primary-bg-subtle: var(--bs-leaf-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-leaf-bg-muted);
+    --bs-primary-border: var(--bs-leaf-border);
+    --bs-primary-focus-ring: var(--bs-leaf-focus-ring);
+    --bs-primary-contrast: var(--bs-leaf-contrast);
 
     --bs-accent-base: var(--bs-canopy-500);
     --bs-accent-fg: light-dark(var(--bs-canopy-800), var(--bs-canopy-400));
@@ -196,7 +207,19 @@
     --bs-brick-contrast: var(--bs-white);
 }
 
-/* Bootstrap has a theme class for each of its own roles only; these two give Mortar's extra colours one. */
+/* Bootstrap has a theme class for each of its own roles only; these three give Mortar's other colours one. */
+.theme-leaf {
+    --bs-theme-base: var(--bs-leaf-base);
+    --bs-theme-fg: var(--bs-leaf-fg);
+    --bs-theme-fg-emphasis: var(--bs-leaf-fg-emphasis);
+    --bs-theme-bg: var(--bs-leaf-bg);
+    --bs-theme-bg-subtle: var(--bs-leaf-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-leaf-bg-muted);
+    --bs-theme-border: var(--bs-leaf-border);
+    --bs-theme-focus-ring: var(--bs-leaf-focus-ring);
+    --bs-theme-contrast: var(--bs-leaf-contrast);
+}
+
 .theme-slate {
     --bs-theme-base: var(--bs-slate-base);
     --bs-theme-fg: var(--bs-slate-fg);
@@ -219,4 +242,89 @@
     --bs-theme-border: var(--bs-brick-border);
     --bs-theme-focus-ring: var(--bs-brick-focus-ring);
     --bs-theme-contrast: var(--bs-brick-contrast);
+}
+
+/* The user's own primary colour: App.razor puts its name on <html>, and the primary role takes that colour's role. */
+[data-primary=canopy] {
+    --bs-primary-base: var(--bs-accent-base);
+    --bs-primary-fg: var(--bs-accent-fg);
+    --bs-primary-fg-emphasis: var(--bs-accent-fg-emphasis);
+    --bs-primary-bg: var(--bs-accent-bg);
+    --bs-primary-bg-subtle: var(--bs-accent-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-accent-bg-muted);
+    --bs-primary-border: var(--bs-accent-border);
+    --bs-primary-focus-ring: var(--bs-accent-focus-ring);
+    --bs-primary-contrast: var(--bs-accent-contrast);
+}
+
+[data-primary=park] {
+    --bs-primary-base: var(--bs-success-base);
+    --bs-primary-fg: var(--bs-success-fg);
+    --bs-primary-fg-emphasis: var(--bs-success-fg-emphasis);
+    --bs-primary-bg: var(--bs-success-bg);
+    --bs-primary-bg-subtle: var(--bs-success-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-success-bg-muted);
+    --bs-primary-border: var(--bs-success-border);
+    --bs-primary-focus-ring: var(--bs-success-focus-ring);
+    --bs-primary-contrast: var(--bs-success-contrast);
+}
+
+[data-primary=ivy] {
+    --bs-primary-base: var(--bs-danger-base);
+    --bs-primary-fg: var(--bs-danger-fg);
+    --bs-primary-fg-emphasis: var(--bs-danger-fg-emphasis);
+    --bs-primary-bg: var(--bs-danger-bg);
+    --bs-primary-bg-subtle: var(--bs-danger-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-danger-bg-muted);
+    --bs-primary-border: var(--bs-danger-border);
+    --bs-primary-focus-ring: var(--bs-danger-focus-ring);
+    --bs-primary-contrast: var(--bs-danger-contrast);
+}
+
+[data-primary=plane] {
+    --bs-primary-base: var(--bs-warning-base);
+    --bs-primary-fg: var(--bs-warning-fg);
+    --bs-primary-fg-emphasis: var(--bs-warning-fg-emphasis);
+    --bs-primary-bg: var(--bs-warning-bg);
+    --bs-primary-bg-subtle: var(--bs-warning-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-warning-bg-muted);
+    --bs-primary-border: var(--bs-warning-border);
+    --bs-primary-focus-ring: var(--bs-warning-focus-ring);
+    --bs-primary-contrast: var(--bs-warning-contrast);
+}
+
+[data-primary=sky] {
+    --bs-primary-base: var(--bs-info-base);
+    --bs-primary-fg: var(--bs-info-fg);
+    --bs-primary-fg-emphasis: var(--bs-info-fg-emphasis);
+    --bs-primary-bg: var(--bs-info-bg);
+    --bs-primary-bg-subtle: var(--bs-info-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-info-bg-muted);
+    --bs-primary-border: var(--bs-info-border);
+    --bs-primary-focus-ring: var(--bs-info-focus-ring);
+    --bs-primary-contrast: var(--bs-info-contrast);
+}
+
+[data-primary=slate] {
+    --bs-primary-base: var(--bs-slate-base);
+    --bs-primary-fg: var(--bs-slate-fg);
+    --bs-primary-fg-emphasis: var(--bs-slate-fg-emphasis);
+    --bs-primary-bg: var(--bs-slate-bg);
+    --bs-primary-bg-subtle: var(--bs-slate-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-slate-bg-muted);
+    --bs-primary-border: var(--bs-slate-border);
+    --bs-primary-focus-ring: var(--bs-slate-focus-ring);
+    --bs-primary-contrast: var(--bs-slate-contrast);
+}
+
+[data-primary=brick] {
+    --bs-primary-base: var(--bs-brick-base);
+    --bs-primary-fg: var(--bs-brick-fg);
+    --bs-primary-fg-emphasis: var(--bs-brick-fg-emphasis);
+    --bs-primary-bg: var(--bs-brick-bg);
+    --bs-primary-bg-subtle: var(--bs-brick-bg-subtle);
+    --bs-primary-bg-muted: var(--bs-brick-bg-muted);
+    --bs-primary-border: var(--bs-brick-border);
+    --bs-primary-focus-ring: var(--bs-brick-focus-ring);
+    --bs-primary-contrast: var(--bs-brick-contrast);
 }

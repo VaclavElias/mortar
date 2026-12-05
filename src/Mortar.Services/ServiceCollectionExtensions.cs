@@ -29,6 +29,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ItemService>();
         services.AddScoped<ProjectService>();
         services.AddScoped<UserService>();
+        services.AddScoped<UserSettingsService>();
+        services.AddScoped<ViewService>();
 
         return services;
     }

@@ -1,0 +1,20 @@
+@* What can be done with a project. The menu follows its toggle button, so place this right after one. *@
+<div class="menu">
+    <div class="menu-header">Colour</div>
+    <div class="menu-text pt-0">
+        <ColourPicker Value="Project.Colour" ValueChanged="SetColourAsync" AllowNone="true" Label="@($"Colour of {Project.Name}")" />
+    </div>
+    @if (Views.Count > 0)
+    {
+        <div class="menu-header">In views</div>
+        @foreach (var view in Views)
+        {
+            var isIn = view.Projects.Any(viewProject => viewProject.Id == Project.Id);
+
+            <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="view.Id" @onclick="() => ToggleViewAsync(view, isIn)">@view.Name</button>
+        }
+    }
+    <hr class="menu-divider" />
+    <button type="button" class="menu-item" @onclick="OnRename"><Icon Name="IconName.Pencil" /> Rename</button>
+    <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+</div>

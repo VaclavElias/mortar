@@ -1,4 +1,30 @@
+/* Lower tabs than Bootstrap's, through its own variable, so the page's top row is no taller than a button. */
+.nav-pills {
+    --bs-nav-link-padding-y: 0.125rem;
+}
+
 /* Bootstrap has no cursor utility for something that can be picked up. */
 .card-item {
     cursor: grab;
+}
+
+    /* A pressed item takes the main colour. The browser draws what follows the pointer from the item as it is
+       when the drag starts, so the colour travels with it. A press on its tick box or its button does not count. */
+    .card-item:active:not(:has(:is(input, button):active)) {
+        color: var(--bs-primary-fg-emphasis);
+        background-color: var(--bs-primary-bg-muted);
+    }
+
+/* The place a dragged item leaves behind: its own shape in the main colour, with a dashed edge. */
+.card-item-dragged {
+    color: var(--bs-primary-fg-emphasis);
+    background-color: var(--bs-primary-bg-subtle);
+    outline: 1px dashed var(--bs-primary-border);
+}
+
+/* A theme class on a card header paints it solid; a project's colour is only a tint, with the icon in the colour. */
+.card-header-tint {
+    color: var(--bs-theme-fg);
+    background-color: var(--bs-theme-bg-subtle);
+    border-bottom-color: var(--bs-theme-border);
 }

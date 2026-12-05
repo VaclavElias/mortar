@@ -1,9 +1,9 @@
-﻿@page "/"
+@page "/"
 @inject ItemService ItemService
 
 <PageTitle>Inbox - Mortar</PageTitle>
 
-<h1 class="fs-lg fw-semibold mb-5">Inbox</h1>
+<PageHeader Title="Inbox" />
 
 <ItemList Load="ItemService.GetInboxAsync" CanAdd="true">
     <Empty>

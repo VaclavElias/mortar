@@ -4,7 +4,7 @@
 {
     <PageTitle>Not found - Mortar</PageTitle>
 
-    <h1 class="fs-lg fw-semibold mb-5">Not found</h1>
+    <PageHeader Title="Not found" />
 
     <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
         <p class="mb-0 fw-semibold fg-body">This project does not exist any more</p>
@@ -17,30 +17,27 @@ else if (_project is not null)
 
     @if (_isRenaming)
     {
-        <form class="d-flex gap-3 mb-5" @onsubmit="RenameAsync">
-            <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
-            <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
-            <button type="button" class="btn-text theme-secondary" @onclick="() => _isRenaming = false">Cancel</button>
-        </form>
+        <PageHeader>
+            <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
+                <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
+                <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
+                <button type="button" class="btn-text theme-secondary" @onclick="() => _isRenaming = false">Cancel</button>
+            </form>
+        </PageHeader>
     }
     else
     {
-        <div class="d-flex align-items-center gap-3 mb-5">
-            <h1 class="fs-lg fw-semibold mb-0 min-w-0 text-truncate">@_project.Name</h1>
-
+        <PageHeader Title="@_project.Name">
             <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Project settings">
                 <Icon Name="IconName.More" />
             </button>
-            <div class="menu">
-                <button type="button" class="menu-item" @onclick="StartRenaming"><Icon Name="IconName.Pencil" /> Rename</button>
-                <button type="button" class="menu-item theme-danger" @onclick="() => _isConfirmingDelete = true"><Icon Name="IconName.Trash" /> Delete</button>
-            </div>
-        </div>
+            <ProjectMenu Project="_project" Views="_views" OnRename="StartRenaming" OnDelete="() => _isConfirmingDelete = true" />
+        </PageHeader>
     }
 
     @if (_isConfirmingDelete)
     {
-        <div class="alert theme-danger d-flex flex-wrap align-items-center gap-3 mb-5" role="alert">
+        <div class="alert theme-danger d-flex flex-wrap align-items-center gap-3 mb-4" role="alert">
             <span class="flex-fill">Delete this project and its labels? Items that are in no other project go back to the inbox.</span>
             <button type="button" class="btn-solid theme-danger" @onclick="DeleteAsync">Delete</button>
             <button type="button" class="btn-text theme-secondary" @onclick="() => _isConfirmingDelete = false">Cancel</button>

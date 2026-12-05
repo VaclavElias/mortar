@@ -17,9 +17,13 @@ public class Project
 
     public bool IsInbox { get; set; }
 
+    public Colour? Colour { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public List<Label> Labels { get; } = [];
 
     public List<Item> Items { get; } = [];
+
+    public List<View> Views { get; } = [];
 }

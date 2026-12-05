@@ -17,6 +17,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
     public DbSet<Label> Labels => Set<Label>();
 
+    public DbSet<View> Views => Set<View>();
+
     public DbSet<Item> Items => Set<Item>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -35,6 +37,13 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
             user.Property(u => u.DisplayName).HasMaxLength(200);
             user.Property(u => u.Email).HasMaxLength(320);
             user.Property(u => u.AvatarUrl).HasMaxLength(2000);
+
+            // One JSON object in the Settings column; a colour is stored by its name.
+            user.ComplexProperty(u => u.Settings, settings =>
+            {
+                settings.ToJson();
+                settings.Property(s => s.PrimaryColour).HasConversion<string>();
+            });
         });
 
         modelBuilder.Entity<UserLogin>(login =>
@@ -48,8 +57,21 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
         modelBuilder.Entity<Project>(project =>
         {
             project.Property(p => p.Name).HasMaxLength(Project.NameMaxLength);
+            project.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
             project.HasOne(p => p.Owner).WithMany(u => u.Projects).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
         });
+
+        modelBuilder.Entity<View>(view =>
+                {
+                    view.Property(v => v.Name).HasMaxLength(View.NameMaxLength);
+                    view.HasOne(v => v.Owner).WithMany().HasForeignKey(v => v.OwnerId).OnDelete(DeleteBehavior.NoAction);
+
+                    view.HasMany(v => v.Projects).WithMany(p => p.Views).UsingEntity(
+                        "ViewProjects",
+                        right => right.HasOne(typeof(Project)).WithMany().HasForeignKey("ProjectId").OnDelete(DeleteBehavior.Cascade),
+                        left => left.HasOne(typeof(View)).WithMany().HasForeignKey("ViewId").OnDelete(DeleteBehavior.Cascade),
+                        join => join.HasKey("ViewId", "ProjectId"));
+                });
 
         modelBuilder.Entity<Label>(label =>
         {

@@ -15,6 +15,8 @@ public class User
 
     public DateTime CreatedAt { get; set; }
 
+    public UserSettings Settings { get; set; } = new();
+
     public List<UserLogin> Logins { get; } = [];
 
     public List<Project> Projects { get; } = [];
