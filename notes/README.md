@@ -11,7 +11,7 @@ Links run one way, from here outwards: source code and the README do not cite a 
 | [`now.md`](now.md) | **Open this first.** What waits on the maintainer, the roadmap by milestone, and what is done | Ongoing |
 | [`plans/`](plans) | One document per piece of planned work, settled before building | Reduced to what is open when the work lands |
 | [`plans/foundation.md`](plans/foundation.md) | The concept, the domain model and the numbered decisions | Until the first milestones are built |
-| [`plans/welcome-and-demo.md`](plans/welcome-and-demo.md) | The plan for a welcome page at `/` and a demo with a throwaway user per visitor | Until it lands |
+| [`plans/welcome-and-demo.md`](plans/welcome-and-demo.md) | The plan for a welcome page at `/` and a read-only demo with one user that every visitor shares | Until it lands |
 | [`plans/m1-items.md`](plans/m1-items.md) | M1, landed: what stayed open, what was not checked, the refactors and the settled questions | Until its open points are closed or moved |
 
 ## How to use them

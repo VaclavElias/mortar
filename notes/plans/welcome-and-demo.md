@@ -1,75 +1,105 @@
 # The welcome page and the demo
 
-A plan, written 2026-12-06 and not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to try Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Nothing here starts until Q16 to Q21 below are answered.
+A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
 
 ## Goal
 
-Somebody who opens Mortar's domain sees what Mortar is, with the season's artwork, and two ways in: "Sign in with Google" and "Try the demo". The demo is the real app, signed in as a user made for that visitor and filled with projects, views, labels and items, which is removed a day later.
+Somebody who opens Mortar's domain sees what Mortar is, with the season's artwork, and two ways in: "Sign in with Google" and "Demo (read only)". The demo is the real app, signed in as the one demo user that every visitor shares, filled with projects, views, labels and items. A visitor can open everything and change nothing.
 
 ## Out of scope
 
-A marketing site of several pages, screenshots or a video, pricing, a sign-up form, a demo that several visitors share, a demo of sharing or of GitHub sync (neither exists yet), hosting.
+A marketing site of several pages, screenshots or a video, pricing, a sign-up form, a demo a visitor can edit, a demo user per visitor, a demo of sharing or of GitHub sync (neither exists yet), hosting.
 
 ## The welcome page
 
-Today `/` is the inbox and requires a signed-in user, so a visitor to the domain is sent to `/sign-in?returnUrl=%2F`. The plan:
+Today `/` is the inbox and requires a signed-in user, so a visitor to the domain is sent to `/sign-in?returnUrl=%2F`. The welcome page is today's sign-in page, kept light, at both addresses:
 
 | Address | Visitor not signed in | Signed-in user |
 |---|---|---|
 | `/` | The welcome page | Redirected to `/inbox` |
+| `/sign-in` | The same page: where a deep link lands with its return address, and where a sign-in error is shown | Redirected to the return address, or `/inbox` |
 | `/inbox` | Sent to `/sign-in` with a return address, as any page | The inbox (today's `Home.razor`, renamed `Inbox.razor`) |
-| `/sign-in` | The small sign-in card, as now: where a deep link lands, and where an error is shown | Redirected to `/inbox` |
 
-- `Pages/Welcome.razor` at `/`: static (`[ExcludeFromInteractiveRouting]`), `[AllowAnonymous]`, on `SignInLayout`, which already has the backdrop, the theme switch and the footer. A signed-in user is redirected from `OnInitialized`, which on a static page is a plain 302.
-- Content, short: the name, one line of what Mortar is, three points with an icon each (an item lives once and can be in several projects; a list and a wall of cards over the same items; labels and views), then the buttons. "Sign in with Google" is the solid one, "Try the demo" the outline one, the development sign-in stays in Development. A link to the repository on GitHub in the footer line or under the buttons.
-- The buttons leave the page for good, so they carry `data-enhance-nav="false"`, as the sign-in page's do.
+- One component with two routes, `SignIn.razor` renamed `Welcome.razor`: static (`[ExcludeFromInteractiveRouting]`), `[AllowAnonymous]`, on `SignInLayout`, which already has the backdrop, the theme switch at the top and the footer. A signed-in user is redirected from `OnInitialized`, which on a static page is a plain 302.
+- Above the card, two lines: "One inbox for home, work and everything between." as the heading, and under it "An item lives once and can sit in several projects, like an email with several labels." The card keeps the name and its buttons.
+- The buttons: "Sign in with Google", solid; "Demo (read only)", outline, shown while `Demo:Enabled` is true; "Sign in as the local developer", in Development only, as now. They leave the page for good, so they carry `data-enhance-nav="false"`.
 - The head gets a description and Open Graph tags (title, description, an image later), since this is the page a shared link shows.
-- What changes with the move: the links to the inbox (`href=""` in `MainLayout`, `NavMenu`, `Cards`, `NotFound`, `ProjectItems`, and one `NavigateTo("")`) become `inbox`; `LocalUrlOrHome` falls back to `/inbox`; `/auth/sign-out` goes to `/`.
-- The card on the backdrop is narrow today (`sign-in-card`); the welcome page needs a wider one, as a parameter of the layout or a class of the page.
+- What changes with the move: the links to the inbox (`href=""` in `MainLayout`, `NavMenu`, `Cards`, `NotFound`, `ProjectItems`, and the `NavigateTo("")` calls) become `inbox`; `LocalUrlOrHome` falls back to `/inbox`; `/auth/sign-out` goes to `/`.
 
 ## The demo
 
-### Why not in memory
+### One user, read only
 
-Every service reads and writes through `MortarDbContext`. A demo held in memory would need a second implementation of `ItemService`, `ProjectService`, `LabelService`, `ViewService` and `UserSettingsService`, kept in step with the first for ever, or EF Core's in-memory provider, which does not behave like SQL Server (collation, split queries, JSON columns). A demo that cannot be edited would also need a read-only switch through every service and every button.
+Every visitor who presses "Demo (read only)" is signed in as the same user. It is an ordinary user with its own rows, so every page and every query works as it does for anybody, and no service needs a second implementation. What makes it a demo is that nothing it does is stored.
 
-### What is planned instead
+- **Which user is the demo user.** The one whose login has the provider `demo`. No new column and no script: `UserLogins` already holds a provider and a key. The key is the content's version (below). The display name is "Demo visitor" and the email address a fixed one under `.invalid`.
+- **The way in** is `GET /auth/demo`, mapped only while `Demo:Enabled` is true: it signs in with a cookie that is not persistent and goes to `/inbox`. It creates nothing, so a crawler or a browser's preloading that follows the link does no harm. `MortarPrincipal` gives the cookie a claim that says read only, so neither the shell nor a service needs a query to know.
 
-"Try the demo" creates a real user for that visitor, with its own rows, and signs the visitor in as it. Everything then works as it does for anybody: adding, ticking, dragging, labels, views, the colours. Nobody sees another visitor's changes, and there is no read-only mode to build or to keep.
+### Refusing changes, in the services
 
-- **Which users are demo users.** One with a login whose provider is `demo` and whose key is a new GUID. No new column and no script: `UserLogins` already holds a provider and a key, and `Users.CreatedAt` gives the age. The display name is "Demo visitor" and the email address a fixed one under `.invalid`.
-- **`DemoService`** in `Mortar.Services`:
-    - `CreateAsync` builds the user, the login, the inbox, the projects, labels, views and items as one graph and saves once, the way `UserService.SignInAsync` creates a first user.
-    - `DeleteAsync(userId)` and `DeleteExpiredAsync(lifetime)` remove demo users only. `Projects`, `Items` and `Views` do not cascade from `Users`, so the service deletes the items, the views and the projects first, then the user, in one transaction.
-    - `CountAsync` for the cap below.
-- **The content** is code, in `DemoContent.cs` beside the service: about six projects with colours (House, Work, Garden, a holiday, Reading, a side project), three views (Home, Work, This week), each project's labels with a few extra, and 50 to 70 items. Some are done, some starred, a few archived, several in two projects, several labelled, with creation times spread over the last weeks from the moment the demo is made, so the lists look lived in. The inbox has a handful, so there is something to sort.
-- **The endpoint** is `POST /auth/demo` with an antiforgery token, as sign-out is: a link that a crawler or a browser's preloading follows must not create users. The button is a small form. It signs in with a cookie that lasts as long as the demo and is not persistent.
-- **In the app** a demo user gets one line above the page: this is a demo, it is removed in 24 hours, sign in with Google to keep your own. `MortarPrincipal` carries a claim for it, so the shell needs no query. Signing out of a demo deletes it at once.
-- **Clean-up.** A `BackgroundService` in `Mortar.Web` calls `DeleteExpiredAsync` once an hour. `RejectUnknownUserAsync` already signs out a cookie whose user is gone, so a visitor whose demo was removed lands on the welcome page.
-- **Abuse.** ASP.NET Core's own rate limiter on the endpoint, a fixed window per address (five demos an hour, say), and a cap on the demo users alive at once; past the cap the welcome page says the demo is busy. Both numbers, the lifetime and an on-off switch are a `Demo` section of configuration (`DemoOptions`), and with the switch off the button is not shown and the endpoint is not mapped.
-- **Later milestones.** When sharing (M3) and GitHub sync (M4) arrive, a demo user must not invite anybody or connect an account; each of those plans takes a line for it.
+Hiding buttons is not enough: the server refuses.
+
+- `CurrentUser` gets `IsReadOnlyAsync()` and `GetIdForWritingAsync()`. Every service method that changes something asks for the user's id today; it asks through the second one instead, which for a read-only user reports the refusal and gives no id, and the method returns having done nothing. A method that returns what it made (`CaptureAsync`, `CreateAsync`) throws `InvalidOperationException` for a read-only user: its buttons are the disabled ones, so only a forged request gets there.
+- The exact shape (a nullable id, or a small result) is settled when it is built, with the aim of one changed line per method and no second copy of a query.
+- A test per service signs in a read-only user and calls every public method that changes something: no row is different afterwards. A new changing method that forgets the guard should fail a test, so the tests find the methods by reflection where that is practical and list them where it is not.
+- The same guard later stops a demo user from inviting anybody (M3) or connecting an account (M4); each of those plans takes a line for it.
+
+### What a demo visitor sees
+
+- **A line above every page:** "This is a read-only demo. Sign in with Google to keep your own." with the sign-in link.
+- **Controls that create are disabled**, with a title that says why: the "Add an item" box of a list, the add button of a card, "New item", "New project" and "New view" in the sidebar, "New view" on the cards page, the "New label" box. The shell cascades one `IsReadOnly` value from the claim and these few places read it; nothing is asked of a service.
+- **Controls that change stay** (a tick, a star, archive, a drag, a rename, a delete, a colour, the notes of an item, the selection bar): there are many, and a visitor should see what Mortar can do. Pressing one changes nothing: `CurrentUser` raises an event when it refuses, and the shell shows one message, "This is a demo: changes are not saved." A component that changes a row in place without reloading (the done tick) reloads for a read-only user, so the tick does not stay ticked.
+- **Light and dark** work as for anybody, since the choice is kept in the browser. The main colour and the colours of projects and labels are stored on the user, and they are refused like every other change.
+
+### The content
+
+Code, in `DemoContent.cs` beside the service, so it follows the model and breaks at compile time when the model changes.
+
+- **Projects**, seven with a colour each: Household, Shopping, Home DIY, The cabin, Website relaunch (the dev work), Lisbon with friends (the travel), Reading. The inbox has a handful of unsorted items, so the inbox rule shows.
+- **Views**: Home (Household, Shopping, Home DIY, The cabin), Work (Website relaunch), This week (a mix).
+- **Labels**: each project's default four, with a few of its own (Shopping: `groceries`, `hardware`; Website relaunch: `bug`, `design`), in different colours.
+- **Items**, about 80: some done, some starred, a few archived, several in two projects (paint is in Home DIY and Shopping; a cabin weekend is in The cabin and Lisbon with friends), several labelled, a few with Markdown notes that show a list, a link and a table. Creation times are spread over the weeks before the demo is built.
+
+### Building and rebuilding it
+
+- **`DemoService`** in `Mortar.Services`: `EnsureAsync` builds the user, the login, the inbox, the projects, labels, views and items as one graph and saves once, the way `UserService.SignInAsync` creates a first user; `GetUserAsync` gives the endpoint the user to sign in.
+- **When.** At start-up while `Demo:Enabled` is true. The demo is rebuilt when the login's key is not `DemoContent.Version`, so a changed content replaces the old one, or when the user is older than `Demo:RebuildAfterDays` (30), so the dates do not grow stale. A rebuild deletes the old demo user first: `Projects`, `Items` and `Views` do not cascade from `Users`, so the items, the views and the projects go first, then the user, in one transaction. `RejectUnknownUserAsync` already signs out a cookie whose user is gone, so a visitor in a demo that was rebuilt lands on the welcome page.
+- **Configuration.** A `Demo` section (`DemoOptions`): `Enabled` and `RebuildAfterDays`. With `Enabled` false the button is not shown, the endpoint is not mapped and nothing is built.
 
 ## Steps
 
 Each is a change you can review and commit by itself.
 
-1. ⬜ **The welcome page.** `Welcome.razor` at `/`, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
-2. ⬜ **`DemoService` and its content.** Create, delete, delete expired, count; tests for each: the content is there and belongs to the new user, an expired demo goes with all its rows, a young demo and a real user stay.
-3. ⬜ **The way in.** `DemoOptions`, `POST /auth/demo` with the rate limiter and the cap, the button on the welcome page, the claim and the line in the shell, sign-out deleting the demo.
-4. ⬜ **Clean-up.** The hourly background service.
+1. ⬜ **The welcome page.** `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
+2. ⬜ **Read only.** The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
+3. ⬜ **The demo's content.** `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
+4. ⬜ **The way in and the shell.** `GET /auth/demo`, the button, the line above the page, the disabled controls, the message when a change is refused.
 5. ⬜ **Notes.** `copilot-instructions.md`, the README's feature list, `now.md`.
+
+## Settled questions
+
+Answered by the maintainer on 2026-12-06.
+
+| # | Question | Answer |
+|---|---|---|
+| Q16 | Where the inbox goes | `/inbox`; `/` is the welcome page |
+| Q17 | The welcome page and `/sign-in` | One light page: the theme switch at the top, the card, and two buttons, "Sign in with Google" and the demo, with the development sign-in in Development |
+| Q18 | The page's words | A short text above the card, proposed by the assistant: the two lines above |
+| Q19 | A demo's lifetime | Not needed: one demo user for everybody, in place of a user per visitor |
+| Q20 | A demo each visitor edits | No: read only. Changing colours in the demo was considered and dropped. Controls that create are disabled where that is possible, and the button reads "Demo (read only)" |
+| Q21 | The demo's projects | Household, dev work and travel with friends, and more of them so the demo looks busy: Shopping, Home DIY, The cabin |
 
 ## Open questions
 
-- **Q16.** The inbox moves to `/inbox` and `/` becomes the welcome page. Agreed, or should the welcome page live elsewhere and `/` stay the inbox?
-- **Q17.** Does `/sign-in` stay as the small card for deep links and errors (planned), or does the welcome page take that over too?
-- **Q18.** The words of the welcome page: I draft them and you edit, or do you have a line in mind?
-- **Q19.** A demo lives 24 hours and is deleted on sign-out. Another lifetime?
-- **Q20.** Each visitor edits their own copy freely (planned), where you first thought of a demo that cannot be edited. Agreed?
-- **Q21.** The themes of the demo's projects: the household and work mix above, or something closer to how you use Mortar?
+Each has a planned answer; say only where you want another.
+
+- **Q22.** Controls that change something (tick, star, archive, drag, rename, delete, colours) stay enabled in the demo and show the "changes are not saved" message when pressed (planned). The other way is to disable those too, which is a pass through every component and makes the demo look greyed out.
+- **Q23.** The two lines above the card as written above, or other words?
+- **Q24.** Is the demo on in Development by default (planned: yes, so it is seen while working), and off in production until you switch it on?
+- **Q25.** Seven projects and about 80 items (planned). More, or other names?
 
 ## Risks
 
-- Demo rows in the one database: 200 demos of 70 items are 14,000 item rows at the cap, small, but the cap and the clean-up must both work before the site is public.
+- A changing method without the guard lets a visitor write to the one demo everybody sees. The tests in step 2 are what stands against it, and the monthly rebuild is what repairs it.
 - The demo content is code that follows the model: a new required column breaks it at compile time or in its tests, which is the reason it has tests.
-- An hourly clean-up does not run while the app sleeps on a host that stops idle sites; the next start catches up, since it deletes by age.
+- The build at start-up adds a query to every start, and a rebuild a few hundred inserts once a month: small, but it runs before the first request is served, so it must not fail the start when the database is away; it logs and gives up, and the demo button then finds no demo user and says so.

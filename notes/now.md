@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-06: M1 is done and committed, with the changes from your review of step 7. Step 7.2 waits on you: the refactors R1 to R6 and slower ground leaves. The plan for a welcome page and a demo waits on its questions. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-06: M1 is done and committed, with the changes from your review of step 7. Step 7.2 waits on you: the refactors R1 to R6 and slower ground leaves. The plan for a welcome page and a read-only demo is rewritten after your answers and waits on a "go". You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -12,7 +12,7 @@ What I cannot move until you act, newest last. I keep the list current and drop 
 
 - Review and commit M1 step 7.2 (2026-12-06), with no script to run: the refactors R1 to R6 and the slower ground leaves; see the first line of Section 2. Nothing should look or behave differently, with two exceptions that are yours to judge. The box that names or renames a view on the cards page is now the same `NameBox` as in the sidebar, so its Cancel is a cross and Escape closes it. And the question before a delete in the sidebar is laid out by the shared `ConfirmDelete`: it looked the same in my check, with the buttons under the text.
 - The ground leaves on the sign-in page now take about twice as long as before. Say how it looks.
-- The welcome page and the demo have a plan: [plans/welcome-and-demo.md](plans/welcome-and-demo.md). It waits on Q16 to Q21 there: the inbox moving to `/inbox`, whether `/sign-in` stays, the page's words, the demo's lifetime, a demo each visitor edits freely, and the themes of its projects.
+- The welcome page and the demo have a plan: [plans/welcome-and-demo.md](plans/welcome-and-demo.md). Rewritten on 2026-12-06 after your answers to Q16 to Q21: the sign-in page becomes the welcome page at `/`, the inbox moves to `/inbox`, and the demo is one read-only user that every visitor shares. Q22 to Q25 there are small and each has a planned answer; say "go" and I start with step 1, the welcome page.
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -51,7 +51,7 @@ The milestone in hand first, then the next ones in the order I think they should
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
-- ⏸ **The welcome page and the demo** - no milestone number; planned in [plans/welcome-and-demo.md](plans/welcome-and-demo.md), waiting on its questions.
+- ⏸ **The welcome page and the demo** - no milestone number; planned in [plans/welcome-and-demo.md](plans/welcome-and-demo.md), waiting on a "go".
 - ⏸ **Hosting** - no milestone number, since it can happen any time after M1; yours to research and decide.
 - 💡 **Unscheduled** - ideas with no milestone yet:
     - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
