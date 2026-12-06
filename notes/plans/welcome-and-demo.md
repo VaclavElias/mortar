@@ -1,6 +1,6 @@
 # The welcome page and the demo
 
-A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
+A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; step 1 is built and waits on review, the rest is not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
 
 ## Goal
 
@@ -12,19 +12,19 @@ A marketing site of several pages, screenshots or a video, pricing, a sign-up fo
 
 ## The welcome page
 
-Today `/` is the inbox and requires a signed-in user, so a visitor to the domain is sent to `/sign-in?returnUrl=%2F`. The welcome page is today's sign-in page, kept light, at both addresses:
+Built in step 1. The welcome page is what the sign-in page was, kept light, at both addresses:
 
 | Address | Visitor not signed in | Signed-in user |
 |---|---|---|
 | `/` | The welcome page | Redirected to `/inbox` |
 | `/sign-in` | The same page: where a deep link lands with its return address, and where a sign-in error is shown | Redirected to the return address, or `/inbox` |
-| `/inbox` | Sent to `/sign-in` with a return address, as any page | The inbox (today's `Home.razor`, renamed `Inbox.razor`) |
+| `/inbox` | Sent to `/sign-in` with a return address, as any page | The inbox (`Inbox.razor`) |
 
-- One component with two routes, `SignIn.razor` renamed `Welcome.razor`: static (`[ExcludeFromInteractiveRouting]`), `[AllowAnonymous]`, on `SignInLayout`, which already has the backdrop, the theme switch at the top and the footer. A signed-in user is redirected from `OnInitialized`, which on a static page is a plain 302.
+- One component with two routes, `Welcome.razor`: static (`[ExcludeFromInteractiveRouting]`), `[AllowAnonymous]`, on `SignInLayout`, which has the backdrop, the theme switch at the top and the footer; the card itself is in the page, so the words can stand above it. A signed-in user is redirected from `OnInitialized`, which on a static page is a plain 302.
 - Above the card, two lines: "One inbox for home, work and everything between." as the heading, and under it "An item lives once and can sit in several projects, like an email with several labels." The card keeps the name and its buttons.
 - The buttons: "Sign in with Google", solid; "Demo (read only)", outline, shown while `Demo:Enabled` is true; "Sign in as the local developer", in Development only, as now. They leave the page for good, so they carry `data-enhance-nav="false"`.
-- The head gets a description and Open Graph tags (title, description, an image later), since this is the page a shared link shows.
-- What changes with the move: the links to the inbox (`href=""` in `MainLayout`, `NavMenu`, `Cards`, `NotFound`, `ProjectItems`, and the `NavigateTo("")` calls) become `inbox`; `LocalUrlOrHome` falls back to `/inbox`; `/auth/sign-out` goes to `/`.
+- The head has a description and Open Graph tags (title, description, address; an image later), since this is the page a shared link shows.
+- With the move, the links to the inbox are `href="inbox"`, `LocalUrlOrHome` became `LocalUrlOrInbox`, which takes `/` for the inbox, and `/auth/sign-out` goes to `/`.
 
 ## The demo
 
@@ -70,7 +70,7 @@ Code, in `DemoContent.cs` beside the service, so it follows the model and breaks
 
 Each is a change you can review and commit by itself.
 
-1. ⬜ **The welcome page.** `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
+1. 🟡 **The welcome page.** Built 2026-12-06, waiting on review. `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
 2. ⬜ **Read only.** The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
 3. ⬜ **The demo's content.** `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
 4. ⬜ **The way in and the shell.** `GET /auth/demo`, the button, the line above the page, the disabled controls, the message when a change is refused.
