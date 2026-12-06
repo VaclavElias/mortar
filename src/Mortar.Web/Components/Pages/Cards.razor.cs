@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components.Web;
+
 namespace Mortar.Web.Components.Pages;
 
 /// <summary>
@@ -24,6 +26,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private (Item Item, Project From)? _dragged;
     private int? _dropProjectId;
     private int? _focusProjectId;
+    private int? _openItemId;
 
     private List<View> _views = [];
     private List<Project> _allProjects = [];
@@ -234,6 +237,19 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private async Task ArchiveAsync(Item item)
     {
         await itemService.SetArchivedAsync(item.Id, true, _disposal.Token);
+        await ReloadAsync();
+    }
+
+    // A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys.
+    private void OpenOnKey(KeyboardEventArgs args, Item item)
+    {
+        if (args.Key is "Enter" or " ") _openItemId = item.Id;
+    }
+
+    private async Task CloseItemAsync()
+    {
+        _openItemId = null;
+
         await ReloadAsync();
     }
 

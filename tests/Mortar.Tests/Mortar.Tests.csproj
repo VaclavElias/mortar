@@ -8,5 +8,8 @@
   <ItemGroup>
     <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
 
 </Project>

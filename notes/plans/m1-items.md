@@ -94,7 +94,7 @@ Each method creates its own context from `IDbContextFactory` and takes a `Cancel
 | `/starred`, `/archive` | Those items across all projects |
 | `/sign-in` | The sign-in page for an anonymous visitor |
 
-The list row: a done checkbox, a star, the title, the labels and other projects as chips, the date. Selecting rows shows a bulk bar (done, archive, add to project). Opening a row shows the item in a Bootstrap `dialog` with its title, body, projects and labels. The sidebar lists the projects and has "New project"; the top bar shows the user with a sign-out menu.
+The list row: a square box that selects it, a round one for done, a star, the title, the labels and other projects as chips, the date. The bar above the list acts on the selected rows (done, archive, add to project). A click on a title shows the item in a Bootstrap `dialog` with its title, its notes, its projects and its labels. The sidebar lists the projects and has "New project"; the top bar shows the user with a sign-out menu.
 
 ## Steps
 
@@ -111,7 +111,7 @@ Each step is one reviewable change, built and left uncommitted for you; the next
     - ✅ **5.2, views, colours and settings** (2026-12-05, waiting on your review). Views that group projects on the cards page, a colour per project, the user's main colour; needs `sql/002-views-colours-settings.sql`. Validation: build with no warnings, 46 tests pass; all three checked in the browser in light and dark.
     - ✅ **5.3 and 5.4, review changes** (2026-12-05, committed). One header row for every page; the sidebar's hover, row menus, add boxes and views; pages that follow a change made in the sidebar; the footer line, on the sign-in page too; a coloured dragged item; vertical dots.
 6. ✅ **Labels** (2026-12-05, waiting on your review). Per project with the default set; badges and a labels menu on the row; the label filter and the labels' editing above a project's list and the inbox; a page per label name, listed in the sidebar; needs `sql/003-label-colours.sql`. Step 6.1 added dragging a label's chip onto an item and three ways to show labels on a card, kept in `UserSettings.CardLabels`; all three stay. Step 6.2 coloured the label icons in the sidebar. Not built: an add button or row menus for labels in the sidebar, since a label is made in its project; accepted for now. Validation: build with no warnings, 56 tests pass; checked in the browser in light and dark.
-7. **The item dialog and bulk actions.** Edit the title and the Markdown body, change projects and labels; select rows and act on them.
+7. ✅ **The item dialog and bulk actions** (2026-12-06, waiting on your review). `ItemDialog`, opened from a title in a list or on a card: the title, the notes as Markdown through `MarkdownRenderer` (Markdig, HTML in the source disabled, links checked), projects and labels as chips. A bar above every list selects rows and marks them done, archives them or adds them to a project. Validation: build with no warnings, 70 tests pass; checked in the browser at 1280px and 375px, in light and dark.
 
 After step 7 this plan is reduced to what stayed open, and the instruction file's "(planned)" sections are rewritten to describe what exists.
 

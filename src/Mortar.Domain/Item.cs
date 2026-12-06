@@ -6,6 +6,7 @@ namespace Mortar.Domain;
 public class Item
 {
     public const int TitleMaxLength = 500;
+    public const int BodyMaxLength = 100_000;
 
     public int Id { get; set; }
 

@@ -1,0 +1,48 @@
+/* The notes as HTML come from Markdown, so their elements carry no classes: what Bootstrap styles by class
+   is styled here by element. */
+.item-body {
+    overflow-wrap: anywhere;
+}
+
+    .item-body ::deep > :last-child {
+        margin-bottom: 0;
+    }
+
+    /* Headings one step apart, none larger than the dialog's own text needs. */
+    .item-body ::deep h1 {
+        font-size: var(--bs-font-size-xl);
+    }
+
+    .item-body ::deep h2 {
+        font-size: var(--bs-font-size-lg);
+    }
+
+    .item-body ::deep :is(h3, h4, h5, h6) {
+        font-size: var(--bs-font-size-md);
+    }
+
+    .item-body ::deep img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .item-body ::deep :is(th, td) {
+        padding: 0.25rem 0.75rem;
+        border: var(--bs-border-width) solid var(--bs-border-color);
+    }
+
+    .item-body ::deep table {
+        margin-bottom: 1rem;
+    }
+
+    .item-body ::deep blockquote {
+        padding-inline-start: 0.75rem;
+        color: var(--bs-fg-2);
+        border-inline-start: 0.25rem solid var(--bs-border-color);
+    }
+
+    /* A task list has its tick boxes in place of bullets. */
+    .item-body ::deep ul:has(> li > input[type=checkbox]) {
+        padding-inline-start: 0.25rem;
+        list-style: none;
+    }

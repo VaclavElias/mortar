@@ -1,0 +1,109 @@
+@* One item in a dialog: its title, its notes as Markdown, its projects and its labels. A tick, a star, a project
+   or a label is stored as it is clicked; the title and the notes are stored when the box is left and when the dialog
+   closes. A chosen project or label has a tick, since a chip's chosen colour alone is easy to miss. The dialog is the browser's own modal one, opened from ItemDialog.razor.js, so Escape closes it. *@
+<dialog class="dialog dialog-lg dialog-scrollable" aria-label="Item" @ref="_dialog" @onclose="OnDialogClosedAsync">
+    @if (_item is { } item)
+    {
+        <div class="dialog-header gap-3">
+            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" />
+
+            <input type="text" class="form-control fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
+
+            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
+                <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
+            </button>
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="ToggleArchivedAsync">
+                <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
+            </button>
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body vstack gap-6">
+            <section class="vstack gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Notes</h2>
+
+                    <button type="button" class="btn-text theme-secondary btn-xs ms-auto" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Preview")</button>
+                </div>
+
+                @if (_isPreview)
+                {
+                    <div class="item-body p-4 rounded-3 bg-1">@((MarkupString)MarkdownRenderer.ToHtml(_body))</div>
+                }
+                else
+                {
+                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="_body" @bind:event="oninput" @onblur="SaveTextAsync"></textarea>
+                }
+            </section>
+
+            <section class="vstack gap-2">
+                <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>
+
+                @if (_projects.Count == 0)
+                {
+                    <p class="mb-0 fs-sm fg-3">In the inbox. A project made in the sidebar shows up here.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        @foreach (var project in _projects)
+                        {
+                            var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);
+
+                            <button type="button" class="chip @(project.Colour?.ThemeClass() ?? "theme-secondary") @(isIn ? "active" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleProjectAsync(project, isIn)">
+                                @if (isIn)
+                                {
+                                    <Icon Name="IconName.Check" Size="12" />
+                                }
+                                @project.Name
+                            </button>
+                        }
+
+                        @if (item.Projects.All(project => project.IsInbox))
+                        {
+                            <span class="fs-sm fg-3">In no project, so in the inbox.</span>
+                        }
+                    </div>
+                }
+            </section>
+
+            @* A label belongs to a project, so an item in several projects has a group of labels for each. *@
+            @foreach (var group in AvailableLabels.GroupBy(label => label.ProjectId))
+            {
+                <section class="vstack gap-2" @key="group.Key">
+                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@(group.First().Project is { IsInbox: false } project ? $"Labels of {project.Name}" : "Labels of the inbox")</h2>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var label in group)
+                        {
+                            var isOn = item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
+
+                            <button type="button" class="chip @label.Colour.ThemeClass() @(isOn ? "active" : "")" aria-pressed="@(isOn ? "true" : "false")" @key="label.Id" @onclick="() => ToggleLabelAsync(label, isOn)">
+                                @if (isOn)
+                                {
+                                    <Icon Name="IconName.Check" Size="12" />
+                                }
+                                @label.Name
+                            </button>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <div class="dialog-footer justify-content-between">
+            <span class="fs-sm fg-3">Added @item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
+
+            <button type="button" class="btn-solid theme-primary" @onclick="CloseAsync">Done</button>
+        </div>
+    }
+    else if (_isLoaded)
+    {
+        <div class="dialog-body vstack align-items-center gap-4 py-9 text-center">
+            <p class="mb-0 fg-2">This item is not there any more.</p>
+            <button type="button" class="btn-solid theme-primary" @onclick="CloseAsync">Close</button>
+        </div>
+    }
+</dialog>

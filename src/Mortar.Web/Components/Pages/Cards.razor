@@ -134,11 +134,11 @@ else if (_view is { Projects.Count: 0 })
                                 @foreach (var item in project.Items)
                                 {
                                     <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
-                                        <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
+                                        <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" />
                                         @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                         {
                                             <div class="vstack gap-1 min-w-0 py-1">
-                                                <span class="text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                                                <span role="button" tabindex="0" class="card-item-title text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
 
                                                 <div class="d-flex flex-wrap gap-1">
                                                     @foreach (var label in item.Labels.OrderBy(label => label.Name))
@@ -150,7 +150,7 @@ else if (_view is { Projects.Count: 0 })
                                         }
                                         else
                                         {
-                                            <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                                            <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
                                         }
 
                                         @if (_labelDisplay == CardLabelDisplay.Inline)
@@ -184,4 +184,9 @@ else if (_view is { Projects.Count: 0 })
             </div>
         }
     </div>
+}
+
+@if (_openItemId is { } openItemId)
+{
+    <ItemDialog ItemId="openItemId" OnClosed="CloseItemAsync" @key="openItemId" />
 }

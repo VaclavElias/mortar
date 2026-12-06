@@ -1,0 +1,73 @@
+namespace Mortar.Tests.Services;
+
+public class MarkdownRendererTests
+{
+    [Fact]
+    public void Markdown_BecomesHtml_WithListsTablesAndTaskLists()
+    {
+        var html = MarkdownRenderer.ToHtml("""
+            # Roof
+
+            Call **two** roofers, ~~three~~.
+
+            - [x] Measure
+            - [ ] Ask for quotes
+
+            | Roofer | Quote |
+            |---|---|
+            | North | 1200 |
+            """);
+
+        html.Should().Contain("<h1>Roof</h1>");
+        html.Should().Contain("<strong>two</strong>");
+        html.Should().Contain("<del>three</del>");
+        html.Should().Contain("type=\"checkbox\"");
+        html.Should().Contain("<table>");
+    }
+
+    [Fact]
+    public void HtmlInTheSource_IsShownAsText()
+    {
+        var html = MarkdownRenderer.ToHtml("Hello <script>alert(1)</script> and <img src=x onerror=alert(1)>");
+
+        html.Should().NotContain("<script");
+        html.Should().NotContain("<img");
+        html.Should().Contain("&lt;script&gt;");
+    }
+
+    [Theory]
+    [InlineData("[click](javascript:alert(1))")]
+    [InlineData("[click](JaVaScRiPt:alert(1))")]
+    [InlineData("[click](data:text/html;base64,PHNjcmlwdD4=)")]
+    [InlineData("[click](vbscript:msgbox)")]
+    [InlineData("[click](//elsewhere.example/page)")]
+    [InlineData("![picture](javascript:alert(1))")]
+    [InlineData("<javascript:alert(1)>")]
+    public void ALinkThatIsNotAWebAddress_LosesItsAddress(string markdown)
+    {
+        var html = MarkdownRenderer.ToHtml(markdown);
+
+        html.Should().NotContainEquivalentOf("href=\"javascript");
+        html.Should().NotContainEquivalentOf("src=\"javascript");
+        html.Should().NotContain("href=\"data");
+        html.Should().NotContain("href=\"vbscript");
+        html.Should().NotContain("href=\"//");
+    }
+
+    [Fact]
+    public void AWebLink_OpensInANewTab_AndALinkOnThisSiteDoesNot()
+    {
+        var html = MarkdownRenderer.ToHtml("[docs](https://example.com/a) and https://example.org and [project](/projects/3) and [mail](mailto:someone@example.com)");
+
+        html.Should().Contain("<a href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\">docs</a>");
+        html.Should().Contain("<a href=\"https://example.org\" target=\"_blank\" rel=\"noopener noreferrer\">https://example.org</a>");
+        html.Should().Contain("<a href=\"/projects/3\">project</a>");
+        html.Should().Contain("href=\"mailto:someone@example.com\"");
+    }
+
+    [Fact]
+    public void AnEmptyBody_IsEmptyHtml()
+    {
+        MarkdownRenderer.ToHtml("").Should().BeEmpty();
+    }
+}

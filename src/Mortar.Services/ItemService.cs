@@ -21,15 +21,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
     private async Task<Item> CaptureAsync(string title, Expression<Func<Project, bool>> isTarget, CancellationToken token)
     {
-        ArgumentNullException.ThrowIfNull(title);
-
-        var trimmedTitle = title.Trim();
-
-        if (trimmedTitle.Length is 0 or > Item.TitleMaxLength)
-        {
-            throw new ArgumentException($"A title has between 1 and {Item.TitleMaxLength} characters.", nameof(title));
-        }
-
+        var trimmedTitle = TrimTitle(title);
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -78,20 +70,75 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public Task<List<Item>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
         ListAsync(items => items.Where(item => !item.IsArchived && item.Labels.Any(label => label.Name == labelName)), token);
 
+    /// <summary>
+    /// Returns one of the user's items with its projects and labels, or null when it is gone or somebody else's.
+    /// </summary>
+    public async Task<Item?> GetAsync(int itemId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Items.AsNoTracking()
+            .Include(item => item.Projects)
+            .Include(item => item.Labels)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+    }
+
+    /// <summary>
+    /// Changes an item's title and its body, which is Markdown. The title is trimmed and must not be empty.
+    /// </summary>
+    public async Task UpdateAsync(int itemId, string title, string body, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+
+        var trimmedTitle = TrimTitle(title);
+
+        if (body.Length > Item.BodyMaxLength)
+        {
+            throw new ArgumentException($"A body has at most {Item.BodyMaxLength} characters.", nameof(body));
+        }
+
+        await ChangeAsync([itemId], item =>
+        {
+            item.Title = trimmedTitle;
+            item.Body = body;
+        }, token);
+    }
+
     public Task SetDoneAsync(int itemId, bool isDone, CancellationToken token = default) =>
-        ChangeAsync(itemId, item => item.IsDone = isDone, token);
+        SetDoneAsync([itemId], isDone, token);
+
+    /// <summary>
+    /// Marks several items done, or not done, at once.
+    /// </summary>
+    public Task SetDoneAsync(IReadOnlyCollection<int> itemIds, bool isDone, CancellationToken token = default) =>
+        ChangeAsync(itemIds, item => item.IsDone = isDone, token);
 
     public Task SetStarredAsync(int itemId, bool isStarred, CancellationToken token = default) =>
-        ChangeAsync(itemId, item => item.IsStarred = isStarred, token);
+        ChangeAsync([itemId], item => item.IsStarred = isStarred, token);
 
     public Task SetArchivedAsync(int itemId, bool isArchived, CancellationToken token = default) =>
-        ChangeAsync(itemId, item => item.IsArchived = isArchived, token);
+        SetArchivedAsync([itemId], isArchived, token);
+
+    /// <summary>
+    /// Archives several items, or moves them out of the archive, at once.
+    /// </summary>
+    public Task SetArchivedAsync(IReadOnlyCollection<int> itemIds, bool isArchived, CancellationToken token = default) =>
+        ChangeAsync(itemIds, item => item.IsArchived = isArchived, token);
 
     /// <summary>
     /// Adds an item to another of the user's projects, which takes it out of the inbox.
     /// </summary>
     public Task AddToProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
-        ChangeProjectsAsync(itemId, (item, projects) =>
+        AddToProjectAsync([itemId], projectId, token);
+
+    /// <summary>
+    /// Adds several items to another of the user's projects at once.
+    /// </summary>
+    public Task AddToProjectAsync(IReadOnlyCollection<int> itemIds, int projectId, CancellationToken token = default) =>
+        ChangeProjectsAsync(itemIds, (item, projects) =>
         {
             var target = projects.SingleOrDefault(project => project.Id == projectId && !project.IsInbox);
             if (target is not null && !item.Projects.Contains(target)) item.Projects.Add(target);
@@ -101,14 +148,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// Takes an item out of a project. An item left with no project goes back to the inbox.
     /// </summary>
     public Task RemoveFromProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
-        ChangeProjectsAsync(itemId, (item, _) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox), token);
+        ChangeProjectsAsync([itemId], (item, _) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox), token);
 
     /// <summary>
     /// Moves an item from one project to another. Moving it to the inbox only takes it out of the first project:
     /// it shows in the inbox when no other project holds it.
     /// </summary>
     public Task MoveToProjectAsync(int itemId, int fromProjectId, int toProjectId, CancellationToken token = default) =>
-        ChangeProjectsAsync(itemId, (item, projects) =>
+        ChangeProjectsAsync([itemId], (item, projects) =>
         {
             var target = projects.SingleOrDefault(project => project.Id == toProjectId);
             if (target is null || fromProjectId == toProjectId || item.Projects.All(project => project.Id != fromProjectId)) return;
@@ -138,7 +185,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         }
         else if (item.Labels.All(label => label.Id != labelId))
         {
-            var projectIds = item.Projects.Select(project => project.Id).ToList();
+            var projectIds = item.Projects.ConvertAll(project => project.Id);
             var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && projectIds.Contains(label.ProjectId), token);
             if (label is null) return;
 
@@ -169,52 +216,76 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .ToListAsync(token);
     }
 
+    private static string TrimTitle(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+
+        var trimmedTitle = title.Trim();
+
+        if (trimmedTitle.Length is 0 or > Item.TitleMaxLength)
+        {
+            throw new ArgumentException($"A title has between 1 and {Item.TitleMaxLength} characters.", nameof(title));
+        }
+
+        return trimmedTitle;
+    }
+
     // An item that is gone, or is somebody else's, is left alone without an error: the list is simply out of date.
-    private async Task ChangeAsync(int itemId, Action<Item> change, CancellationToken token)
+    private async Task ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var item = await context.Items.SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
-        if (item is null) return;
+        var items = await context.Items.Where(item => itemIds.Contains(item.Id) && item.OwnerId == userId).ToListAsync(token);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        change(item);
-        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var item in items)
+        {
+            change(item);
+            item.UpdatedAt = now;
+        }
+
         await context.SaveChangesAsync(token);
     }
 
-    // Changes which of the user's projects hold an item, then applies the inbox rule: an item in any other
+    // Changes which of the user's projects hold each item, then applies the inbox rule: an item in any other
     // project is not in the inbox, and an item in no project is. A label of a project the item has left comes off.
-    private async Task ChangeProjectsAsync(int itemId, Action<Item, List<Project>> change, CancellationToken token)
+    private async Task ChangeProjectsAsync(IReadOnlyCollection<int> itemIds, Action<Item, List<Project>> change, CancellationToken token)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var item = await context.Items
+        var items = await context.Items
             .Include(item => item.Projects)
             .Include(item => item.Labels)
-            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
-        if (item is null) return;
+            .AsSplitQuery()
+            .Where(item => itemIds.Contains(item.Id) && item.OwnerId == userId)
+            .ToListAsync(token);
+        if (items.Count == 0) return;
 
         var projects = await context.Projects.Where(project => project.OwnerId == userId).ToListAsync(token);
-        change(item, projects);
-
         var inbox = projects.Single(project => project.IsInbox);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        if (item.Projects.Any(project => !project.IsInbox))
+        foreach (var item in items)
         {
-            item.Projects.Remove(inbox);
-        }
-        else if (item.Projects.Count == 0)
-        {
-            item.Projects.Add(inbox);
+            change(item, projects);
+
+            if (item.Projects.Any(project => !project.IsInbox))
+            {
+                item.Projects.Remove(inbox);
+            }
+            else if (item.Projects.Count == 0)
+            {
+                item.Projects.Add(inbox);
+            }
+
+            item.Labels.RemoveAll(label => item.Projects.All(project => project.Id != label.ProjectId));
+            item.UpdatedAt = now;
         }
 
-        item.Labels.RemoveAll(label => item.Projects.All(project => project.Id != label.ProjectId));
-
-        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         await context.SaveChangesAsync(token);
     }
 }

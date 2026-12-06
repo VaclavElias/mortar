@@ -15,6 +15,15 @@
         background-color: var(--bs-primary-bg-muted);
     }
 
+/* A title opens the item: it says so under the pointer. */
+.card-item-title {
+    cursor: pointer;
+}
+
+    .card-item-title:hover {
+        text-decoration: underline;
+    }
+
 /* A label as a dot in its colour: a theme class gives the colour, and Bootstrap has no shape for it. */
 .label-dot {
     width: 0.625rem;

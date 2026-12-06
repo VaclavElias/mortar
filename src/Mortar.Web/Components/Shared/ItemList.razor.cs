@@ -7,8 +7,10 @@ namespace Mortar.Web.Components.Shared;
 public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
+    private readonly HashSet<int> _selectedIds = [];
 
     private List<Item>? _items;
+    private int? _openItemId;
     private List<Project> _projects = [];
     private List<Label> _labels = [];
     private int? _filterLabelId;
@@ -54,6 +56,9 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private List<Item> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
         ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
         : _items;
+
+    // Only a row that is shown counts as selected: a filter hides rows, and nothing is done to what cannot be seen.
+    private List<Item> SelectedItems => ShownItems.Where(item => _selectedIds.Contains(item.Id)).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -127,6 +132,52 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         await ReloadAsync();
     }
 
+    private void ToggleSelected(Item item)
+    {
+        if (!_selectedIds.Remove(item.Id)) _selectedIds.Add(item.Id);
+    }
+
+    // Selects every shown row, or none when they all are.
+    private void ToggleAll()
+    {
+        var shown = ShownItems;
+        var areAllSelected = shown.All(item => _selectedIds.Contains(item.Id));
+
+        _selectedIds.Clear();
+
+        if (!areAllSelected) _selectedIds.UnionWith(shown.Select(item => item.Id));
+    }
+
+    private async Task SetSelectedDoneAsync(bool isDone)
+    {
+        await itemService.SetDoneAsync(SelectedIds(), isDone, _disposal.Token);
+        await ReloadAsync();
+    }
+
+    // Archived rows leave the list, or come back to theirs, so nothing stays selected.
+    private async Task SetSelectedArchivedAsync(bool isArchived)
+    {
+        await itemService.SetArchivedAsync(SelectedIds(), isArchived, _disposal.Token);
+        _selectedIds.Clear();
+
+        await ReloadAsync();
+    }
+
+    private async Task AddSelectedToProjectAsync(Project project)
+    {
+        await itemService.AddToProjectAsync(SelectedIds(), project.Id, _disposal.Token);
+        await ReloadAsync();
+    }
+
+    private List<int> SelectedIds() => SelectedItems.Select(item => item.Id).ToList();
+
+    private async Task CloseItemAsync()
+    {
+        _openItemId = null;
+
+        await ReloadAsync();
+    }
+
     private void EnterRow(Item item)
     {
         if (_draggedLabel is not null) _dropItemId = item.Id;
@@ -160,5 +211,8 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         _projects = await projectService.GetProjectsAsync(_disposal.Token);
         _labels = await labelService.GetLabelsAsync(_disposal.Token);
         _items = await Load(_disposal.Token);
+
+        // A row that has left the list is not selected any more.
+        _selectedIds.IntersectWith(_items.Select(item => item.Id));
     }
 }

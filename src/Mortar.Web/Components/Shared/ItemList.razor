@@ -21,20 +21,67 @@ else if (_items is not null && ShownItems.Count == 0)
 }
 else if (_items is not null)
 {
+    var selected = SelectedItems;
+
+    @* The bar of the selection: the box that selects every row, and what can be done to the selected rows at once.
+       It is always there, so the list does not move when the first row is selected. *@
+    <div class="item-list-bar d-flex flex-wrap align-items-center gap-3 mb-2">
+        <input type="checkbox" class="check" checked="@(selected.Count == ShownItems.Count)" aria-label="Select all" title="Select all" @onchange="ToggleAll" />
+
+        @if (selected.Count == 0)
+        {
+            <span class="fs-sm fg-3">Select items to act on several at once</span>
+        }
+        else
+        {
+            var areAllDone = selected.All(item => item.IsDone);
+            var areAllArchived = selected.All(item => item.IsArchived);
+
+            <span class="fs-sm fw-semibold" aria-live="polite">@selected.Count selected</span>
+
+            <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetSelectedDoneAsync(!areAllDone)">
+                <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
+            </button>
+            <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetSelectedArchivedAsync(!areAllArchived)">
+                <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
+            </button>
+
+            @if (_projects.Count > 0)
+            {
+                <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" aria-expanded="false">
+                    <Icon Name="IconName.Folder" /> Add to project
+                </button>
+                <div class="menu">
+                    @foreach (var project in _projects)
+                    {
+                        <button type="button" class="menu-item" @key="project.Id" @onclick="() => AddSelectedToProjectAsync(project)">@project.Name</button>
+                    }
+                </div>
+            }
+
+            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="_selectedIds.Clear">Clear</button>
+        }
+    </div>
+
     <ul class="list-group list-group-flush">
         @foreach (var item in ShownItems)
         {
             var availableLabels = _labels.Where(label => item.Projects.Any(project => project.Id == label.ProjectId)).ToList();
+            var isSelected = _selectedIds.Contains(item.Id);
 
-            @* A row takes a label dragged from the chips above: dragover must be cancelled in the browser for a drop to be allowed. *@
-            <li class="list-group-item d-flex align-items-center gap-3 px-0 @(_dropItemId == item.Id ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @key="item.Id">
-                <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
+            @* A row takes a label dragged from the chips above: dragover must be cancelled in the browser for a drop to be allowed.
+               The square box selects the row and the round one marks the item done. *@
+            <li class="list-group-item d-flex align-items-center gap-3 px-0 @(_dropItemId == item.Id || isSelected ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @key="item.Id">
+                <input type="checkbox" class="check" checked="@isSelected" aria-label="Select: @item.Title" @onchange="() => ToggleSelected(item)" />
+
+                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" />
 
                 <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
                 </button>
 
-                <span class="flex-fill min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                @* The title opens the item. A button with nothing of a button's look: Bootstrap has no class for that as a whole. *@
+                <button type="button" class="item-title flex-fill min-w-0 p-0 border-0 bg-transparent text-start text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "fg-body")" title="Open" @onclick="() => _openItemId = item.Id">@item.Title</button>
 
                 @foreach (var label in item.Labels.OrderBy(label => label.Name))
                 {
@@ -47,11 +94,12 @@ else if (_items is not null)
                     <a class="chip theme-secondary d-none md:d-inline-flex" href="@($"projects/{project.Id}")" @key="project.Id">@project.Name</a>
                 }
 
-                <time class="fs-sm fg-3 text-nowrap" datetime="@item.CreatedAt.ToString("o")">@item.CreatedAt.ToString("d MMM")</time>
+                @* On a narrow screen the row keeps its ticks, star, title and archive button: the date and the two menus are in the item's dialog. *@
+                <time class="fs-sm fg-3 text-nowrap d-none md:d-inline" datetime="@item.CreatedAt.ToString("o")">@item.CreatedAt.ToString("d MMM")</time>
 
                 @if (_projects.Count > 0)
                 {
-                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects: an item can be in several">
+                    <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects: an item can be in several">
                         <Icon Name="IconName.Folder" />
                     </button>
                     <div class="menu">
@@ -67,7 +115,7 @@ else if (_items is not null)
 
                 @if (availableLabels.Count > 0)
                 {
-                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Labels of: @item.Title" title="Labels">
+                    <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Labels of: @item.Title" title="Labels">
                         <Icon Name="IconName.Tag" />
                     </button>
                     <div class="menu">
@@ -94,4 +142,9 @@ else if (_items is not null)
             </li>
         }
     </ul>
+}
+
+@if (_openItemId is { } openItemId)
+{
+    <ItemDialog ItemId="openItemId" OnClosed="CloseItemAsync" @key="openItemId" />
 }
