@@ -6,16 +6,28 @@
     </form>
 }
 
+@if (CanFilter && _items is not null)
+{
+    <LabelBar Labels="OwnLabels" ProjectId="ProjectId" @bind-Selected="_filterLabelId" OnDragStart="label => _draggedLabel = label" OnDragEnd="EndLabelDrag" />
+}
+
 @if (_items is { Count: 0 })
 {
     @Empty
 }
+else if (_items is not null && ShownItems.Count == 0)
+{
+    <p class="py-9 mb-0 fg-3 text-center">No item here carries this label.</p>
+}
 else if (_items is not null)
 {
     <ul class="list-group list-group-flush">
-        @foreach (var item in _items)
+        @foreach (var item in ShownItems)
         {
-            <li class="list-group-item d-flex align-items-center gap-3 px-0" @key="item.Id">
+            var availableLabels = _labels.Where(label => item.Projects.Any(project => project.Id == label.ProjectId)).ToList();
+
+            @* A row takes a label dragged from the chips above: dragover must be cancelled in the browser for a drop to be allowed. *@
+            <li class="list-group-item d-flex align-items-center gap-3 px-0 @(_dropItemId == item.Id ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @key="item.Id">
                 <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
 
                 <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
@@ -23,6 +35,11 @@ else if (_items is not null)
                 </button>
 
                 <span class="flex-fill min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+
+                @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                {
+                    <span class="badge badge-subtle @label.Colour.ThemeClass() d-none md:d-inline-flex" @key="label.Id">@label.Name</span>
+                }
 
                 @* The projects the item is in, apart from the one this list shows. *@
                 @foreach (var project in item.Projects.Where(project => !project.IsInbox && project.Id != ProjectId))
@@ -44,6 +61,29 @@ else if (_items is not null)
                             var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);
 
                             <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleProjectAsync(item, project, isIn)">@project.Name</button>
+                        }
+                    </div>
+                }
+
+                @if (availableLabels.Count > 0)
+                {
+                    <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Labels of: @item.Title" title="Labels">
+                        <Icon Name="IconName.Tag" />
+                    </button>
+                    <div class="menu">
+                        @* A label belongs to a project, so an item in several projects has a group of labels for each. *@
+                        @foreach (var group in availableLabels.GroupBy(label => label.ProjectId))
+                        {
+                            <div class="menu-header" @key="@($"project-{group.Key}")">@(group.First().Project is { IsInbox: false } project ? $"Labels of {project.Name}" : "Labels of the inbox")</div>
+
+                            @foreach (var label in group)
+                            {
+                                var isOn = item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
+
+                                <button type="button" class="menu-item @(isOn ? "selected" : "")" aria-pressed="@(isOn ? "true" : "false")" @key="label.Id" @onclick="() => ToggleLabelAsync(item, label, isOn)">
+                                    <span class="badge badge-subtle @label.Colour.ThemeClass()">@label.Name</span>
+                                </button>
+                            }
                         }
                     </div>
                 }

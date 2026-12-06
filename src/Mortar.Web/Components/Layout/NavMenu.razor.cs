@@ -2,14 +2,15 @@ namespace Mortar.Web.Components.Layout;
 
 /// <summary>
 /// The sidebar: the lists, then the user's projects and views, each with a box that creates one
-/// and a menu on every row.
+/// and a menu on every row, and the names of the labels between them.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, NavigationManager navigation) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
     private List<Project> _projects = [];
     private List<View> _views = [];
+    private List<string> _labelNames = [];
     private bool _isAddingProject;
     private bool _isAddingView;
 
@@ -32,6 +33,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     {
         projectService.Changed += OnChanged;
         viewService.Changed += OnChanged;
+        labelService.Changed += OnChanged;
 
         await LoadAsync();
     }
@@ -40,10 +42,14 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     {
         projectService.Changed -= OnChanged;
         viewService.Changed -= OnChanged;
+        labelService.Changed -= OnChanged;
 
         _disposal.Cancel();
         _disposal.Dispose();
     }
+
+    // The label's page takes the rest of the address as the name, so a slash in a name stays a slash.
+    private static string LabelAddress(string name) => $"labels/{string.Join('/', name.Split('/').Select(Uri.EscapeDataString))}";
 
     private bool IsOpen(RowKind kind, int id, RowAction action) => _openRow == (kind, id, action);
 
@@ -92,7 +98,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         CloseRow();
     }
 
-    // A project or a view changed, here or on a page: the event comes from that code, so go back through the renderer.
+    // A project, a view or a label changed, here or on a page: the event comes from that code, so go back through the renderer.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
         await LoadAsync();
@@ -103,5 +109,6 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     {
         _projects = await projectService.GetProjectsAsync(_disposal.Token);
         _views = await viewService.GetViewsAsync(_disposal.Token);
+        _labelNames = await labelService.GetNamesAsync(_disposal.Token);
     }
 }

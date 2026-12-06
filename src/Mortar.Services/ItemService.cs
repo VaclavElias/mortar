@@ -71,6 +71,13 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public Task<List<Item>> GetArchiveAsync(CancellationToken token = default) =>
         ListAsync(items => items.Where(item => item.IsArchived), token);
 
+    /// <summary>
+    /// Returns the items that carry a label of the given name and are not archived, newest first.
+    /// Labels belong to projects, so this gathers the items of every project that has a label of that name.
+    /// </summary>
+    public Task<List<Item>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
+        ListAsync(items => items.Where(item => !item.IsArchived && item.Labels.Any(label => label.Name == labelName)), token);
+
     public Task SetDoneAsync(int itemId, bool isDone, CancellationToken token = default) =>
         ChangeAsync(itemId, item => item.IsDone = isDone, token);
 
@@ -110,6 +117,38 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             if (!target.IsInbox && !item.Projects.Contains(target)) item.Projects.Add(target);
         }, token);
 
+    /// <summary>
+    /// Puts a label on an item or takes it off. Only a label of one of the item's own projects goes on.
+    /// </summary>
+    public async Task SetLabelAsync(int itemId, int labelId, bool isOn, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var item = await context.Items
+            .Include(item => item.Projects)
+            .Include(item => item.Labels)
+            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+        if (item is null) return;
+
+        if (!isOn)
+        {
+            item.Labels.RemoveAll(label => label.Id == labelId);
+        }
+        else if (item.Labels.All(label => label.Id != labelId))
+        {
+            var projectIds = item.Projects.Select(project => project.Id).ToList();
+            var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && projectIds.Contains(label.ProjectId), token);
+            if (label is null) return;
+
+            item.Labels.Add(label);
+        }
+
+        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+        await context.SaveChangesAsync(token);
+    }
+
     // Every list has its open items first and the done ones below them, each group newest first.
     private async Task<List<Item>> ListAsync(Func<IQueryable<Item>, IQueryable<Item>> filter, CancellationToken token)
     {
@@ -117,7 +156,11 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var ownItems = context.Items.AsNoTracking().Include(item => item.Projects).Where(item => item.OwnerId == userId);
+        var ownItems = context.Items.AsNoTracking()
+            .Include(item => item.Projects)
+            .Include(item => item.Labels)
+            .AsSplitQuery()
+            .Where(item => item.OwnerId == userId);
 
         return await filter(ownItems)
             .OrderBy(item => item.IsDone)
@@ -142,14 +185,17 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     // Changes which of the user's projects hold an item, then applies the inbox rule: an item in any other
-    // project is not in the inbox, and an item in no project is.
+    // project is not in the inbox, and an item in no project is. A label of a project the item has left comes off.
     private async Task ChangeProjectsAsync(int itemId, Action<Item, List<Project>> change, CancellationToken token)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var item = await context.Items.Include(item => item.Projects).SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+        var item = await context.Items
+            .Include(item => item.Projects)
+            .Include(item => item.Labels)
+            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
         if (item is null) return;
 
         var projects = await context.Projects.Where(project => project.OwnerId == userId).ToListAsync(token);
@@ -165,6 +211,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         {
             item.Projects.Add(inbox);
         }
+
+        item.Labels.RemoveAll(label => item.Projects.All(project => project.Id != label.ProjectId));
 
         item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         await context.SaveChangesAsync(token);

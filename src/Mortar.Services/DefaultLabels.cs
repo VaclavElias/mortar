@@ -1,15 +1,15 @@
 namespace Mortar.Services;
 
 /// <summary>
-/// The labels a new project starts with. A colour is the name of a Bootstrap theme.
+/// The labels a new project starts with.
 /// </summary>
 internal static class DefaultLabels
 {
     public static List<Label> Create() =>
     [
-        new() { Name = "urgent", Colour = "danger" },
-        new() { Name = "waiting", Colour = "warning" },
-        new() { Name = "idea", Colour = "info" },
-        new() { Name = "someday", Colour = "secondary" }
+        new() { Name = "urgent", Colour = Colour.Ivy },
+        new() { Name = "waiting", Colour = Colour.Plane },
+        new() { Name = "idea", Colour = Colour.Sky },
+        new() { Name = "someday", Colour = Colour.Slate }
     ];
 }

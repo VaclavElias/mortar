@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<CurrentUser>();
         services.AddScoped<ItemService>();
+        services.AddScoped<LabelService>();
         services.AddScoped<ProjectService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();

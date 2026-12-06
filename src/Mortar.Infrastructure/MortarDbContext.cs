@@ -38,11 +38,12 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
             user.Property(u => u.Email).HasMaxLength(320);
             user.Property(u => u.AvatarUrl).HasMaxLength(2000);
 
-            // One JSON object in the Settings column; a colour is stored by its name.
+            // One JSON object in the Settings column; a colour and every other enum is stored by its name.
             user.ComplexProperty(u => u.Settings, settings =>
             {
                 settings.ToJson();
                 settings.Property(s => s.PrimaryColour).HasConversion<string>();
+                settings.Property(s => s.CardLabels).HasConversion<string>();
             });
         });
 
@@ -75,8 +76,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
         modelBuilder.Entity<Label>(label =>
         {
-            label.Property(l => l.Name).HasMaxLength(100);
-            label.Property(l => l.Colour).HasMaxLength(20);
+            label.Property(l => l.Name).HasMaxLength(Label.NameMaxLength);
+            label.Property(l => l.Colour).HasConversion<string>().HasMaxLength(20);
             label.HasOne(l => l.Project).WithMany(p => p.Labels).HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Cascade);
         });
 

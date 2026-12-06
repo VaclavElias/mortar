@@ -1,0 +1,23 @@
+@page "/labels/{*Name}"
+@inject ItemService ItemService
+
+@* Labels belong to projects, so this page gathers every item that carries a label of this name, whichever project
+   the label is in. The name is the rest of the address, so one with a slash in it works too. *@
+<PageTitle>@Name - Mortar</PageTitle>
+
+<PageHeader Title="@Name" />
+
+<ItemList Load="token => ItemService.GetByLabelAsync(Name, token)" @key="Name">
+    <Empty>
+        <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+            <Icon Name="IconName.Tag" Size="40" />
+            <p class="mt-4 mb-0 fw-semibold fg-body">Nothing carries this label</p>
+            <p class="mb-0">Put it on an item from the item's labels menu.</p>
+        </div>
+    </Empty>
+</ItemList>
+
+@code {
+    [Parameter]
+    public string Name { get; set; } = "";
+}

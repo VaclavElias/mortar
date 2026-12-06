@@ -5,6 +5,8 @@ namespace Mortar.Domain;
 /// </summary>
 public class Label
 {
+    public const int NameMaxLength = 100;
+
     public int Id { get; set; }
 
     public int ProjectId { get; set; }
@@ -13,7 +15,7 @@ public class Label
 
     public required string Name { get; set; }
 
-    public required string Colour { get; set; }
+    public required Colour Colour { get; set; }
 
     public List<Item> Items { get; } = [];
 }

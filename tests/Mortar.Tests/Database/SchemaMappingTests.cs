@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(2);
+        version.Should().Be(3);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
             var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now };
             var home = new Project { Name = "Home", Colour = Colour.Park, CreatedAt = Now };
-            var urgent = new Label { Name = "urgent", Colour = "danger" };
+            var urgent = new Label { Name = "urgent", Colour = Colour.Ivy };
             home.Labels.Add(urgent);
             user.Projects.AddRange([inbox, home]);
 
@@ -70,7 +70,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Owner.Logins.Should().ContainSingle(l => l.Provider == "google");
             item.Projects.Select(p => p.Name).Should().BeEquivalentTo("Inbox", "Home");
             item.Projects.Single(p => p.Name == "Home").Labels.Should().ContainSingle(l => l.Name == "urgent");
-            item.Labels.Should().ContainSingle(l => l.Colour == "danger");
+            item.Labels.Should().ContainSingle(l => l.Colour == Colour.Ivy);
             item.Owner.Settings.PrimaryColour.Should().Be(Colour.Sky);
             item.Projects.Single(p => p.Name == "Home").Colour.Should().Be(Colour.Park);
             item.Projects.Single(p => p.Name == "Home").Views.Should().ContainSingle(v => v.Name == "Personal");
@@ -124,7 +124,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         {
             var user = NewUser("delete");
             var work = new Project { Name = "Work", CreatedAt = Now };
-            var waiting = new Label { Name = "waiting", Colour = "warning" };
+            var waiting = new Label { Name = "waiting", Colour = Colour.Plane };
             work.Labels.Add(waiting);
             user.Projects.Add(work);
 

@@ -15,6 +15,13 @@
         background-color: var(--bs-primary-bg-muted);
     }
 
+/* A label as a dot in its colour: a theme class gives the colour, and Bootstrap has no shape for it. */
+.label-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    background-color: var(--bs-theme-bg);
+}
+
 /* The place a dragged item leaves behind: its own shape in the main colour, with a dashed edge. */
 .card-item-dragged {
     color: var(--bs-primary-fg-emphasis);

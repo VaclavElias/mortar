@@ -34,4 +34,20 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
         user.Settings.PrimaryColour = colour;
         await context.SaveChangesAsync(token);
     }
+
+    /// <summary>
+    /// Sets how the cards page shows an item's labels.
+    /// </summary>
+    public async Task SetCardLabelsAsync(CardLabelDisplay display, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var user = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, token);
+        if (user is null) return;
+
+        user.Settings.CardLabels = display;
+        await context.SaveChangesAsync(token);
+    }
 }

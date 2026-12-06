@@ -27,9 +27,21 @@
         </button>
     }
 
+    @* A trial of three ways to show an item's labels on a card; the choice is kept in the user's settings. *@
+    <button type="button" class="btn-text theme-secondary btn-sm gap-3 ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+        <Icon Name="IconName.Tag" /> Labels
+    </button>
+    <div class="menu">
+        <div class="menu-header">Labels on the cards</div>
+        @foreach (var (display, text) in LabelDisplays)
+        {
+            <button type="button" class="menu-item @(_labelDisplay == display ? "selected" : "")" aria-pressed="@(_labelDisplay == display ? "true" : "false")" @key="display" @onclick="() => SetLabelDisplayAsync(display)">@text</button>
+        }
+    </div>
+
     @if (_view is not null)
     {
-        <button type="button" class="btn-text theme-secondary btn-sm gap-3 ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
             <Icon Name="IconName.Folder" /> Projects
         </button>
         <div class="menu">
@@ -123,7 +135,38 @@ else if (_view is { Projects.Count: 0 })
                                 {
                                     <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
                                         <input type="checkbox" class="check" checked="@item.IsDone" aria-label="Done: @item.Title" @onchange="() => ToggleDoneAsync(item)" />
-                                        <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                                        @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
+                                        {
+                                            <div class="vstack gap-1 min-w-0 py-1">
+                                                <span class="text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                                                    {
+                                                        <span class="badge badge-subtle @label.Colour.ThemeClass()" @key="label.Id">@label.Name</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                                        }
+
+                                        @if (_labelDisplay == CardLabelDisplay.Inline)
+                                        {
+                                            @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                                            {
+                                                <span class="badge badge-subtle @label.Colour.ThemeClass()" @key="label.Id">@label.Name</span>
+                                            }
+                                        }
+                                        else if (_labelDisplay == CardLabelDisplay.Dots)
+                                        {
+                                            @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                                            {
+                                                <span class="label-dot flex-shrink-0 rounded-circle @label.Colour.ThemeClass()" role="img" aria-label="@label.Name" title="@label.Name" @key="label.Id"></span>
+                                            }
+                                        }
 
                                         <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" @onclick="() => ArchiveAsync(item)">
                                             <Icon Name="IconName.Archive" />

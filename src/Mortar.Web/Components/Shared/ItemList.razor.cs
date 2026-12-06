@@ -1,15 +1,19 @@
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// A list of items with their done, star and archive actions, and optionally a box to add one.
-/// The page says which items to show; the list reloads them after every change.
+/// A list of items with their done, star, project, label and archive actions, and optionally a box to add one
+/// and the labels to filter by. The page says which items to show; the list reloads them after every change.
 /// </summary>
-public partial class ItemList(ItemService itemService, ProjectService projectService) : ComponentBase, IDisposable
+public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
 
     private List<Item>? _items;
     private List<Project> _projects = [];
+    private List<Label> _labels = [];
+    private int? _filterLabelId;
+    private Label? _draggedLabel;
+    private int? _dropItemId;
     private string _newTitle = "";
 
     /// <summary>
@@ -31,15 +35,37 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     public int? ProjectId { get; set; }
 
     /// <summary>
+    /// Shows the labels of <see cref="ProjectId"/>, or of the inbox without one, above the list:
+    /// a click on one filters the list by it, and they are edited there.
+    /// </summary>
+    [Parameter]
+    public bool CanFilter { get; set; }
+
+    /// <summary>
     /// What to show when there are no items.
     /// </summary>
     [Parameter]
     public RenderFragment? Empty { get; set; }
 
-    protected override Task OnInitializedAsync() => ReloadAsync();
+    // The labels of the project this list shows, or of the inbox.
+    private List<Label> OwnLabels => _labels.Where(label => ProjectId is { } projectId ? label.ProjectId == projectId : label.Project is { IsInbox: true }).ToList();
+
+    // A filter on a label that has since been deleted shows everything again.
+    private List<Item> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
+        ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
+        : _items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        labelService.Changed += OnLabelsChanged;
+
+        await ReloadAsync();
+    }
 
     public void Dispose()
     {
+        labelService.Changed -= OnLabelsChanged;
+
         _disposal.Cancel();
         _disposal.Dispose();
     }
@@ -95,9 +121,44 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         await ReloadAsync();
     }
 
+    private async Task ToggleLabelAsync(Item item, Label label, bool isOn)
+    {
+        await itemService.SetLabelAsync(item.Id, label.Id, !isOn, _disposal.Token);
+        await ReloadAsync();
+    }
+
+    private void EnterRow(Item item)
+    {
+        if (_draggedLabel is not null) _dropItemId = item.Id;
+    }
+
+    private void EndLabelDrag()
+    {
+        _draggedLabel = null;
+        _dropItemId = null;
+    }
+
+    private async Task DropLabelAsync(Item item)
+    {
+        if (_draggedLabel is not { } label) return;
+
+        EndLabelDrag();
+
+        await itemService.SetLabelAsync(item.Id, label.Id, true, _disposal.Token);
+        await ReloadAsync();
+    }
+
+    // A label changed in the bar above the list: the event comes from that code, so go back through the renderer.
+    private void OnLabelsChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
     private async Task ReloadAsync()
     {
         _projects = await projectService.GetProjectsAsync(_disposal.Token);
+        _labels = await labelService.GetLabelsAsync(_disposal.Token);
         _items = await Load(_disposal.Token);
     }
 }

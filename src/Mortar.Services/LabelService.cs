@@ -1,0 +1,146 @@
+namespace Mortar.Services;
+
+/// <summary>
+/// Lists, creates, renames, recolours and deletes the labels of the signed-in user's projects, the inbox included.
+/// Putting a label on an item is <see cref="ItemService.SetLabelAsync"/>.
+/// </summary>
+public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
+{
+    /// <summary>
+    /// Raised after a label is created, renamed, recoloured or deleted, so a component that shows labels can reload them.
+    /// </summary>
+    public event Action? Changed;
+
+    /// <summary>
+    /// Returns every label of the user's projects, each with its project, by name.
+    /// </summary>
+    public async Task<List<Label>> GetLabelsAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Labels.AsNoTracking()
+            .Include(label => label.Project)
+            .Where(label => label.Project!.OwnerId == userId)
+            .OrderBy(label => label.Name)
+            .ThenBy(label => label.Id)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// Returns the names of the user's labels, each once however many projects have a label of that name.
+    /// </summary>
+    public async Task<List<string>> GetNamesAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Labels
+            .Where(label => label.Project!.OwnerId == userId)
+            .Select(label => label.Name)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// Creates a label in one of the user's projects, or in the inbox when no project is given.
+    /// A project that already has a label of that name keeps it, and that one is returned.
+    /// </summary>
+    public async Task<Label> CreateAsync(int? projectId, string name, Colour colour, CancellationToken token = default)
+    {
+        var trimmedName = TrimAndValidate(name);
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var project = await context.Projects
+            .SingleOrDefaultAsync(project => project.OwnerId == userId && (projectId == null ? project.IsInbox : project.Id == projectId), token)
+            ?? throw new InvalidOperationException("The project to add the label to does not exist any more. Reload the page.");
+
+        var existing = await context.Labels.SingleOrDefaultAsync(label => label.ProjectId == project.Id && label.Name == trimmedName, token);
+        if (existing is not null) return existing;
+
+        var label = new Label { ProjectId = project.Id, Name = trimmedName, Colour = colour };
+
+        context.Labels.Add(label);
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+
+        return label;
+    }
+
+    /// <summary>
+    /// Renames a label and says whether the name was free: a project has one label of a name, so <c>false</c>
+    /// means another label of the project has it and nothing changed. A label that is gone or somebody else's is left alone.
+    /// </summary>
+    public async Task<bool> RenameAsync(int labelId, string name, CancellationToken token = default)
+    {
+        var trimmedName = TrimAndValidate(name);
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+        if (label is null) return true;
+
+        var isTaken = await context.Labels.AnyAsync(other => other.ProjectId == label.ProjectId && other.Id != labelId && other.Name == trimmedName, token);
+        if (isTaken) return false;
+
+        label.Name = trimmedName;
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gives a label another colour. A label that is gone or somebody else's is left alone.
+    /// </summary>
+    public async Task SetColourAsync(int labelId, Colour colour, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+        if (label is null) return;
+
+        label.Colour = colour;
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Deletes a label, which takes it off every item that carries it. The items stay.
+    /// </summary>
+    public async Task DeleteAsync(int labelId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        await context.Labels.Where(label => label.Id == labelId && label.Project!.OwnerId == userId).ExecuteDeleteAsync(token);
+
+        Changed?.Invoke();
+    }
+
+    private static string TrimAndValidate(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var trimmedName = name.Trim();
+
+        if (trimmedName.Length is 0 or > Label.NameMaxLength)
+        {
+            throw new ArgumentException($"A label name has between 1 and {Label.NameMaxLength} characters.", nameof(name));
+        }
+
+        return trimmedName;
+    }
+}

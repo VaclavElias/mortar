@@ -44,7 +44,7 @@ else if (_project is not null)
         </div>
     }
 
-    <ItemList Load="LoadItemsAsync" CanAdd="true" ProjectId="ProjectId" @key="ProjectId">
+    <ItemList Load="LoadItemsAsync" CanAdd="true" CanFilter="true" ProjectId="ProjectId" @key="ProjectId">
         <Empty>
             <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
                 <Icon Name="IconName.Folder" Size="40" />

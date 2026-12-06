@@ -43,7 +43,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// <summary>
     /// Returns the projects with their items that are not archived: the inbox, then the others by name.
     /// With a view, only the inbox and that view's projects; without one, every project.
-    /// A project's open items come first and the done ones below them, each group newest first.
+    /// A project's open items come first and the done ones below them, each group newest first, with their labels.
     /// </summary>
     public async Task<List<Project>> GetBoardAsync(int? viewId = null, CancellationToken token = default)
     {
@@ -59,6 +59,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
                 .OrderBy(item => item.IsDone)
                 .ThenByDescending(item => item.CreatedAt)
                 .ThenByDescending(item => item.Id))
+            .ThenInclude(item => item.Labels)
+            .AsSplitQuery()
             .OrderByDescending(project => project.IsInbox)
             .ThenBy(project => project.Name)
             .ThenBy(project => project.Id)

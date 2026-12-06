@@ -4,8 +4,16 @@ namespace Mortar.Web.Components.Pages;
 /// The projects as cards with their items: all of them, or those of one view. An item is dragged from one card
 /// to another to move it, and a card's add button opens a box that captures straight into that project.
 /// </summary>
-public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : ComponentBase, IDisposable
 {
+    private static readonly (CardLabelDisplay Display, string Text)[] LabelDisplays =
+    [
+        (CardLabelDisplay.None, "Hidden"),
+        (CardLabelDisplay.Below, "Names, under the title"),
+        (CardLabelDisplay.Inline, "Names, beside the title"),
+        (CardLabelDisplay.Dots, "Coloured dots")
+    ];
+
     private readonly CancellationTokenSource _disposal = new();
 
     // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
@@ -22,6 +30,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private View? _view;
     private bool _isLoaded;
     private int? _loadedViewId;
+    private CardLabelDisplay _labelDisplay;
 
     // One name box serves both "New view" and "Rename": only one of them is open at a time.
     private bool _isAddingView;
@@ -228,8 +237,15 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         await ReloadAsync();
     }
 
+    private async Task SetLabelDisplayAsync(CardLabelDisplay display)
+    {
+        await settingsService.SetCardLabelsAsync(display, _disposal.Token);
+        _labelDisplay = display;
+    }
+
     private async Task ReloadAsync()
     {
+        _labelDisplay = (await settingsService.GetAsync(_disposal.Token)).CardLabels;
         _views = await viewService.GetViewsAsync(_disposal.Token);
         _view = _views.SingleOrDefault(view => view.Id == ViewId);
 
