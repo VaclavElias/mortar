@@ -52,7 +52,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
 
         if (project is null && _project is not null)
         {
-            navigation.NavigateTo("");
+            navigation.NavigateTo("inbox");
             return;
         }
 

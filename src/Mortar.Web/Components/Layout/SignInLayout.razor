@@ -3,14 +3,15 @@
 <div class="position-relative d-flex flex-column min-vh-100 overflow-hidden bg-1">
     <SeasonArt Placement="SeasonArtPlacement.Backdrop" />
 
-    <header class="position-relative z-1 d-flex justify-content-end p-4">
+    @* The switch is taken out of the flow, so the page's content is centred in the whole height, not in what a header leaves. *@
+    <header class="position-absolute top-0 end-0 z-1 p-4">
         <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
             <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
             <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
         </button>
     </header>
 
-    <main class="sign-in-card position-relative z-1 vstack flex-grow-0 gap-5 m-auto p-9 bg-body rounded-7 text-center">
+    <main class="position-relative z-1 vstack flex-grow-0 gap-7 m-auto px-5 py-12 text-center">
         @Body
     </main>
 

@@ -1,0 +1,89 @@
+@page "/"
+@page "/sign-in"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Google
+@using Mortar.Web.Authentication
+@inject IAuthenticationSchemeProvider Schemes
+@inject IHostEnvironment Environment
+@inject NavigationManager Navigation
+
+@* What a visitor sees before signing in, at the site's own address and at /sign-in, where a deep link lands with
+   its return address and where a sign-in that failed says so. A signed-in user is sent on. *@
+<PageTitle>Mortar: one inbox for home, work and everything between</PageTitle>
+
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mortar" />
+    <meta property="og:title" content="@Heading" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@Navigation.BaseUri" />
+</HeadContent>
+
+<div class="welcome-words vstack align-self-center gap-3">
+    <h1 class="welcome-heading fs-3xl fw-semibold text-balance mb-0">@Heading</h1>
+    <p class="fs-lg fg-2 text-balance mb-0">@Description</p>
+</div>
+
+@* A vstack stretches across its parent by itself, which puts a box of a fixed width at the start: hence align-self-center.
+   The name's bottom margin and the gap add up to the card's padding, so the space above the name equals the space below it. *@
+<div class="welcome-card vstack align-self-center gap-5 p-9 bg-body rounded-7">
+    <h2 class="fs-2xl fw-semibold mb-5">Mortar</h2>
+
+    @if (ErrorMessage is not null)
+    {
+        <div class="alert theme-warning mb-0" role="alert">@ErrorMessage</div>
+    }
+
+    @* The links leave the page for good: a full navigation, not Blazor's enhanced one, which cannot follow Google's redirect. *@
+    @if (_isGoogleConfigured)
+    {
+        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Google</a>
+    }
+
+    @if (Environment.IsDevelopment())
+    {
+        <a class="btn-outline theme-secondary" data-enhance-nav="false" href="auth/dev-sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in as the local developer</a>
+    }
+</div>
+
+@code {
+    private const string Heading = "One inbox for home, work and everything between.";
+    private const string Description = "An item lives once and can sit in several projects, like an email with several labels.";
+
+    private bool _isGoogleConfigured;
+    private string _returnUrl = AuthenticationExtensions.InboxPath;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    private string? ErrorMessage => Error switch
+    {
+        null or "" => null,
+        "not-configured" => "Google sign-in is not configured on this server.",
+        _ => "Signing in did not work. Please try again."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _returnUrl = AuthenticationExtensions.LocalUrlOrInbox(ReturnUrl);
+
+        // The page is static, so this is a plain redirect.
+        if (HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(_returnUrl);
+            return;
+        }
+
+        _isGoogleConfigured = await Schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) is not null;
+    }
+}

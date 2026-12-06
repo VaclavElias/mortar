@@ -6,7 +6,7 @@ namespace Mortar.Web.Components.Shared;
 public enum SeasonArtPlacement
 {
     /// <summary>
-    /// A scene behind a whole page, as on the sign-in page.
+    /// A scene behind a whole page, as on the welcome page.
     /// </summary>
     Backdrop,
 

@@ -26,7 +26,7 @@ dotnet run --project src/Mortar.Web
 
 Then open https://localhost:7291.
 
-Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Google sign-in needs your own OAuth client, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the sign-in page.
+Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Google sign-in needs your own OAuth client, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page.
 
 ## Built with
 

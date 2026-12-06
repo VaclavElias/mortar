@@ -18,7 +18,7 @@ using System.Diagnostics.CodeAnalysis;
 // An avatar's address is stored and shown as the text the provider sent, and a return address is a path on this site.
 [assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.User", Justification = "The address is stored as text in a column and never parsed.")]
 [assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Services:Mortar.Services.ExternalLogin", Justification = "The address is passed on as the provider sent it and never parsed.")]
-[assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Components.Pages.SignIn", Justification = "A return address is a path on this site, checked by LocalUrlOrHome.")]
+[assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Components.Pages.Welcome", Justification = "A return address is a path on this site, checked by LocalUrlOrInbox.")]
 
 [assembly: SuppressMessage("NDepend", "ND1207:NonStaticClassesShouldBeInstantiatedOrTurnedToStatic", Target = "Mortar.Infrastructure:Mortar.Infrastructure.UtcDateTimeConverter", Justification = "EF Core creates it from its type, given to HaveConversion.")]
 

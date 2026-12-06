@@ -12,7 +12,17 @@ namespace Mortar.Web.Authentication;
 /// </summary>
 public static class AuthenticationExtensions
 {
+    /// <summary>
+    /// The welcome page, for a visitor who is not signed in. It also answers at <see cref="SignInPath"/>.
+    /// </summary>
+    public const string WelcomePath = "/";
+
     public const string SignInPath = "/sign-in";
+
+    /// <summary>
+    /// Where a signed-in user starts.
+    /// </summary>
+    public const string InboxPath = "/inbox";
 
     private const string GoogleProvider = "google";
 
@@ -80,7 +90,7 @@ public static class AuthenticationExtensions
                 return Results.LocalRedirect($"{SignInPath}?error=not-configured");
             }
 
-            var properties = new AuthenticationProperties { RedirectUri = LocalUrlOrHome(returnUrl), IsPersistent = true };
+            var properties = new AuthenticationProperties { RedirectUri = LocalUrlOrInbox(returnUrl), IsPersistent = true };
 
             return Results.Challenge(properties, [GoogleDefaults.AuthenticationScheme]);
         }).AllowAnonymous();
@@ -94,7 +104,7 @@ public static class AuthenticationExtensions
 
             await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-            return Results.LocalRedirect(SignInPath);
+            return Results.LocalRedirect(WelcomePath);
         }).AllowAnonymous();
 
         if (app.Environment.IsDevelopment())
@@ -105,19 +115,19 @@ public static class AuthenticationExtensions
                 var properties = new AuthenticationProperties { IsPersistent = true };
                 await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user), properties);
 
-                return Results.LocalRedirect(LocalUrlOrHome(returnUrl));
+                return Results.LocalRedirect(LocalUrlOrInbox(returnUrl));
             }).AllowAnonymous();
         }
     }
 
     /// <summary>
-    /// Returns the address when it stays on this site, and the home page otherwise, so a link cannot send a
-    /// freshly signed-in user somewhere else.
+    /// Returns the address when it stays on this site, and the inbox otherwise, so a link cannot send a
+    /// freshly signed-in user somewhere else. The welcome page counts as the inbox: it would only send them on.
     /// </summary>
-    public static string LocalUrlOrHome(string? url)
+    public static string LocalUrlOrInbox(string? url)
     {
-        if (url is not ['/', ..]) return "/";
-        if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return "/";
+        if (url is not ['/', _, ..]) return InboxPath;
+        if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return InboxPath;
 
         return url;
     }

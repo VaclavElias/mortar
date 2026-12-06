@@ -51,6 +51,6 @@
     // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.
     private string? SeasonName => SeasonOptions.Value.Current is Season.None ? null : SeasonOptions.Value.Current.ToString().ToLowerInvariant();
 
-    // The sign-in page opts out of interactivity; every other page runs on the circuit.
+    // The welcome page opts out of interactivity; every other page runs on the circuit.
     private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
 }

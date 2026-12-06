@@ -1,4 +1,0 @@
-/* Bootstrap has no fixed-width utility for a centred card: the full width on a phone, 24rem above. */
-.sign-in-card {
-    width: min(100% - 2rem, 24rem);
-}
