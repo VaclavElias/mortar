@@ -1,0 +1,7 @@
+/* A chip that can be dragged. Chromium draws what follows the pointer from the chip's rectangle, page behind
+   its round ends included; a transform that moves nothing gives the chip a layer of its own, so only its pill is drawn.
+   Bootstrap has no cursor utility for something that can be picked up. */
+.chip[draggable=true] {
+    cursor: grab;
+    transform: translate(0, 0);
+}

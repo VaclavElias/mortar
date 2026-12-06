@@ -79,7 +79,7 @@ Open after step 3:
 |---|---|
 | `UserService` | Find or create the user at sign-in; create the inbox |
 | `ProjectService` | List, create, rename, delete a project; never the inbox |
-| `LabelService` | List, create, rename, recolour, delete the labels of a project or of the inbox; the distinct names for the sidebar |
+| `LabelService` | List, create, rename, recolour, delete the labels of a project or of the inbox; the distinct names for the sidebar, each with the colour its labels share |
 | `ItemService` | Capture, edit, done, star, archive, delete; add to and remove from a project (D23); set labels; the list queries: inbox, project, starred, archive, by label |
 
 Each method creates its own context from `IDbContextFactory` and takes a `CancellationToken`.
@@ -110,7 +110,7 @@ Each step is one reviewable change, built and left uncommitted for you; the next
     - ✅ **5.1, review changes** (2026-12-05, committed). Done items below the open ones in every list and card; on a card an add button with its box, an archive button per item and less padding; primary constructors in the code-behind files. Validation: build with no warnings, 35 tests pass; the card's add box, the order and the archive button checked in the browser.
     - ✅ **5.2, views, colours and settings** (2026-12-05, waiting on your review). Views that group projects on the cards page, a colour per project, the user's main colour; needs `sql/002-views-colours-settings.sql`. Validation: build with no warnings, 46 tests pass; all three checked in the browser in light and dark.
     - ✅ **5.3 and 5.4, review changes** (2026-12-05, committed). One header row for every page; the sidebar's hover, row menus, add boxes and views; pages that follow a change made in the sidebar; the footer line, on the sign-in page too; a coloured dragged item; vertical dots.
-6. ✅ **Labels** (2026-12-05, waiting on your review). Per project with the default set; badges and a labels menu on the row; the label filter and the labels' editing above a project's list and the inbox; a page per label name, listed in the sidebar; needs `sql/003-label-colours.sql`. Step 6.1 added dragging a label's chip onto an item and a trial of three ways to show labels on a card, kept in `UserSettings.CardLabels`; one is to be chosen. Not built: an add button or row menus for labels in the sidebar, since a label is made in its project. Validation: build with no warnings, 53 tests pass; checked in the browser in light and dark.
+6. ✅ **Labels** (2026-12-05, waiting on your review). Per project with the default set; badges and a labels menu on the row; the label filter and the labels' editing above a project's list and the inbox; a page per label name, listed in the sidebar; needs `sql/003-label-colours.sql`. Step 6.1 added dragging a label's chip onto an item and three ways to show labels on a card, kept in `UserSettings.CardLabels`; all three stay. Step 6.2 coloured the label icons in the sidebar. Not built: an add button or row menus for labels in the sidebar, since a label is made in its project; accepted for now. Validation: build with no warnings, 56 tests pass; checked in the browser in light and dark.
 7. **The item dialog and bulk actions.** Edit the title and the Markdown body, change projects and labels; select rows and act on them.
 
 After step 7 this plan is reduced to what stayed open, and the instruction file's "(planned)" sections are rewritten to describe what exists.

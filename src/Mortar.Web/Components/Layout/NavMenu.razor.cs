@@ -10,7 +10,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private List<Project> _projects = [];
     private List<View> _views = [];
-    private List<string> _labelNames = [];
+    private List<LabelName> _labelNames = [];
     private bool _isAddingProject;
     private bool _isAddingView;
 

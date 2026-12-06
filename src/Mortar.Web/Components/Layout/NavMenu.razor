@@ -66,12 +66,13 @@
 
     <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Labels</h2>
 
-    @* One row per name: labels belong to projects, and a row gathers the items of every label of that name. *@
+    @* One row per name: labels belong to projects, and a row gathers the items of every label of that name.
+       The icon takes the labels' colour when every project gives that name the same one. *@
     <nav class="nav flex-column flex-nowrap" aria-label="Labels">
-        @foreach (var name in _labelNames)
+        @foreach (var label in _labelNames)
         {
-            <NavLink class="nav-link rounded-pill" href="@LabelAddress(name)" Match="NavLinkMatch.All" @key="name">
-                <Icon Name="IconName.Tag" /> <span class="text-truncate">@name</span>
+            <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" @key="label.Name">
+                <span class="nav-label-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
             </NavLink>
         }
     </nav>

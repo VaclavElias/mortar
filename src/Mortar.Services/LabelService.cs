@@ -29,20 +29,24 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     }
 
     /// <summary>
-    /// Returns the names of the user's labels, each once however many projects have a label of that name.
+    /// Returns the names of the user's labels, each once however many projects have a label of that name,
+    /// with the colour those labels share, if they share one.
     /// </summary>
-    public async Task<List<string>> GetNamesAsync(CancellationToken token = default)
+    public async Task<List<LabelName>> GetNamesAsync(CancellationToken token = default)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.Labels
+        // Grouped by the database, so two names it holds equal are one row here, as they are on the label's page.
+        var names = await context.Labels
             .Where(label => label.Project!.OwnerId == userId)
-            .Select(label => label.Name)
-            .Distinct()
-            .OrderBy(name => name)
+            .GroupBy(label => label.Name)
+            .Select(group => new { Name = group.Key, First = group.Min(label => label.Colour), Last = group.Max(label => label.Colour) })
+            .OrderBy(group => group.Name)
             .ToListAsync(token);
+
+        return [.. names.Select(group => new LabelName(group.Name, group.First == group.Last ? group.First : null))];
     }
 
     /// <summary>

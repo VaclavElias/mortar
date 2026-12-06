@@ -19,6 +19,11 @@
             background-color: var(--bs-primary-bg-muted);
         }
 
+/* A label's icon in the label's colour: a theme class sets the colour, and without one the icon keeps the link's. */
+.nav ::deep .nav-label-icon[class*=theme-] {
+    color: var(--bs-theme-bg);
+}
+
 /* A row is a link with a menu button over its end. The link stays lit while the pointer is on the button
    or the menu is open, and its name stops short of the button. */
 .nav-row ::deep .nav-link {

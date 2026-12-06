@@ -70,7 +70,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     [Fact]
-    public async Task Names_AreListedOnce_HoweverManyProjectsHaveThem()
+    public async Task Names_AreListedOnce_WithTheColourTheirLabelsShare()
     {
         var token = TestContext.Current.CancellationToken;
         var (services, _) = await database.CreateServicesForNewUserAsync(token);
@@ -78,10 +78,18 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         await labelService.CreateAsync(house.Id, "quote", Colour.Brick, token);
+        var houseIdea = (await labelService.GetLabelsAsync(token)).Single(label => label.ProjectId == house.Id && label.Name == "idea");
+        await labelService.SetColourAsync(houseIdea.Id, Colour.Park, token);
 
         var names = await labelService.GetNamesAsync(token);
 
-        names.Should().Equal("idea", "quote", "someday", "urgent", "waiting");
+        // "idea" is sky blue in the inbox and green in the house, so it has no colour of its own.
+        names.Should().Equal(
+            new LabelName("idea", null),
+            new LabelName("quote", Colour.Brick),
+            new LabelName("someday", Colour.Slate),
+            new LabelName("urgent", Colour.Ivy),
+            new LabelName("waiting", Colour.Plane));
     }
 
     [Fact]
