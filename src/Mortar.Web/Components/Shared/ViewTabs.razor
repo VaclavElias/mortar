@@ -1,6 +1,7 @@
 @* The top row of the cards page: the views as tabs, the box that names a new view or renames the shown one,
    then the page's own buttons (the child content) and, for a view, the menus that pick its projects and rename or delete it.
    The question before a delete goes under the row. *@
+@inherits CancellableComponent
 <PageHeader Title="Cards" Class="flex-wrap">
     <nav class="nav nav-pills ms-3" aria-label="Card views">
         <NavLink class="nav-link" href="cards" Match="NavLinkMatch.All">All</NavLink>

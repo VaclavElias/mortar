@@ -1,13 +1,13 @@
+using Mortar.Web.Components.Shared;
+
 namespace Mortar.Web.Components.Pages;
 
 /// <summary>
 /// One project: its top row (<see cref="ProjectHeader"/>) and its items. The header and the sidebar change the project
 /// through the service, and the page follows what changes there.
 /// </summary>
-public partial class ProjectItems(ProjectService projectService, ItemService itemService, ViewService viewService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class ProjectItems(ProjectService projectService, ItemService itemService, ViewService viewService, NavigationManager navigation) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     private Project? _project;
     private List<View> _views = [];
     private bool _isMissing;
@@ -26,18 +26,20 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
     {
         if (_project?.Id == ProjectId) return;
 
-        _project = await projectService.GetAsync(ProjectId, _disposal.Token);
+        _project = await projectService.GetAsync(ProjectId, DisposalToken);
         _isMissing = _project is null;
-        _views = await viewService.GetViewsAsync(_disposal.Token);
+        _views = await viewService.GetViewsAsync(DisposalToken);
     }
 
-    public void Dispose()
+    protected override void Dispose(bool isDisposing)
     {
-        projectService.Changed -= OnChanged;
-        viewService.Changed -= OnChanged;
+        if (isDisposing)
+        {
+            projectService.Changed -= OnChanged;
+            viewService.Changed -= OnChanged;
+        }
 
-        _disposal.Cancel();
-        _disposal.Dispose();
+        base.Dispose(isDisposing);
     }
 
     private Task<List<Item>> LoadItemsAsync(CancellationToken token) => itemService.GetProjectItemsAsync(ProjectId, token);
@@ -46,7 +48,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
     // the renderer. A project that was here and is gone was deleted, and the page leaves for the inbox.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
-        var project = await projectService.GetAsync(ProjectId, _disposal.Token);
+        var project = await projectService.GetAsync(ProjectId, DisposalToken);
 
         if (project is null && _project is not null)
         {
@@ -56,7 +58,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
 
         _project = project;
         _isMissing = project is null;
-        _views = await viewService.GetViewsAsync(_disposal.Token);
+        _views = await viewService.GetViewsAsync(DisposalToken);
 
         StateHasChanged();
     });

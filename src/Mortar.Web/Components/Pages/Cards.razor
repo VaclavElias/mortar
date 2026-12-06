@@ -1,5 +1,6 @@
 @page "/cards"
 @page "/cards/{ViewId:int}"
+@inherits CancellableComponent
 
 <PageTitle>@(_view is null ? "Cards" : $"{_view.Name} - Cards") - Mortar</PageTitle>
 

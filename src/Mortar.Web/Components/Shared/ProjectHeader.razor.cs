@@ -5,10 +5,8 @@ namespace Mortar.Web.Components.Shared;
 /// <see cref="ProjectService"/> only: the page hears <see cref="ProjectService.Changed"/> and hands over the new one.
 /// The page gives it the project's id as its key, so a box left open does not follow to another project.
 /// </summary>
-public partial class ProjectHeader(ProjectService projectService) : ComponentBase, IDisposable
+public partial class ProjectHeader(ProjectService projectService) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     private bool _isRenaming;
     private bool _isConfirmingDelete;
     private string _newName = "";
@@ -22,12 +20,6 @@ public partial class ProjectHeader(ProjectService projectService) : ComponentBas
     [Parameter, EditorRequired]
     public required List<View> Views { get; set; }
 
-    public void Dispose()
-    {
-        _disposal.Cancel();
-        _disposal.Dispose();
-    }
-
     // The box starts with the name as it is now.
     private void ShowRename(bool isOpen)
     {
@@ -39,10 +31,10 @@ public partial class ProjectHeader(ProjectService projectService) : ComponentBas
     {
         if (string.IsNullOrWhiteSpace(_newName)) return;
 
-        await projectService.RenameAsync(Project.Id, _newName, _disposal.Token);
+        await projectService.RenameAsync(Project.Id, _newName, DisposalToken);
         ShowRename(false);
     }
 
     // The project is gone after this, and the page leaves for the inbox.
-    private Task DeleteAsync() => projectService.DeleteAsync(Project.Id, _disposal.Token);
+    private Task DeleteAsync() => projectService.DeleteAsync(Project.Id, DisposalToken);
 }

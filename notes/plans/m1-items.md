@@ -25,7 +25,7 @@ Not checked in a browser by the assistant:
 
 ## Refactors
 
-Seven were proposed on 2026-12-06 from NDepend's remaining issues and a read of the components, and the maintainer agreed to all. R1 to R6 are built in step 7.2 and wait on review: `ViewTabs`, `LabelBadge`, `ConfirmDelete`, `ProjectHeader`, `ItemListBar` and `LabelGroups`. R7 was to leave `ItemService` whole, since most of its 24 methods are one-line overloads over three private ones and splitting it would spread the inbox rule; NDepend's remark is suppressed with that reason. NDepend reports no issues after them.
+Seven were proposed on 2026-12-06 from NDepend's remaining issues and a read of the components, and the maintainer agreed to all. R1 to R6 are built in step 7.2: `ViewTabs`, `LabelBadge`, `ConfirmDelete`, `ProjectHeader`, `ItemListBar` and `LabelGroups`. R7 was to leave `ItemService` whole, since most of its 24 methods are one-line overloads over three private ones and splitting it would spread the inbox rule; NDepend's remark is suppressed with that reason. NDepend reports no issues after them. An eighth followed the same day, at the maintainer's suggestion: `CancellableComponent`, the base class of the eleven components that cancel their work when they leave the page (step 7.3, waiting on review).
 
 ## Settled questions
 

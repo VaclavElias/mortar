@@ -1,6 +1,7 @@
 @* The labels of one project above its list: a click on one filters the list by it, a drag puts it on the item
    it is dropped on, and the pencil opens the box that adds, renames, recolours and deletes them.
    A chip is a span with the role of a button, not a button: Firefox does not start a drag from a button. *@
+@inherits CancellableComponent
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
     @foreach (var label in Labels)
     {

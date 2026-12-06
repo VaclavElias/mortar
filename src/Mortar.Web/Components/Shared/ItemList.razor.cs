@@ -5,9 +5,8 @@ namespace Mortar.Web.Components.Shared;
 /// and the labels to filter by. The page says which items to show; the list reloads them after every change.
 /// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
-public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : ComponentBase, IDisposable
+public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
     private readonly HashSet<int> _selectedIds = [];
 
     private List<Item>? _items;
@@ -65,12 +64,14 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         await ReloadAsync();
     }
 
-    public void Dispose()
+    protected override void Dispose(bool isDisposing)
     {
-        labelService.Changed -= OnLabelsChanged;
+        if (isDisposing)
+        {
+            labelService.Changed -= OnLabelsChanged;
+        }
 
-        _disposal.Cancel();
-        _disposal.Dispose();
+        base.Dispose(isDisposing);
     }
 
     private async Task AddAsync()
@@ -79,11 +80,11 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
         if (ProjectId is { } projectId)
         {
-            await itemService.CaptureAsync(_newTitle, projectId, _disposal.Token);
+            await itemService.CaptureAsync(_newTitle, projectId, DisposalToken);
         }
         else
         {
-            await itemService.CaptureAsync(_newTitle, _disposal.Token);
+            await itemService.CaptureAsync(_newTitle, DisposalToken);
         }
 
         _newTitle = "";
@@ -94,19 +95,19 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     // A ticked item stays where it is until the list is next loaded, so a wrong tick is easy to undo.
     private async Task ToggleDoneAsync(Item item)
     {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone, _disposal.Token);
+        await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
         item.IsDone = !item.IsDone;
     }
 
     private async Task ToggleStarredAsync(Item item)
     {
-        await itemService.SetStarredAsync(item.Id, !item.IsStarred, _disposal.Token);
+        await itemService.SetStarredAsync(item.Id, !item.IsStarred, DisposalToken);
         await ReloadAsync();
     }
 
     private async Task ToggleArchivedAsync(Item item)
     {
-        await itemService.SetArchivedAsync(item.Id, !item.IsArchived, _disposal.Token);
+        await itemService.SetArchivedAsync(item.Id, !item.IsArchived, DisposalToken);
         await ReloadAsync();
     }
 
@@ -114,11 +115,11 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     {
         if (isIn)
         {
-            await itemService.RemoveFromProjectAsync(item.Id, project.Id, _disposal.Token);
+            await itemService.RemoveFromProjectAsync(item.Id, project.Id, DisposalToken);
         }
         else
         {
-            await itemService.AddToProjectAsync(item.Id, project.Id, _disposal.Token);
+            await itemService.AddToProjectAsync(item.Id, project.Id, DisposalToken);
         }
 
         await ReloadAsync();
@@ -126,7 +127,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     private async Task ToggleLabelAsync(Item item, Label label, bool isOn)
     {
-        await itemService.SetLabelAsync(item.Id, label.Id, !isOn, _disposal.Token);
+        await itemService.SetLabelAsync(item.Id, label.Id, !isOn, DisposalToken);
         await ReloadAsync();
     }
 
@@ -159,7 +160,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
         EndLabelDrag();
 
-        await itemService.SetLabelAsync(item.Id, label.Id, true, _disposal.Token);
+        await itemService.SetLabelAsync(item.Id, label.Id, true, DisposalToken);
         await ReloadAsync();
     }
 
@@ -172,9 +173,9 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     private async Task ReloadAsync()
     {
-        _projects = await projectService.GetProjectsAsync(_disposal.Token);
-        _labels = await labelService.GetLabelsAsync(_disposal.Token);
-        _items = await Load(_disposal.Token);
+        _projects = await projectService.GetProjectsAsync(DisposalToken);
+        _labels = await labelService.GetLabelsAsync(DisposalToken);
+        _items = await Load(DisposalToken);
 
         // A row that has left the list is not selected any more.
         _selectedIds.IntersectWith(_items.Select(item => item.Id));

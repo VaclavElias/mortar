@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Web;
+using Mortar.Web.Components.Shared;
 
 namespace Mortar.Web.Components.Pages;
 
@@ -7,7 +8,7 @@ namespace Mortar.Web.Components.Pages;
 /// to another to move it, and a card's add button opens a box that captures straight into that project.
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>.
 /// </summary>
-public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {
     private static readonly (CardLabelDisplay Display, string Text)[] _labelDisplays =
     [
@@ -16,8 +17,6 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         (CardLabelDisplay.Inline, "Names, beside the title"),
         (CardLabelDisplay.Dots, "Coloured dots")
     ];
-
-    private readonly CancellationTokenSource _disposal = new();
 
     // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
     private readonly Dictionary<int, string> _newTitles = [];
@@ -71,13 +70,15 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         }
     }
 
-    public void Dispose()
+    protected override void Dispose(bool isDisposing)
     {
-        projectService.Changed -= OnChanged;
-        viewService.Changed -= OnChanged;
+        if (isDisposing)
+        {
+            projectService.Changed -= OnChanged;
+            viewService.Changed -= OnChanged;
+        }
 
-        _disposal.Cancel();
-        _disposal.Dispose();
+        base.Dispose(isDisposing);
     }
 
     // A project or a view changed, here, in the row of tabs or in the sidebar: the event comes from that code, so go back through
@@ -86,7 +87,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         if (_view is { } shown)
         {
-            var views = await viewService.GetViewsAsync(_disposal.Token);
+            var views = await viewService.GetViewsAsync(DisposalToken);
 
             if (views.All(view => view.Id != shown.Id))
             {
@@ -121,7 +122,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
         if (from.Id == target.Id) return;
 
-        await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id, _disposal.Token);
+        await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id, DisposalToken);
         await ReloadAsync();
     }
 
@@ -147,7 +148,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         if (!_newTitles.TryGetValue(project.Id, out var title) || string.IsNullOrWhiteSpace(title)) return;
 
-        await itemService.CaptureAsync(title, project.Id, _disposal.Token);
+        await itemService.CaptureAsync(title, project.Id, DisposalToken);
         _newTitles[project.Id] = "";
 
         await ReloadAsync();
@@ -156,13 +157,13 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.
     private async Task ToggleDoneAsync(Item item)
     {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone, _disposal.Token);
+        await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
         item.IsDone = !item.IsDone;
     }
 
     private async Task ArchiveAsync(Item item)
     {
-        await itemService.SetArchivedAsync(item.Id, true, _disposal.Token);
+        await itemService.SetArchivedAsync(item.Id, true, DisposalToken);
         await ReloadAsync();
     }
 
@@ -181,19 +182,19 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
     private async Task SetLabelDisplayAsync(CardLabelDisplay display)
     {
-        await settingsService.SetCardLabelsAsync(display, _disposal.Token);
+        await settingsService.SetCardLabelsAsync(display, DisposalToken);
         _labelDisplay = display;
     }
 
     private async Task ReloadAsync()
     {
-        _labelDisplay = (await settingsService.GetAsync(_disposal.Token)).CardLabels;
-        _views = await viewService.GetViewsAsync(_disposal.Token);
+        _labelDisplay = (await settingsService.GetAsync(DisposalToken)).CardLabels;
+        _views = await viewService.GetViewsAsync(DisposalToken);
         _view = _views.SingleOrDefault(view => view.Id == ViewId);
 
         // The list a view's projects are picked from; a view that is gone shows no cards at all.
-        _allProjects = _view is null ? [] : await projectService.GetProjectsAsync(_disposal.Token);
-        _projects = ViewId is not null && _view is null ? [] : await projectService.GetBoardAsync(ViewId, _disposal.Token);
+        _allProjects = _view is null ? [] : await projectService.GetProjectsAsync(DisposalToken);
+        _projects = ViewId is not null && _view is null ? [] : await projectService.GetBoardAsync(ViewId, DisposalToken);
 
         _loadedViewId = ViewId;
         _isLoaded = true;

@@ -1,13 +1,13 @@
+using Mortar.Web.Components.Shared;
+
 namespace Mortar.Web.Components.Layout;
 
 /// <summary>
 /// The sidebar: the lists, then the user's projects and views, each with a box that creates one
 /// and a menu on every row, and the names of the labels between them.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, NavigationManager navigation) : ComponentBase, IDisposable
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, NavigationManager navigation) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     private List<Project> _projects = [];
     private List<View> _views = [];
     private List<LabelName> _labelNames = [];
@@ -38,14 +38,16 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         await LoadAsync();
     }
 
-    public void Dispose()
+    protected override void Dispose(bool isDisposing)
     {
-        projectService.Changed -= OnChanged;
-        viewService.Changed -= OnChanged;
-        labelService.Changed -= OnChanged;
+        if (isDisposing)
+        {
+            projectService.Changed -= OnChanged;
+            viewService.Changed -= OnChanged;
+            labelService.Changed -= OnChanged;
+        }
 
-        _disposal.Cancel();
-        _disposal.Dispose();
+        base.Dispose(isDisposing);
     }
 
     // The label's page takes the rest of the address as the name, so a slash in a name stays a slash.
@@ -59,7 +61,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task AddProjectAsync(string name)
     {
-        var project = await projectService.CreateAsync(name, _disposal.Token);
+        var project = await projectService.CreateAsync(name, DisposalToken);
         _isAddingProject = false;
 
         navigation.NavigateTo($"projects/{project.Id}");
@@ -67,20 +69,20 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task RenameProjectAsync(Project project, string name)
     {
-        await projectService.RenameAsync(project.Id, name, _disposal.Token);
+        await projectService.RenameAsync(project.Id, name, DisposalToken);
         CloseRow();
     }
 
     // A page that shows the deleted project or view leaves by itself when it hears of the change.
     private async Task DeleteProjectAsync(Project project)
     {
-        await projectService.DeleteAsync(project.Id, _disposal.Token);
+        await projectService.DeleteAsync(project.Id, DisposalToken);
         CloseRow();
     }
 
     private async Task AddViewAsync(string name)
     {
-        var view = await viewService.CreateAsync(name, _disposal.Token);
+        var view = await viewService.CreateAsync(name, DisposalToken);
         _isAddingView = false;
 
         navigation.NavigateTo($"cards/{view.Id}");
@@ -88,13 +90,13 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task RenameViewAsync(View view, string name)
     {
-        await viewService.RenameAsync(view.Id, name, _disposal.Token);
+        await viewService.RenameAsync(view.Id, name, DisposalToken);
         CloseRow();
     }
 
     private async Task DeleteViewAsync(View view)
     {
-        await viewService.DeleteAsync(view.Id, _disposal.Token);
+        await viewService.DeleteAsync(view.Id, DisposalToken);
         CloseRow();
     }
 
@@ -107,8 +109,8 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task LoadAsync()
     {
-        _projects = await projectService.GetProjectsAsync(_disposal.Token);
-        _views = await viewService.GetViewsAsync(_disposal.Token);
-        _labelNames = await labelService.GetNamesAsync(_disposal.Token);
+        _projects = await projectService.GetProjectsAsync(DisposalToken);
+        _views = await viewService.GetViewsAsync(DisposalToken);
+        _labelNames = await labelService.GetNamesAsync(DisposalToken);
     }
 }

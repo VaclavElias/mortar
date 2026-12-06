@@ -4,10 +4,8 @@ namespace Mortar.Web.Components.Shared;
 /// The bar above a list of items that acts on the selected rows. The list owns the selection and hands it over;
 /// the bar changes it, and tells the list when it did and when the items themselves changed.
 /// </summary>
-public partial class ItemListBar(ItemService itemService) : ComponentBase, IDisposable
+public partial class ItemListBar(ItemService itemService) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     /// <summary>
     /// The rows the list shows. Only they count: a filter hides rows, and nothing is done to what cannot be seen.
     /// </summary>
@@ -40,12 +38,6 @@ public partial class ItemListBar(ItemService itemService) : ComponentBase, IDisp
 
     private List<Item> Selected => Items.Where(item => SelectedIds.Contains(item.Id)).ToList();
 
-    public void Dispose()
-    {
-        _disposal.Cancel();
-        _disposal.Dispose();
-    }
-
     // Selects every shown row, or none when they all are.
     private async Task ToggleAllAsync()
     {
@@ -67,14 +59,14 @@ public partial class ItemListBar(ItemService itemService) : ComponentBase, IDisp
 
     private async Task SetDoneAsync(bool isDone)
     {
-        await itemService.SetDoneAsync(Ids(), isDone, _disposal.Token);
+        await itemService.SetDoneAsync(Ids(), isDone, DisposalToken);
         await OnItemsChanged.InvokeAsync();
     }
 
     // Archived rows leave the list, or come back to theirs, so nothing stays selected.
     private async Task SetArchivedAsync(bool isArchived)
     {
-        await itemService.SetArchivedAsync(Ids(), isArchived, _disposal.Token);
+        await itemService.SetArchivedAsync(Ids(), isArchived, DisposalToken);
         SelectedIds.Clear();
 
         await OnItemsChanged.InvokeAsync();
@@ -82,7 +74,7 @@ public partial class ItemListBar(ItemService itemService) : ComponentBase, IDisp
 
     private async Task AddToProjectAsync(Project project)
     {
-        await itemService.AddToProjectAsync(Ids(), project.Id, _disposal.Token);
+        await itemService.AddToProjectAsync(Ids(), project.Id, DisposalToken);
         await OnItemsChanged.InvokeAsync();
     }
 

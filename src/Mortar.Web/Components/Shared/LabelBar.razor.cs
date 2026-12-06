@@ -6,10 +6,8 @@ namespace Mortar.Web.Components.Shared;
 /// The labels of one project, or of the inbox, above its list of items: the chips that filter the list
 /// and the box that edits the labels. Whoever shows it reloads the labels when <see cref="LabelService.Changed"/> is raised.
 /// </summary>
-public partial class LabelBar(LabelService labelService) : ComponentBase, IDisposable
+public partial class LabelBar(LabelService labelService) : CancellableComponent
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     private bool _isEditing;
     private int? _renamingId;
     private int? _deletingId;
@@ -43,12 +41,6 @@ public partial class LabelBar(LabelService labelService) : ComponentBase, IDispo
     [Parameter]
     public EventCallback OnDragEnd { get; set; }
 
-    public void Dispose()
-    {
-        _disposal.Cancel();
-        _disposal.Dispose();
-    }
-
     private Task ToggleAsync(Label label) => SelectedChanged.InvokeAsync(Selected == label.Id ? null : label.Id);
 
     // A span with the role of a button answers to the keys a button does.
@@ -81,7 +73,7 @@ public partial class LabelBar(LabelService labelService) : ComponentBase, IDispo
 
     private async Task AddAsync(string name)
     {
-        await labelService.CreateAsync(ProjectId, name, Colour.Slate, _disposal.Token);
+        await labelService.CreateAsync(ProjectId, name, Colour.Slate, DisposalToken);
 
         _message = null;
         _addedCount++;
@@ -89,7 +81,7 @@ public partial class LabelBar(LabelService labelService) : ComponentBase, IDispo
 
     private async Task RenameAsync(Label label, string name)
     {
-        if (!await labelService.RenameAsync(label.Id, name, _disposal.Token))
+        if (!await labelService.RenameAsync(label.Id, name, DisposalToken))
         {
             _message = $"There is already a label \"{name.Trim()}\" here.";
             return;
@@ -101,12 +93,12 @@ public partial class LabelBar(LabelService labelService) : ComponentBase, IDispo
     // The picker has no "no colour" here, so it always hands over one.
     private async Task SetColourAsync(Label label, Colour? colour)
     {
-        if (colour is { } chosen) await labelService.SetColourAsync(label.Id, chosen, _disposal.Token);
+        if (colour is { } chosen) await labelService.SetColourAsync(label.Id, chosen, DisposalToken);
     }
 
     private async Task DeleteAsync(Label label)
     {
-        await labelService.DeleteAsync(label.Id, _disposal.Token);
+        await labelService.DeleteAsync(label.Id, DisposalToken);
         CloseRow();
     }
 }

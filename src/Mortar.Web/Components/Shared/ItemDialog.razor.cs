@@ -6,10 +6,8 @@ namespace Mortar.Web.Components.Shared;
 /// One item in a dialog, to read and to change. Whoever shows it gives the item's id, takes the dialog away
 /// when <see cref="OnClosed"/> is raised and reloads what it lists.
 /// </summary>
-public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService, IJSRuntime js) : ComponentBase, IAsyncDisposable
+public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService, IJSRuntime js) : CancellableComponent, IAsyncDisposable
 {
-    private readonly CancellationTokenSource _disposal = new();
-
     private ElementReference _dialog;
     private IJSObjectReference? _module;
     private Item? _item;
@@ -28,9 +26,9 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
     protected override async Task OnInitializedAsync()
     {
-        _projects = await projectService.GetProjectsAsync(_disposal.Token);
-        _labels = await labelService.GetLabelsAsync(_disposal.Token);
-        _item = await itemService.GetAsync(ItemId, _disposal.Token);
+        _projects = await projectService.GetProjectsAsync(DisposalToken);
+        _labels = await labelService.GetLabelsAsync(DisposalToken);
+        _item = await itemService.GetAsync(ItemId, DisposalToken);
 
         _title = _item?.Title ?? "";
         _body = _item?.Body ?? "";
@@ -44,8 +42,8 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         try
         {
-            _module = await js.InvokeAsync<IJSObjectReference>("import", _disposal.Token, "./Components/Shared/ItemDialog.razor.js");
-            await _module.InvokeVoidAsync("show", _disposal.Token, _dialog);
+            _module = await js.InvokeAsync<IJSObjectReference>("import", DisposalToken, "./Components/Shared/ItemDialog.razor.js");
+            await _module.InvokeVoidAsync("show", DisposalToken, _dialog);
         }
         catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
         {
@@ -55,8 +53,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
     public async ValueTask DisposeAsync()
     {
-        _disposal.Cancel();
-        _disposal.Dispose();
+        Dispose();
 
         if (_module is null) return;
 
@@ -78,7 +75,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         try
         {
-            await _module.InvokeVoidAsync("close", _disposal.Token, _dialog);
+            await _module.InvokeVoidAsync("close", DisposalToken, _dialog);
         }
         catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
         {
@@ -100,7 +97,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         if (string.IsNullOrWhiteSpace(_title)) _title = _item.Title;
         if (_title.Trim() == _item.Title && _body == _item.Body) return;
 
-        await itemService.UpdateAsync(_item.Id, _title, _body, _disposal.Token);
+        await itemService.UpdateAsync(_item.Id, _title, _body, DisposalToken);
 
         _item.Title = _title.Trim();
         _item.Body = _body;
@@ -116,7 +113,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetDoneAsync(_item.Id, !_item.IsDone, _disposal.Token);
+        await itemService.SetDoneAsync(_item.Id, !_item.IsDone, DisposalToken);
         await ReloadItemAsync();
     }
 
@@ -124,7 +121,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetStarredAsync(_item.Id, !_item.IsStarred, _disposal.Token);
+        await itemService.SetStarredAsync(_item.Id, !_item.IsStarred, DisposalToken);
         await ReloadItemAsync();
     }
 
@@ -132,7 +129,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived, _disposal.Token);
+        await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived, DisposalToken);
         await ReloadItemAsync();
     }
 
@@ -142,11 +139,11 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         if (isIn)
         {
-            await itemService.RemoveFromProjectAsync(_item.Id, project.Id, _disposal.Token);
+            await itemService.RemoveFromProjectAsync(_item.Id, project.Id, DisposalToken);
         }
         else
         {
-            await itemService.AddToProjectAsync(_item.Id, project.Id, _disposal.Token);
+            await itemService.AddToProjectAsync(_item.Id, project.Id, DisposalToken);
         }
 
         await ReloadItemAsync();
@@ -156,7 +153,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetLabelAsync(_item.Id, label.Id, !isOn, _disposal.Token);
+        await itemService.SetLabelAsync(_item.Id, label.Id, !isOn, DisposalToken);
         await ReloadItemAsync();
     }
 
@@ -165,6 +162,6 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         await SaveTextAsync();
 
-        _item = await itemService.GetAsync(ItemId, _disposal.Token);
+        _item = await itemService.GetAsync(ItemId, DisposalToken);
     }
 }
