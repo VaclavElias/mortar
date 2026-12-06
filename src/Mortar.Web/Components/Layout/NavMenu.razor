@@ -40,13 +40,7 @@
             }
             else if (IsOpen(RowKind.Project, project.Id, RowAction.Delete))
             {
-                <div class="alert theme-danger vstack gap-2 p-3 fs-sm" role="alert" @key="@($"delete-{project.Id}")">
-                    <span>Delete "@project.Name" and its labels? Items in no other project go back to the inbox.</span>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn-solid theme-danger btn-xs" @onclick="() => DeleteProjectAsync(project)">Delete</button>
-                        <button type="button" class="btn-text theme-secondary btn-xs" @onclick="CloseRow">Cancel</button>
-                    </div>
-                </div>
+                <ConfirmDelete IsSmall="true" Class="gap-2 p-3" OnConfirm="() => DeleteProjectAsync(project)" OnCancel="CloseRow" @key="@($"delete-{project.Id}")">Delete "@project.Name" and its labels? Items in no other project go back to the inbox.</ConfirmDelete>
             }
             else
             {
@@ -104,13 +98,7 @@
             }
             else if (IsOpen(RowKind.View, view.Id, RowAction.Delete))
             {
-                <div class="alert theme-danger vstack gap-2 p-3 fs-sm" role="alert" @key="@($"delete-{view.Id}")">
-                    <span>Delete the view "@view.Name"? Its projects and their items stay.</span>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn-solid theme-danger btn-xs" @onclick="() => DeleteViewAsync(view)">Delete</button>
-                        <button type="button" class="btn-text theme-secondary btn-xs" @onclick="CloseRow">Cancel</button>
-                    </div>
-                </div>
+                <ConfirmDelete IsSmall="true" Class="gap-2 p-3" OnConfirm="() => DeleteViewAsync(view)" OnCancel="CloseRow" @key="@($"delete-{view.Id}")">Delete the view "@view.Name"? Its projects and their items stay.</ConfirmDelete>
             }
             else
             {

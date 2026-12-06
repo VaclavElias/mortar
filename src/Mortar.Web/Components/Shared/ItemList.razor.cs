@@ -3,6 +3,7 @@ namespace Mortar.Web.Components.Shared;
 /// <summary>
 /// A list of items with their done, star, project, label and archive actions, and optionally a box to add one
 /// and the labels to filter by. The page says which items to show; the list reloads them after every change.
+/// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
 public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : ComponentBase, IDisposable
 {
@@ -56,9 +57,6 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private List<Item> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
         ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
         : _items;
-
-    // Only a row that is shown counts as selected: a filter hides rows, and nothing is done to what cannot be seen.
-    private List<Item> SelectedItems => ShownItems.Where(item => _selectedIds.Contains(item.Id)).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -136,40 +134,6 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     {
         if (!_selectedIds.Remove(item.Id)) _selectedIds.Add(item.Id);
     }
-
-    // Selects every shown row, or none when they all are.
-    private void ToggleAll()
-    {
-        var shown = ShownItems;
-        var areAllSelected = shown.All(item => _selectedIds.Contains(item.Id));
-
-        _selectedIds.Clear();
-
-        if (!areAllSelected) _selectedIds.UnionWith(shown.Select(item => item.Id));
-    }
-
-    private async Task SetSelectedDoneAsync(bool isDone)
-    {
-        await itemService.SetDoneAsync(SelectedIds(), isDone, _disposal.Token);
-        await ReloadAsync();
-    }
-
-    // Archived rows leave the list, or come back to theirs, so nothing stays selected.
-    private async Task SetSelectedArchivedAsync(bool isArchived)
-    {
-        await itemService.SetArchivedAsync(SelectedIds(), isArchived, _disposal.Token);
-        _selectedIds.Clear();
-
-        await ReloadAsync();
-    }
-
-    private async Task AddSelectedToProjectAsync(Project project)
-    {
-        await itemService.AddToProjectAsync(SelectedIds(), project.Id, _disposal.Token);
-        await ReloadAsync();
-    }
-
-    private List<int> SelectedIds() => SelectedItems.Select(item => item.Id).ToList();
 
     private async Task CloseItemAsync()
     {

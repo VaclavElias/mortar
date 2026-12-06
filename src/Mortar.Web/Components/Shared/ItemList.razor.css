@@ -1,7 +1,3 @@
-/* The selection bar is as tall as its small buttons whether they show or not, so the list below stays where it is. */
-.item-list-bar {
-    min-height: var(--bs-btn-input-sm-min-height);
-}
 
 /* A title is a button that opens the item: it says so under the pointer and with the keyboard's focus. */
 .item-title {

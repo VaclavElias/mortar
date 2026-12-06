@@ -21,3 +21,6 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Components.Pages.SignIn", Justification = "A return address is a path on this site, checked by LocalUrlOrHome.")]
 
 [assembly: SuppressMessage("NDepend", "ND1207:NonStaticClassesShouldBeInstantiatedOrTurnedToStatic", Target = "Mortar.Infrastructure:Mortar.Infrastructure.UtcDateTimeConverter", Justification = "EF Core creates it from its type, given to HaveConversion.")]
+
+// Most of its methods are one-line overloads over three private ones, and the inbox rule stays in one place this way.
+[assembly: SuppressMessage("NDepend", "ND1001:AvoidTypesWithTooManyMethods", Target = "Mortar.Services:Mortar.Services.ItemService", Justification = "One-line overloads over three workers; splitting it would spread the inbox rule.")]

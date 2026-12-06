@@ -127,7 +127,7 @@
 }
 
 /* A light wind over the scene behind a page. A leaf on the ground is blown half the page's width along, towards
-   the middle (`--autumn-way`, from AutumnLeaf), and back again, at about half the pace of a carried leaf. It starts
+   the middle (`--autumn-way`, from AutumnLeaf), and back again, at about a quarter of the pace of a carried leaf. It starts
    and ends slowly and hops a little on the way: the animation runs evenly, so the stops themselves slow it down.
    A leaf's own angle is its `rotate`, so the wind uses `translate` and `transform` and leaves it alone.
    The lengths and the starts differ, so the leaves do not move together. The shell's footer strip stays still:
@@ -211,19 +211,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    /* A carried leaf crosses the whole width in 20 to 36 seconds, so half the width takes a ground leaf about 28. */
+    /* A carried leaf crosses the whole width in 20 to 36 seconds; a ground leaf takes about twice that for half the width. */
     .autumn-backdrop > .autumn-leaf {
-        animation: autumn-leaf-roam 28s linear infinite alternate, autumn-leaf-roll 28s ease-in-out infinite alternate;
+        animation: autumn-leaf-roam 56s linear infinite alternate, autumn-leaf-roll 56s ease-in-out infinite alternate;
     }
 
         .autumn-backdrop > .autumn-leaf:nth-of-type(3n) {
-            animation-duration: 34s;
-            animation-delay: -12s;
+            animation-duration: 68s;
+            animation-delay: -24s;
         }
 
         .autumn-backdrop > .autumn-leaf:nth-of-type(3n + 1) {
-            animation-duration: 24s;
-            animation-delay: -7s;
+            animation-duration: 48s;
+            animation-delay: -14s;
         }
 
     .autumn-wind-leaf {

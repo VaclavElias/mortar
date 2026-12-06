@@ -21,52 +21,12 @@ else if (_items is not null && ShownItems.Count == 0)
 }
 else if (_items is not null)
 {
-    var selected = SelectedItems;
-
-    @* The bar of the selection: the box that selects every row, and what can be done to the selected rows at once.
-       It is always there, so the list does not move when the first row is selected. *@
-    <div class="item-list-bar d-flex flex-wrap align-items-center gap-3 mb-2">
-        <input type="checkbox" class="check" checked="@(selected.Count == ShownItems.Count)" aria-label="Select all" title="Select all" @onchange="ToggleAll" />
-
-        @if (selected.Count == 0)
-        {
-            <span class="fs-sm fg-3">Select items to act on several at once</span>
-        }
-        else
-        {
-            var areAllDone = selected.All(item => item.IsDone);
-            var areAllArchived = selected.All(item => item.IsArchived);
-
-            <span class="fs-sm fw-semibold" aria-live="polite">@selected.Count selected</span>
-
-            <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetSelectedDoneAsync(!areAllDone)">
-                <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
-            </button>
-            <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetSelectedArchivedAsync(!areAllArchived)">
-                <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
-            </button>
-
-            @if (_projects.Count > 0)
-            {
-                <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" aria-expanded="false">
-                    <Icon Name="IconName.Folder" /> Add to project
-                </button>
-                <div class="menu">
-                    @foreach (var project in _projects)
-                    {
-                        <button type="button" class="menu-item" @key="project.Id" @onclick="() => AddSelectedToProjectAsync(project)">@project.Name</button>
-                    }
-                </div>
-            }
-
-            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="_selectedIds.Clear">Clear</button>
-        }
-    </div>
+    <ItemListBar Items="ShownItems" SelectedIds="_selectedIds" Projects="_projects" OnSelectionChanged="StateHasChanged" OnItemsChanged="ReloadAsync" />
 
     <ul class="list-group list-group-flush">
         @foreach (var item in ShownItems)
         {
-            var availableLabels = _labels.Where(label => item.Projects.Any(project => project.Id == label.ProjectId)).ToList();
+            var labelGroups = LabelGroups.Of(item, _labels);
             var isSelected = _selectedIds.Contains(item.Id);
 
             @* A row takes a label dragged from the chips above: dragover must be cancelled in the browser for a drop to be allowed.
@@ -85,7 +45,7 @@ else if (_items is not null)
 
                 @foreach (var label in item.Labels.OrderBy(label => label.Name))
                 {
-                    <span class="badge badge-subtle @label.Colour.ThemeClass() d-none md:d-inline-flex" @key="label.Id">@label.Name</span>
+                    <LabelBadge Label="label" Class="d-none md:d-inline-flex" @key="label.Id" />
                 }
 
                 @* The projects the item is in, apart from the one this list shows. *@
@@ -113,23 +73,22 @@ else if (_items is not null)
                     </div>
                 }
 
-                @if (availableLabels.Count > 0)
+                @if (labelGroups.Count > 0)
                 {
                     <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Labels of: @item.Title" title="Labels">
                         <Icon Name="IconName.Tag" />
                     </button>
                     <div class="menu">
-                        @* A label belongs to a project, so an item in several projects has a group of labels for each. *@
-                        @foreach (var group in availableLabels.GroupBy(label => label.ProjectId))
+                        @foreach (var group in labelGroups)
                         {
-                            <div class="menu-header" @key="@($"project-{group.Key}")">@(group.First().Project is { IsInbox: false } project ? $"Labels of {project.Name}" : "Labels of the inbox")</div>
+                            <div class="menu-header" @key="@($"project-{group.ProjectId}")">@group.Heading</div>
 
-                            @foreach (var label in group)
+                            @foreach (var label in group.Labels)
                             {
                                 var isOn = item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
 
                                 <button type="button" class="menu-item @(isOn ? "selected" : "")" aria-pressed="@(isOn ? "true" : "false")" @key="label.Id" @onclick="() => ToggleLabelAsync(item, label, isOn)">
-                                    <span class="badge badge-subtle @label.Colour.ThemeClass()">@label.Name</span>
+                                    <LabelBadge Label="label" />
                                 </button>
                             }
                         }

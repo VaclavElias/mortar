@@ -1,0 +1,26 @@
+@* The top row of a project's page: its name with the project's menu, or the box that renames it.
+   The question before a delete goes under the row. *@
+@if (_isRenaming)
+{
+    <PageHeader>
+        <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
+            <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
+            <button type="button" class="btn-text theme-secondary" @onclick="() => ShowRename(false)">Cancel</button>
+        </form>
+    </PageHeader>
+}
+else
+{
+    <PageHeader Title="@Project.Name">
+        <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Project settings">
+            <Icon Name="IconName.More" />
+        </button>
+        <ProjectMenu Project="Project" Views="Views" OnRename="() => ShowRename(true)" OnDelete="() => _isConfirmingDelete = true" />
+    </PageHeader>
+}
+
+@if (_isConfirmingDelete)
+{
+    <ConfirmDelete Class="gap-3 mb-4" OnConfirm="DeleteAsync" OnCancel="() => _isConfirmingDelete = false">Delete this project and its labels? Items that are in no other project go back to the inbox.</ConfirmDelete>
+}

@@ -70,13 +70,13 @@
             </section>
 
             @* A label belongs to a project, so an item in several projects has a group of labels for each. *@
-            @foreach (var group in AvailableLabels.GroupBy(label => label.ProjectId))
+            @foreach (var group in LabelGroups.Of(item, _labels))
             {
-                <section class="vstack gap-2" @key="group.Key">
-                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@(group.First().Project is { IsInbox: false } project ? $"Labels of {project.Name}" : "Labels of the inbox")</h2>
+                <section class="vstack gap-2" @key="group.ProjectId">
+                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@group.Heading</h2>
 
                     <div class="d-flex flex-wrap gap-2">
-                        @foreach (var label in group)
+                        @foreach (var label in group.Labels)
                         {
                             var isOn = item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
 

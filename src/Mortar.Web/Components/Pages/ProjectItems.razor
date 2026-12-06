@@ -15,34 +15,8 @@ else if (_project is not null)
 {
     <PageTitle>@_project.Name - Mortar</PageTitle>
 
-    @if (_isRenaming)
-    {
-        <PageHeader>
-            <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
-                <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
-                <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
-                <button type="button" class="btn-text theme-secondary" @onclick="() => _isRenaming = false">Cancel</button>
-            </form>
-        </PageHeader>
-    }
-    else
-    {
-        <PageHeader Title="@_project.Name">
-            <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Project settings">
-                <Icon Name="IconName.More" />
-            </button>
-            <ProjectMenu Project="_project" Views="_views" OnRename="StartRenaming" OnDelete="() => _isConfirmingDelete = true" />
-        </PageHeader>
-    }
-
-    @if (_isConfirmingDelete)
-    {
-        <div class="alert theme-danger d-flex flex-wrap align-items-center gap-3 mb-4" role="alert">
-            <span class="flex-fill">Delete this project and its labels? Items that are in no other project go back to the inbox.</span>
-            <button type="button" class="btn-solid theme-danger" @onclick="DeleteAsync">Delete</button>
-            <button type="button" class="btn-text theme-secondary" @onclick="() => _isConfirmingDelete = false">Cancel</button>
-        </div>
-    }
+    @* Keys of siblings must differ, and the list below has the project's id as its own. *@
+    <ProjectHeader Project="_project" Views="_views" @key="@($"header-{_project.Id}")" />
 
     <ItemList Load="LoadItemsAsync" CanAdd="true" CanFilter="true" ProjectId="ProjectId" @key="ProjectId">
         <Empty>

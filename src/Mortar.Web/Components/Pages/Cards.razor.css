@@ -1,7 +1,3 @@
-/* Lower tabs than Bootstrap's, through its own variable, so the page's top row is no taller than a button. */
-.nav-pills {
-    --bs-nav-link-padding-y: 0.125rem;
-}
 
 /* Bootstrap has no cursor utility for something that can be picked up. */
 .card-item {

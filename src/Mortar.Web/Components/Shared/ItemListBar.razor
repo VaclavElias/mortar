@@ -1,0 +1,43 @@
+@* The bar of the selection above a list: the box that selects every row, and what can be done to the selected rows at once.
+   It is always there, so the list does not move when the first row is selected. *@
+@{
+    var selected = Selected;
+}
+
+<div class="item-list-bar d-flex flex-wrap align-items-center gap-3 mb-2">
+    <input type="checkbox" class="check" checked="@(selected.Count == Items.Count)" aria-label="Select all" title="Select all" @onchange="ToggleAllAsync" />
+
+    @if (selected.Count == 0)
+    {
+        <span class="fs-sm fg-3">Select items to act on several at once</span>
+    }
+    else
+    {
+        var areAllDone = selected.All(item => item.IsDone);
+        var areAllArchived = selected.All(item => item.IsArchived);
+
+        <span class="fs-sm fw-semibold" aria-live="polite">@selected.Count selected</span>
+
+        <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetDoneAsync(!areAllDone)">
+            <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
+        </button>
+        <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetArchivedAsync(!areAllArchived)">
+            <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
+        </button>
+
+        @if (Projects.Count > 0)
+        {
+            <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" aria-expanded="false">
+                <Icon Name="IconName.Folder" /> Add to project
+            </button>
+            <div class="menu">
+                @foreach (var project in Projects)
+                {
+                    <button type="button" class="menu-item" @key="project.Id" @onclick="() => AddToProjectAsync(project)">@project.Name</button>
+                }
+            </div>
+        }
+
+        <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ClearAsync">Clear</button>
+    }
+</div>

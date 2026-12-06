@@ -26,16 +26,12 @@
                 }
                 else if (_deletingId == label.Id)
                 {
-                    <div class="alert theme-danger d-flex flex-wrap align-items-center gap-2 p-2 mb-0 fs-sm" role="alert" @key="@($"delete-{label.Id}")">
-                        <span class="flex-fill">Delete "@label.Name"? It comes off every item that carries it.</span>
-                        <button type="button" class="btn-solid theme-danger btn-xs" @onclick="() => DeleteAsync(label)">Delete</button>
-                        <button type="button" class="btn-text theme-secondary btn-xs" @onclick="CloseRow">Cancel</button>
-                    </div>
+                    <ConfirmDelete IsSmall="true" Class="gap-2 p-2 mb-0" OnConfirm="() => DeleteAsync(label)" OnCancel="CloseRow" @key="@($"delete-{label.Id}")">Delete "@label.Name"? It comes off every item that carries it.</ConfirmDelete>
                 }
                 else
                 {
                     <div class="d-flex align-items-center gap-2" @key="label.Id">
-                        <span class="badge badge-subtle @label.Colour.ThemeClass() me-auto">@label.Name</span>
+                        <LabelBadge Label="label" Class="me-auto" />
 
                         <button type="button" class="btn-solid @label.Colour.ThemeClass() btn-icon btn-xs rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Colour of @label.Name" title="Colour"></button>
                         <div class="menu">

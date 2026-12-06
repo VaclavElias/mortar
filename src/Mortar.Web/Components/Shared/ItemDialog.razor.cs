@@ -26,9 +26,6 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    // The labels of the projects the item is in: only those can go on it.
-    private IEnumerable<Label> AvailableLabels => _item is null ? [] : _labels.Where(label => _item.Projects.Any(project => project.Id == label.ProjectId));
-
     protected override async Task OnInitializedAsync()
     {
         _projects = await projectService.GetProjectsAsync(_disposal.Token);

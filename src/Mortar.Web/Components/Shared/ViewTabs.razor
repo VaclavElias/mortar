@@ -1,0 +1,63 @@
+@* The top row of the cards page: the views as tabs, the box that names a new view or renames the shown one,
+   then the page's own buttons (the child content) and, for a view, the menus that pick its projects and rename or delete it.
+   The question before a delete goes under the row. *@
+<PageHeader Title="Cards" Class="flex-wrap">
+    <nav class="nav nav-pills ms-3" aria-label="Card views">
+        <NavLink class="nav-link" href="cards" Match="NavLinkMatch.All">All</NavLink>
+        @foreach (var view in Views)
+        {
+            <NavLink class="nav-link" href="@($"cards/{view.Id}")" Match="NavLinkMatch.All" @key="view.Id">@view.Name</NavLink>
+        }
+    </nav>
+
+    @if (_nameBox == NameBoxUse.Add)
+    {
+        <NameBox Label="View name" MaxLength="View.NameMaxLength" SaveText="Add" OnSave="AddAsync" OnCancel="() => ShowNameBox(null)" @key="NameBoxUse.Add" />
+    }
+    else if (_nameBox == NameBoxUse.Rename && View is not null)
+    {
+        <NameBox Value="@View.Name" Label="View name" MaxLength="View.NameMaxLength" OnSave="RenameAsync" OnCancel="() => ShowNameBox(null)" @key="NameBoxUse.Rename" />
+    }
+    else
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" @onclick="() => ShowNameBox(NameBoxUse.Add)">
+            <Icon Name="IconName.Plus" /> New view
+        </button>
+    }
+
+    @ChildContent
+
+    @if (View is not null)
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+            <Icon Name="IconName.Folder" /> Projects
+        </button>
+        <div class="menu">
+            <div class="menu-header">In this view</div>
+            @if (Projects.Count == 0)
+            {
+                <div class="menu-text fs-sm">No projects yet.</div>
+            }
+
+            @foreach (var project in Projects)
+            {
+                var isIn = View.Projects.Any(viewProject => viewProject.Id == project.Id);
+
+                <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleProjectAsync(project, isIn)">@project.Name</button>
+            }
+        </div>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="View settings">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">
+            <button type="button" class="menu-item" @onclick="() => ShowNameBox(NameBoxUse.Rename)"><Icon Name="IconName.Pencil" /> Rename</button>
+            <button type="button" class="menu-item theme-danger" @onclick="() => _isConfirmingDelete = true"><Icon Name="IconName.Trash" /> Delete</button>
+        </div>
+    }
+</PageHeader>
+
+@if (_isConfirmingDelete && View is not null)
+{
+    <ConfirmDelete Class="gap-3 mb-4" OnConfirm="DeleteAsync" OnCancel="() => _isConfirmingDelete = false">Delete the view "@View.Name"? Its projects and their items stay.</ConfirmDelete>
+}

@@ -13,7 +13,7 @@ Not built, each small, none blocking M2:
 - The sidebar does not show a project's colour: Bootstrap has no utility that colours text by the current theme, so it needs a small class.
 - Placing a project in a chosen column of the cards page; it would be a position per project in `ViewProjects`.
 - The sidebar has no add button or row menu for labels, since a label is made in its project. Accepted for now; the maintainer is using the app to see whether it is missed.
-- A dragged card item fades towards its edges. Believed to be Windows, not confirmed; the way round is a small script (`setDragImage`), not tried.
+- A dragged card item fades towards its edges when it is long. Windows does it, and the maintainer accepts it (2026-12-06); the way round would be a small script (`setDragImage`).
 - Views list in the order they were created; there is no `SortOrder` column until reordering is wanted.
 
 Not checked in a browser by the assistant:
@@ -21,21 +21,11 @@ Not checked in a browser by the assistant:
 - Dragging a card by its title in Firefox. The title is a `span` with a button's role so that Firefox can start a drag from it, and that was only run in Chromium.
 - A very long note in the dialog: how the box scrolls and how typing feels when every keystroke goes to the server.
 - The bar of the selection on the Archive page, where its button reads "Move out of the archive".
-- What follows the pointer in any drag: the browser tools do not show it.
+- What follows the pointer in any drag: the browser tools do not show it. The maintainer confirmed that a dragged label chip has no corners (2026-12-06).
 
-## Proposed refactors
+## Refactors
 
-From NDepend's remaining issues and a read of the components on 2026-12-06. Proposals only: none is applied until the maintainer says which.
-
-| # | What | Why | Effort |
-|---|---|---|---|
-| R1 | Move the view tabs of `Cards`, with their add, rename and delete, into a `ViewTabs` component | `Cards` has 25 methods and 20 fields, and two of its flags are set from four methods; this clears four of NDepend's seven issues | Medium |
-| R2 | A `LabelBadge` component for `badge badge-subtle` with a label's theme | Written five times, in `Cards`, `ItemList` and `LabelBar` | Small |
-| R3 | A `ConfirmDelete` component for the small alert that asks before a delete | Written in `NavMenu` (twice), `Cards`, `ProjectItems` and `LabelBar` | Small |
-| R4 | The page header of `ProjectItems` with its rename into the same pattern as R1, or `NameBox` given the open and close state | `_isRenaming` is set from four methods | Small |
-| R5 | Move the bar of the selection out of `ItemList` into `ItemListBar` | `ItemList` has 21 methods; the bar is a unit of its own with its own four actions | Medium |
-| R6 | One helper for the heading "Labels of ..." and the grouping of labels by project | The same expression is in `ItemList` and `ItemDialog` | Small |
-| R7 | Leave `ItemService` as it is | 24 methods, but most are one-line overloads over three private workers; splitting it would spread the inbox rule | None |
+Seven were proposed on 2026-12-06 from NDepend's remaining issues and a read of the components, and the maintainer agreed to all. R1 to R6 are built in step 7.2 and wait on review: `ViewTabs`, `LabelBadge`, `ConfirmDelete`, `ProjectHeader`, `ItemListBar` and `LabelGroups`. R7 was to leave `ItemService` whole, since most of its 24 methods are one-line overloads over three private ones and splitting it would spread the inbox rule; NDepend's remark is suppressed with that reason. NDepend reports no issues after them.
 
 ## Settled questions
 
