@@ -5,7 +5,7 @@ namespace Mortar.Services;
 /// </summary>
 internal static class DefaultLabels
 {
-    public static List<Label> Create() =>
+    internal static List<Label> Create() =>
     [
         new() { Name = "urgent", Colour = Colour.Ivy },
         new() { Name = "waiting", Colour = Colour.Plane },

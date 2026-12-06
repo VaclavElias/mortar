@@ -11,12 +11,12 @@ namespace Mortar.Tests.Database;
 public sealed class DatabaseFixture : IAsyncLifetime
 {
     // LocalDB by default; MORTAR_TEST_SQL_SERVER names another server, for a session that cannot reach LocalDB by its name.
-    private static readonly string Server =
+    private static readonly string _server =
         $"Server={Environment.GetEnvironmentVariable("MORTAR_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB"};Trusted_Connection=True;TrustServerCertificate=True";
 
     private readonly string _databaseName = $"Mortar_Test_{Guid.NewGuid():N}";
 
-    public string ConnectionString => $"{Server};Database={_databaseName}";
+    public string ConnectionString => $"{_server};Database={_databaseName}";
 
     public MortarDbContext CreateContext()
     {
@@ -55,7 +55,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await ExecuteAsync($"{Server};Database=master", $"CREATE DATABASE [{_databaseName}]");
+        await ExecuteAsync($"{_server};Database=master", $"CREATE DATABASE [{_databaseName}]");
 
         var scripts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql").Order(StringComparer.Ordinal);
 
@@ -70,7 +70,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         SqlConnection.ClearAllPools();
 
         await ExecuteAsync(
-            $"{Server};Database=master",
+            $"{_server};Database=master",
             $"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_databaseName}]");
     }
 

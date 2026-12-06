@@ -9,14 +9,14 @@
     var tumble = 4 + number * 3 % 5;
 
     <span class="autumn-wind-leaf position-absolute" style="top: @(top)%; --autumn-crossing: @(crossing)s; --autumn-start: -@(start)s; --autumn-tumble: @(tumble)s;">
-        <AutumnLeaf Tone="@Tones[number % Tones.Length]" Rotation="number * 47 % 360" Size="10 + number * 5 % 9" />
+        <AutumnLeaf Tone="@_tones[number % _tones.Length]" Rotation="number * 47 % 360" Size="10 + number * 5 % 9" />
     </span>
 }
 
 @code {
     private const int MaxCount = 60;
 
-    private static readonly string[] Tones = ["leaf", "plane", "ivy", "leaf", "canopy"];
+    private static readonly string[] _tones = ["leaf", "plane", "ivy", "leaf", "canopy"];
 
     [Parameter]
     public int Count { get; set; }

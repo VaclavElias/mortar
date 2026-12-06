@@ -33,7 +33,7 @@
     </button>
     <div class="menu">
         <div class="menu-header">Labels on the cards</div>
-        @foreach (var (display, text) in LabelDisplays)
+        @foreach (var (display, text) in _labelDisplays)
         {
             <button type="button" class="menu-item @(_labelDisplay == display ? "selected" : "")" aria-pressed="@(_labelDisplay == display ? "true" : "false")" @key="display" @onclick="() => SetLabelDisplayAsync(display)">@text</button>
         }

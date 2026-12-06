@@ -16,7 +16,7 @@ public static class AuthenticationExtensions
 
     private const string GoogleProvider = "google";
 
-    private static readonly ExternalLogin DevelopmentLogin = new("development", "local", "Local developer", "developer@localhost", null);
+    private static readonly ExternalLogin _developmentLogin = new("development", "local", "Local developer", "developer@localhost", null);
 
     /// <summary>
     /// Adds the cookie, and Google when its client ID and secret are configured. Without them the app still starts,
@@ -101,7 +101,7 @@ public static class AuthenticationExtensions
         {
             group.MapGet("/dev-sign-in", async (string? returnUrl, HttpContext httpContext, UserService userService, CancellationToken token) =>
             {
-                var user = await userService.SignInAsync(DevelopmentLogin, token);
+                var user = await userService.SignInAsync(_developmentLogin, token);
                 var properties = new AuthenticationProperties { IsPersistent = true };
                 await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user), properties);
 

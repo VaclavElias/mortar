@@ -126,34 +126,42 @@
     stroke-linecap: round;
 }
 
-/* A light wind over the scene behind a page. A leaf on the ground is nudged along, lifts in a gust and settles
-   where it lay; a leaf's own angle is its `rotate`, so the wind uses `translate` and `transform` and leaves it alone.
+/* A light wind over the scene behind a page. A leaf on the ground is blown half the page's width along, towards
+   the middle (`--autumn-way`, from AutumnLeaf), and back again, at about half the pace of a carried leaf. It starts
+   and ends slowly and hops a little on the way: the animation runs evenly, so the stops themselves slow it down.
+   A leaf's own angle is its `rotate`, so the wind uses `translate` and `transform` and leaves it alone.
    The lengths and the starts differ, so the leaves do not move together. The shell's footer strip stays still:
    movement beside a list one works in distracts. */
-@keyframes autumn-leaf-wind {
-    0%, 100% {
+@keyframes autumn-leaf-roam {
+    0% {
         translate: 0 0;
+    }
+
+    20% {
+        translate: calc(var(--autumn-way) * 5vw) -0.5rem;
+    }
+
+    50% {
+        translate: calc(var(--autumn-way) * 25vw) -1rem;
+    }
+
+    80% {
+        translate: calc(var(--autumn-way) * 45vw) -0.25rem;
+    }
+
+    100% {
+        translate: calc(var(--autumn-way) * 50vw) 0;
+    }
+}
+
+/* It rolls the way it goes, and back the other way on its return. */
+@keyframes autumn-leaf-roll {
+    from {
         transform: rotate(0deg);
     }
 
-    15% {
-        translate: 0.375rem -0.125rem;
-        transform: rotate(16deg);
-    }
-
-    35% {
-        translate: 1.5rem -0.75rem;
-        transform: rotate(-22deg);
-    }
-
-    55% {
-        translate: 2rem -0.25rem;
-        transform: rotate(28deg);
-    }
-
-    75% {
-        translate: 0.75rem 0;
-        transform: rotate(-8deg);
+    to {
+        transform: rotate(calc(var(--autumn-way) * 540deg));
     }
 }
 
@@ -203,22 +211,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    /* A carried leaf crosses the whole width in 20 to 36 seconds, so half the width takes a ground leaf about 28. */
     .autumn-backdrop > .autumn-leaf {
-        animation: autumn-leaf-wind 9s ease-in-out infinite;
+        animation: autumn-leaf-roam 28s linear infinite alternate, autumn-leaf-roll 28s ease-in-out infinite alternate;
     }
 
         .autumn-backdrop > .autumn-leaf:nth-of-type(3n) {
-            animation-duration: 12s;
-            animation-delay: -4s;
+            animation-duration: 34s;
+            animation-delay: -12s;
         }
 
         .autumn-backdrop > .autumn-leaf:nth-of-type(3n + 1) {
-            animation-duration: 7s;
-            animation-delay: -2.5s;
-        }
-
-        .autumn-backdrop > .autumn-leaf:nth-of-type(4n) {
-            animation-direction: reverse;
+            animation-duration: 24s;
+            animation-delay: -7s;
         }
 
     .autumn-wind-leaf {

@@ -11,7 +11,7 @@ namespace Mortar.Services;
 /// </summary>
 public static class MarkdownRenderer
 {
-    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+    private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
         .DisableHtml()
         .UseAutoLinks()
         .UsePipeTables()
@@ -19,13 +19,13 @@ public static class MarkdownRenderer
         .UseEmphasisExtras()
         .Build();
 
-    private static readonly string[] SafeSchemes = [Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto];
+    private static readonly string[] _safeSchemes = [Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto];
 
     public static string ToHtml(string markdown)
     {
         ArgumentNullException.ThrowIfNull(markdown);
 
-        var document = Markdown.Parse(markdown, Pipeline);
+        var document = Markdown.Parse(markdown, _pipeline);
 
         // Markdown allows a link of any scheme, `javascript:` included, so every address is checked.
         foreach (var link in document.Descendants<LinkInline>().ToList())
@@ -52,7 +52,7 @@ public static class MarkdownRenderer
             }
         }
 
-        return document.ToHtml(Pipeline);
+        return document.ToHtml(_pipeline);
     }
 
     // An address with no scheme stays on this site. A browser ignores white space inside a scheme, so a colon
@@ -61,7 +61,7 @@ public static class MarkdownRenderer
     {
         if (string.IsNullOrEmpty(url)) return true;
 
-        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) && !url.StartsWith('/')) return SafeSchemes.Contains(absolute.Scheme);
+        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) && !url.StartsWith('/')) return _safeSchemes.Contains(absolute.Scheme);
         if (url.StartsWith("//", StringComparison.Ordinal)) return false;
 
         var firstSegment = url.AsSpan(0, url.AsSpan().IndexOfAny('/', '?', '#') is var end and >= 0 ? end : url.Length);

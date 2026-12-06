@@ -8,4 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Mortar.Tests/Mortar.Tests.csproj" />
   </Folder>
+  <Properties Name="NDepend">
+    <Property Name="Project" Value="&quot;.\Mortar.ndproj&quot;" />
+  </Properties>
 </Solution>

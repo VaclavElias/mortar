@@ -8,7 +8,7 @@ namespace Mortar.Tests.Database;
 /// </summary>
 public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly DateTime Now = new(2026, 12, 5, 10, 30, 0, 123, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 12, 5, 10, 30, 0, 123, DateTimeKind.Utc);
 
     [Fact]
     public async Task Scripts_RecordTheirVersion()
@@ -30,13 +30,13 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             user.Settings.PrimaryColour = Colour.Sky;
             user.Logins.Add(new UserLogin { Provider = "google", ProviderKey = Guid.NewGuid().ToString("N") });
 
-            var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now };
-            var home = new Project { Name = "Home", Colour = Colour.Park, CreatedAt = Now };
+            var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = _now };
+            var home = new Project { Name = "Home", Colour = Colour.Park, CreatedAt = _now };
             var urgent = new Label { Name = "urgent", Colour = Colour.Ivy };
             home.Labels.Add(urgent);
             user.Projects.AddRange([inbox, home]);
 
-            var item = new Item { Owner = user, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = Now, UpdatedAt = Now };
+            var item = new Item { Owner = user, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = _now, UpdatedAt = _now };
             item.Projects.AddRange([inbox, home]);
             item.Labels.Add(urgent);
 
@@ -64,7 +64,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.IsStarred.Should().BeTrue();
             item.IsDone.Should().BeFalse();
             item.IsArchived.Should().BeFalse();
-            item.CreatedAt.Should().Be(Now);
+            item.CreatedAt.Should().Be(_now);
             item.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
             item.Owner!.Email.Should().Be("mapping@example.com");
             item.Owner.Logins.Should().ContainSingle(l => l.Provider == "google");
@@ -105,8 +105,8 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
         await using var context = database.CreateContext();
         var user = NewUser("inbox");
-        user.Projects.Add(new Project { Name = "Inbox", IsInbox = true, CreatedAt = Now });
-        user.Projects.Add(new Project { Name = "Second inbox", IsInbox = true, CreatedAt = Now });
+        user.Projects.Add(new Project { Name = "Inbox", IsInbox = true, CreatedAt = _now });
+        user.Projects.Add(new Project { Name = "Second inbox", IsInbox = true, CreatedAt = _now });
         context.Add(user);
 
         var act = () => context.SaveChangesAsync(token);
@@ -123,12 +123,12 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         await using (var context = database.CreateContext())
         {
             var user = NewUser("delete");
-            var work = new Project { Name = "Work", CreatedAt = Now };
+            var work = new Project { Name = "Work", CreatedAt = _now };
             var waiting = new Label { Name = "waiting", Colour = Colour.Plane };
             work.Labels.Add(waiting);
             user.Projects.Add(work);
 
-            var item = new Item { Owner = user, Title = "Fix the login bug", CreatedAt = Now, UpdatedAt = Now };
+            var item = new Item { Owner = user, Title = "Fix the login bug", CreatedAt = _now, UpdatedAt = _now };
             item.Projects.Add(work);
             item.Labels.Add(waiting);
 
@@ -153,5 +153,5 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         }
     }
 
-    private static User NewUser(string name) => new() { DisplayName = name, Email = $"{name}@example.com", CreatedAt = Now };
+    private static User NewUser(string name) => new() { DisplayName = name, Email = $"{name}@example.com", CreatedAt = _now };
 }

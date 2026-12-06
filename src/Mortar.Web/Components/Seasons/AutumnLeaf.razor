@@ -1,5 +1,6 @@
-@* One fallen leaf, placed by percentages of the artwork it lies in. The tone is a crown tone of seasons/autumn.css. *@
-<svg class="autumn-leaf autumn-tone-@Tone position-absolute" width="@Size" height="@Size" viewBox="0 0 16 16" style="left: @(Left)%; bottom: @(Bottom)%; rotate: @(Rotation)deg;">
+@* One fallen leaf, placed by percentages of the artwork it lies in. The tone is a crown tone of seasons/autumn.css.
+   `--autumn-way` is the way the wind may roll it: towards the middle, so it stays in sight. *@
+<svg class="autumn-leaf autumn-tone-@Tone position-absolute" width="@Size" height="@Size" viewBox="0 0 16 16" style="left: @(Left)%; bottom: @(Bottom)%; rotate: @(Rotation)deg; --autumn-way: @(Left > 50 ? -1 : 1);">
     <path class="autumn-crown-mid" d="M8 1c4 2.5 5.5 6 3.5 10.5L8 15l-3.5-3.5C2.5 7 4 3.5 8 1z" />
     <path class="autumn-leaf-vein" d="M8 4v11" />
 </svg>

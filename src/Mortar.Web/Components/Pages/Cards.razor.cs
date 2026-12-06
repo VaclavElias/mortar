@@ -8,7 +8,7 @@ namespace Mortar.Web.Components.Pages;
 /// </summary>
 public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : ComponentBase, IDisposable
 {
-    private static readonly (CardLabelDisplay Display, string Text)[] LabelDisplays =
+    private static readonly (CardLabelDisplay Display, string Text)[] _labelDisplays =
     [
         (CardLabelDisplay.None, "Hidden"),
         (CardLabelDisplay.Below, "Names, under the title"),
