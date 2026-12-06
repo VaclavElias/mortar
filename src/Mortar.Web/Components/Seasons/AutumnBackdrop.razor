@@ -1,5 +1,6 @@
 @* Autumn behind a whole page: a low sun, two hills and a line of trees standing between them.
-   In dark the sun is the moon, with its craters, and stars come out over the whole page. *@
+   In dark the sun is the moon, with its craters, and stars come out over the whole page.
+   Some leaves lie on the ground and stir; others are carried across by the wind (AutumnWind). *@
 <svg class="autumn-stars position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
     <circle cx="4%" cy="9%" r="1.2" />
     <circle cx="9%" cy="31%" r="0.8" />
@@ -67,4 +68,14 @@
     <AutumnLeaf Tone="plane" Left="88" Bottom="14" Rotation="70" />
     <AutumnLeaf Tone="leaf" Left="30" Bottom="62" Rotation="-25" Size="12" />
     <AutumnLeaf Tone="ivy" Left="66" Bottom="74" Rotation="140" Size="12" />
+
+    <AutumnWind Count="DriftingLeaves" />
 </div>
+
+@code {
+    /// <summary>
+    /// How many leaves the wind carries across the scene.
+    /// </summary>
+    [Parameter]
+    public int DriftingLeaves { get; set; }
+}

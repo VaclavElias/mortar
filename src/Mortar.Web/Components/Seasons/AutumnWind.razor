@@ -1,0 +1,23 @@
+@* Leaves the wind carries across the scene, left to right, each coming back in from the left. How many is
+   `Season:DriftingLeaves` in configuration. A leaf's height in the scene, size, tone and pace come from its number,
+   so the same leaves are drawn on every render; seasons/autumn.css moves them. *@
+@for (var number = 0; number < Math.Clamp(Count, 0, MaxCount); number++)
+{
+    var top = 6 + number * 37 % 80;
+    var crossing = 20 + number * 7 % 17;
+    var start = number * 11 % crossing;
+    var tumble = 4 + number * 3 % 5;
+
+    <span class="autumn-wind-leaf position-absolute" style="top: @(top)%; --autumn-crossing: @(crossing)s; --autumn-start: -@(start)s; --autumn-tumble: @(tumble)s;">
+        <AutumnLeaf Tone="@Tones[number % Tones.Length]" Rotation="number * 47 % 360" Size="10 + number * 5 % 9" />
+    </span>
+}
+
+@code {
+    private const int MaxCount = 60;
+
+    private static readonly string[] Tones = ["leaf", "plane", "ivy", "leaf", "canopy"];
+
+    [Parameter]
+    public int Count { get; set; }
+}

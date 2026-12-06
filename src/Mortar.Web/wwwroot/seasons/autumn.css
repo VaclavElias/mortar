@@ -126,8 +126,8 @@
     stroke-linecap: round;
 }
 
-/* A light wind over the scene behind a page: each leaf is nudged along the ground, lifts in a gust and settles
-   where it lay. A leaf's own angle is its `rotate`, so the wind uses `translate` and `transform` and leaves it alone.
+/* A light wind over the scene behind a page. A leaf on the ground is nudged along, lifts in a gust and settles
+   where it lay; a leaf's own angle is its `rotate`, so the wind uses `translate` and `transform` and leaves it alone.
    The lengths and the starts differ, so the leaves do not move together. The shell's footer strip stays still:
    movement beside a list one works in distracts. */
 @keyframes autumn-leaf-wind {
@@ -157,22 +157,75 @@
     }
 }
 
+/* A carried leaf crosses the page from beyond its left edge to beyond its right one, and starts again from the left. */
+@keyframes autumn-leaf-crossing {
+    from {
+        translate: 0 0;
+    }
+
+    to {
+        translate: calc(100vw + 4rem) 0;
+    }
+}
+
+/* On its way it rises, sinks and turns over once. */
+@keyframes autumn-leaf-tumble {
+    0% {
+        translate: 0 0;
+        transform: rotate(0deg);
+    }
+
+    25% {
+        translate: 0 -1.25rem;
+        transform: rotate(110deg);
+    }
+
+    50% {
+        translate: 0 0.5rem;
+        transform: rotate(190deg);
+    }
+
+    75% {
+        translate: 0 -0.75rem;
+        transform: rotate(290deg);
+    }
+
+    100% {
+        translate: 0 0;
+        transform: rotate(360deg);
+    }
+}
+
+/* A carried leaf waits beyond the left edge, out of sight, so it is not seen when nothing moves.
+   AutumnWind gives each one its pace in the three variables. */
+.autumn-wind-leaf {
+    left: -2rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-    .autumn-backdrop .autumn-leaf {
+    .autumn-backdrop > .autumn-leaf {
         animation: autumn-leaf-wind 9s ease-in-out infinite;
     }
 
-        .autumn-backdrop .autumn-leaf:nth-of-type(3n) {
+        .autumn-backdrop > .autumn-leaf:nth-of-type(3n) {
             animation-duration: 12s;
             animation-delay: -4s;
         }
 
-        .autumn-backdrop .autumn-leaf:nth-of-type(3n + 1) {
+        .autumn-backdrop > .autumn-leaf:nth-of-type(3n + 1) {
             animation-duration: 7s;
             animation-delay: -2.5s;
         }
 
-        .autumn-backdrop .autumn-leaf:nth-of-type(4n) {
+        .autumn-backdrop > .autumn-leaf:nth-of-type(4n) {
             animation-direction: reverse;
+        }
+
+    .autumn-wind-leaf {
+        animation: autumn-leaf-crossing var(--autumn-crossing) linear var(--autumn-start) infinite;
+    }
+
+        .autumn-wind-leaf > .autumn-leaf {
+            animation: autumn-leaf-tumble var(--autumn-tumble) ease-in-out infinite;
         }
 }
