@@ -63,4 +63,4 @@ None. Q10 to Q15 were settled on 2026-12-05 and are in [m1-items.md](m1-items.md
 
 ## Steps
 
-The milestones M0 to M5 in [../now.md](../now.md#1-roadmap). Each milestone gets its own plan in this folder before it starts; this page is then reduced to the decisions table.
+The milestones M0 to M6 in [../now.md](../now.md#1-roadmap), reordered on 2026-12-07: everyday use is M2 and sharing went last, as M6. Each milestone gets its own plan in this folder before it starts; this page is then reduced to the decisions table.

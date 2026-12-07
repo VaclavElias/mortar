@@ -12,6 +12,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 - One list for everything - a fast, Gmail-style list with an inbox where an item is captured in one line
 - Items in multiple projects - no duplicates, no choosing where something "really" belongs
 - Notes in Markdown - with done, star and archive, on one item or on several at once
+- Search - every word you type, looked for in titles and notes, the archive included
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
 - Cards - every project as a card of its items, grouped into views, with drag and drop between projects
 - Colours - one per project and per label, a main colour of your own, and light and dark
@@ -21,6 +22,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 
 - Card wall - see your items as a masonry wall of cards, with saved views
 - Keyboard shortcuts in the list
+- Capture from any page, and an order of your own for the projects
 - Sharing - invite others to individual projects
 - Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
 

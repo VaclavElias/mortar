@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5, the README and the reduced plan, is committed too, which ends that piece of work. The cards page's layouts and its remembered view are committed too. The counts of open items in the sidebar are committed too, and Mortar is deployed to an Azure web app by a manual workflow. The version rule, the list's copy button and the changes for a narrow screen are committed too. The cards dealt into columns are committed too. A label dragged from the sidebar onto an item is accepted; the blank lines round a one-line return wait on your review. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5, the README and the reduced plan, is committed too, which ends that piece of work. The cards page's layouts and its remembered view are committed too. The counts of open items in the sidebar are committed too, and Mortar is deployed to an Azure web app by a manual workflow. The version rule, the list's copy button and the changes for a narrow screen are committed too. The cards dealt into columns are committed too. The label dragged from the sidebar onto an item is committed too. The roadmap was reordered: M2 is everyday use, and its first step, search, waits on your review. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,8 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Review: blank lines round a one-line return (0.1.4.1).** Whitespace only, in eight files, with the rule in the instruction file. The label dragged from the sidebar (0.1.4.0) is tested by you and accepted; it is in the same uncommitted change. `Cards` stays at NDepend's 20 methods: split it into components when a change needs more, or accept the issue then.
-- Hosting is yours to research (D14). The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
+- **Review: search, and icons in the cards' "Labels" menu (0.1.5.0).** Type in the top bar's box and press Enter: every word must be in a title or in the notes, and the archive is searched too. The "Labels" menu of the cards page has an icon per choice. No SQL script is needed. You chose search as M2's first step; the order of the rest is still my proposal.
+- Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
 
@@ -39,38 +39,45 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 7.1, the changes from your review of step 7 and NDepend (2026-12-06).
     - ✅ Step 7.2, the refactors R1 to R6 and slower ground leaves (2026-12-06).
     - ✅ Step 7.3, a base component for cancellation (2026-12-06).
-- ⬜ **M2, the card view and saved views**:
-    - ⬜ The masonry card wall over the same query as the list.
-    - ⬜ Saved views: a filter with a layout, list or cards.
+- ⬜ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (proposed 2026-12-07 in this order, when sharing was put last):
+    - 🟡 Search: the box in the top bar, over titles and notes (built 2026-12-07, waits on review). Full-text search can replace the query later.
+    - ⬜ "New item" in the sidebar, disabled until now: capture from any page, with the project chosen.
+    - ⬜ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu. Needs a SQL script.
+    - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`).
     - ⬜ Keyboard shortcuts in the list.
-- ⬜ **M3, sharing**:
-    - ⬜ Project members with a role; visibility checked per project membership.
-    - ⬜ An invitation by email address.
-- ⬜ **M4, GitHub Issues**:
+    - ⬜ A project's colour in the sidebar.
+- ⬜ **M3, the card wall and saved views**:
+    - ⬜ The masonry card wall over the same query as the list. The cards page with its views covers part of this since M1; ask before building whether the wall is still wanted.
+    - ⬜ Saved views: a filter with a layout, list or cards.
+- ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
+- ⬜ **M6, sharing** - low priority by the maintainer's decision (2026-12-07), so last:
+    - ⬜ Project members with a role; visibility checked per project membership.
+    - ⬜ An invitation by email address.
 - ✅ **The welcome page and the demo** - no milestone number (done 2026-12-07); what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
     - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
     - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
     - ✅ Step 3, the demo's content and its rebuild (2026-12-07).
     - ✅ Step 4, the way in and the shell (2026-12-07).
     - ✅ Step 5, the notes and the README (2026-12-07).
-- ⏸ **Hosting** - no milestone number, since it can happen any time after M1; yours to research and decide.
+- 🟡 **Hosting** - no milestone number; yours. Mortar runs on an Azure web app with Azure SQL, deployed by a manual workflow (2026-12-07). Open: a domain of its own, the browser's warning about the Azure address, the demo switched on there (`Demo:Enabled`).
 - 💡 **Unscheduled** - ideas with no milestone yet:
     - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
     - Snooze and due dates with a reminder.
     - A second sign-in provider (Microsoft, GitHub); the `UserLogin` table already allows it.
     - A second database provider (PostgreSQL), for a cheap self-hosted setup.
-    - Full-text search behind an interface.
+    - Full-text search in place of M2's simple one.
     - Personal labels that follow an item across projects, if the inbox's own labels are not enough (Q9).
 
 ## 2. Done
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-07: a blank line above every one-line `if` that returns (0.1.4.1, waits on review): 23 places in eight files, whitespace only, and the rule in the instruction file. Validated: a build with no warnings and the tests.
-- 2026-12-07: a label dragged from the sidebar onto an item (0.1.4.0, accepted, not committed yet): `LabelDrag`, a scoped service, carries the name from `NavMenu` to `Cards` and `ItemList`; `ItemService.AddLabelByNameAsync` puts on the label of that name in the item's project, makes it where the project has none, and does nothing when the item has it. Validated: a build with no warnings, 148 tests (two new for the method, its call in `ReadOnlyUserTests`), NDepend showing ND1407 alone, and in Chromium with drag events sent by script: a label onto a row of the inbox and onto items of two cards, the highlight on and off, a second drop of the same label, a drag let go nowhere. Not checked: a drag with a real mouse, Firefox, a touch screen (a row's menu labels an item there), the demo's visitor, and in the browser a project with no label of that name, which the tests cover. The sidebar's counts do not follow the drop, as with every change to an item.
+- 2026-12-07: M2, search (0.1.5.0, waits on review): the top bar's box goes to `/search?q=...` (`SearchAddress`, `Pages/Search.razor`); `ItemService.GetMatchingAsync` finds the items that hold every word in the title or the body, the archived too, a wildcard taken as written. With it, an icon per choice in the cards' "Labels" menu. Validated: a build with no warnings, 150 tests (two new), NDepend showing ND1407 alone, and in Chromium: a search typed and sent with Enter, two words in other capitals, `%`, a word nothing has, an empty box, the box emptied on another page, `/search` with no text, the menu's icons. Not checked: a narrow screen, Firefox, the demo's visitor, a long list of results, how fast it is on many items with long notes (`LIKE` reads every row of the user).
+- 2026-12-07: a blank line above every one-line `if` that returns (0.1.4.1), with the rule in the instruction file.
+- 2026-12-07: a label dragged from the sidebar onto an item (0.1.4.0): `LabelDrag` carries the name from `NavMenu` to `Cards` and `ItemList`; `ItemService.AddLabelByNameAsync` puts on the label of that name in the item's project and makes it where the project has none.
 - 2026-12-07: the cards page (0.1.3.0): the cards dealt into columns (`CardGrid`, `CardColumns`, `BreakpointWatcher`), the "Layout" button hidden below `md`. NDepend's ND1407 on `Mortar.Domain` is reported from here on and left, by your decision. You kept the four layouts for now, to try them longer.
 - 2026-12-07: a narrow screen (0.1.2.0): the item dialog's header in two lines, the light and dark switch in the user's menu, the sidebar's drawer closing after a link (`wwwroot/sidebar.js`).
 - 2026-12-07: the list of items (0.1.1.0): "Copy" puts the selected rows on the clipboard as a Markdown task list (`ItemMarkdown.ToList`); padding beside the selection boxes.

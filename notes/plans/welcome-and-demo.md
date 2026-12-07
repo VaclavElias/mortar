@@ -14,9 +14,9 @@ Not built, each small:
 
 - An image for the welcome page's Open Graph tags; a shared link shows the title and the description only.
 - The demo is off outside Development. Switching it on where Mortar is hosted is one setting, `Demo:Enabled`, and belongs to hosting, which is the maintainer's.
-- The plans of M3 and M4 each take a line: an invitation and a connected account are refused for a read-only user like every other change, and their methods get a call in `ReadOnlyUserTests`.
+- The plans of M4 (GitHub) and M6 (sharing) each take a line: an invitation and a connected account are refused for a read-only user like every other change, and their methods get a call in `ReadOnlyUserTests`.
 - The demo shows nothing of sharing or sync, since neither exists; `DemoContent` grows with them.
-- A base component that carries `IsReadOnly` was considered on 2026-12-07 and left: nine components declare the cascading parameter themselves. The time for it is a second thing most components need, or M3, which may make "may this user change this" a question per project.
+- A base component that carries `IsReadOnly` was considered on 2026-12-07 and left: nine components declare the cascading parameter themselves. The time for it is a second thing most components need, or M6, sharing, which may make "may this user change this" a question per project.
 - "New item" in the sidebar is disabled for everybody until it does something.
 
 Not checked in a browser by the assistant:

@@ -15,12 +15,13 @@ public partial class CardOptions(UserSettingsService settingsService) : Cancella
         (CardLayout.Gradual, "Gradual: 2, 3, 4, then 6 across")
     ];
 
-    private static readonly (CardLabelDisplay Display, string Text)[] _labelDisplays =
+    // Each with an icon that draws a card's row the way the choice shows it.
+    private static readonly (CardLabelDisplay Display, IconName Icon, string Text)[] _labelDisplays =
     [
-        (CardLabelDisplay.None, "Hidden"),
-        (CardLabelDisplay.Below, "Names, under the title"),
-        (CardLabelDisplay.Inline, "Names, beside the title"),
-        (CardLabelDisplay.Dots, "Coloured dots")
+        (CardLabelDisplay.None, IconName.LabelsHidden, "Hidden"),
+        (CardLabelDisplay.Below, IconName.LabelsBelow, "Names, under the title"),
+        (CardLabelDisplay.Inline, IconName.LabelsInline, "Names, beside the title"),
+        (CardLabelDisplay.Dots, IconName.LabelsDots, "Coloured dots")
     ];
 
     [Parameter]

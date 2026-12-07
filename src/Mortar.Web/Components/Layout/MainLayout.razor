@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
 @* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
 <CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
@@ -10,10 +12,12 @@
 
             <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="inbox">Mortar</a>
 
-            <label class="app-search d-flex flex-fill align-items-center gap-4 px-5 mx-auto fg-2 bg-2 rounded-pill">
-                <Icon Name="IconName.Search" />
-                <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
-            </label>
+            <form class="app-search d-flex flex-fill mx-auto fg-2 bg-2 rounded-pill" role="search" @onsubmit="Search">
+                <label class="d-flex flex-fill align-items-center gap-4 px-5">
+                    <Icon Name="IconName.Search" />
+                    <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" maxlength="@SearchAddress.TextMaxLength" @bind="_searchText" />
+                </label>
+            </form>
 
             @* On a narrow screen the switch is in the user's menu, so the search box has the room. *@
             <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-theme-toggle aria-label="Switch between light and dark">
@@ -60,6 +64,7 @@
 
 @code {
     private bool _isReadOnly;
+    private string _searchText = "";
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -67,8 +72,27 @@
     // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
     protected override async Task OnInitializedAsync()
     {
+        _searchText = SearchAddress.TextOf(Navigation);
+        Navigation.LocationChanged += OnLocationChanged;
+
         if (AuthenticationState is null) return;
 
         _isReadOnly = (await AuthenticationState).User.IsReadOnly();
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void Search()
+    {
+        if (string.IsNullOrWhiteSpace(_searchText)) return;
+
+        Navigation.NavigateTo(SearchAddress.Of(_searchText));
+    }
+
+    // The box shows what the search page shows, and is empty on every other page.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _searchText = SearchAddress.TextOf(Navigation);
+        _ = InvokeAsync(StateHasChanged);
     }
 }

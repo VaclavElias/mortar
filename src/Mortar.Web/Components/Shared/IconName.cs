@@ -22,5 +22,9 @@ public enum IconName
     Trash,
     Check,
     Close,
-    Copy
+    Copy,
+    LabelsHidden,
+    LabelsBelow,
+    LabelsInline,
+    LabelsDots
 }

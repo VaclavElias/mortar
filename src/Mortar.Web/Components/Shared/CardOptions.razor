@@ -19,9 +19,9 @@
     </button>
     <div class="menu">
         <div class="menu-header">Labels on the cards</div>
-        @foreach (var (display, text) in _labelDisplays)
+        @foreach (var (display, icon, text) in _labelDisplays)
         {
-            <button type="button" class="menu-item @(Labels == display ? "selected" : "")" aria-pressed="@(Labels == display ? "true" : "false")" @key="display" @onclick="() => SetLabelsAsync(display)">@text</button>
+            <button type="button" class="menu-item @(Labels == display ? "selected" : "")" aria-pressed="@(Labels == display ? "true" : "false")" @key="display" @onclick="() => SetLabelsAsync(display)"><Icon Name="icon" /> @text</button>
         }
     </div>
 </div>

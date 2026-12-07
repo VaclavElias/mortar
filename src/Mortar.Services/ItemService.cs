@@ -7,6 +7,9 @@ namespace Mortar.Services;
 /// </summary>
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
 {
+    private const int MaxSearchWords = 8;
+    private const string LikeEscape = "\\";
+
     /// <summary>
     /// Adds an item with the given title to the user's inbox.
     /// </summary>
@@ -69,6 +72,20 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public Task<List<Item>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
         ListAsync(items => items.Where(item => !item.IsArchived && item.Labels.Any(label => label.Name == labelName)), token);
+
+    /// <summary>
+    /// Returns the items whose title or body holds every word of the text, the archived ones too, newest first.
+    /// A text with no word finds nothing. Capitals count as the database's collation says.
+    /// </summary>
+    public Task<List<Item>> GetMatchingAsync(string? text, CancellationToken token = default)
+    {
+        var patterns = ToLikePatterns(text);
+
+        if (patterns.Count == 0) return Task.FromResult(new List<Item>());
+
+        return ListAsync(items => patterns.Aggregate(items, (matching, pattern) =>
+            matching.Where(item => EF.Functions.Like(item.Title, pattern, LikeEscape) || EF.Functions.Like(item.Body, pattern, LikeEscape))), token);
+    }
 
     /// <summary>
     /// Counts the user's open items, those neither done nor archived, for the sidebar: in the inbox, starred,
@@ -302,6 +319,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .ThenByDescending(item => item.Id)
             .ToListAsync(token);
     }
+
+    // A word is looked for as it is written: what LIKE reads as a wildcard is escaped.
+    private static List<string> ToLikePatterns(string? text) =>
+        (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MaxSearchWords)
+            .Select(word => $"%{word.Replace(LikeEscape, LikeEscape + LikeEscape).Replace("%", LikeEscape + "%").Replace("_", LikeEscape + "_").Replace("[", LikeEscape + "[")}%")
+            .ToList();
 
     private static string TrimTitle(string title)
     {

@@ -370,6 +370,48 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task ASearch_FindsEveryWord_InTheTitleOrTheBody_TheArchivedToo()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var itemService = services.GetRequiredService<ItemService>();
+        var inTitle = await itemService.CaptureAsync("Call the plumber about the boiler", token);
+        var inBody = await itemService.CaptureAsync("Kitchen", token);
+        await itemService.UpdateAsync(inBody.Id, "Kitchen", "The PLUMBER said the boiler is fine.", token);
+        var archived = await itemService.CaptureAsync("Boiler manual from the plumber", token);
+        await itemService.SetArchivedAsync(archived.Id, true, token);
+        await itemService.CaptureAsync("Call the plumber", token);
+        await strangerServices.GetRequiredService<ItemService>().CaptureAsync("The plumber and the boiler", token);
+
+        var found = await itemService.GetMatchingAsync("  boiler   plumb ", token);
+
+        found.Select(item => item.Id).Should().Equal(archived.Id, inBody.Id, inTitle.Id);
+        found.Should().OnlyContain(item => item.Projects.Count == 1);
+    }
+
+    [Fact]
+    public async Task ASearch_TakesAWildcardAsItIsWritten_AndFindsNothingWithoutAWord()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var percent = await itemService.CaptureAsync("Save 20% on paint", token);
+        var underscore = await itemService.CaptureAsync("Rename user_id", token);
+        var bracket = await itemService.CaptureAsync("Tidy [draft] notes", token);
+        await itemService.CaptureAsync("Plain", token);
+
+        (await itemService.GetMatchingAsync("%", token)).Select(item => item.Id).Should().Equal(percent.Id);
+        (await itemService.GetMatchingAsync("r_i", token)).Select(item => item.Id).Should().Equal(underscore.Id);
+        (await itemService.GetMatchingAsync("[draft]", token)).Select(item => item.Id).Should().Equal(bracket.Id);
+        (await itemService.GetMatchingAsync("   ", token)).Should().BeEmpty();
+        (await itemService.GetMatchingAsync(null, token)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
     {
         var token = TestContext.Current.CancellationToken;
