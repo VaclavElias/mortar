@@ -12,10 +12,12 @@
 
             <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="inbox">Mortar</a>
 
-            <form class="app-search d-flex flex-fill mx-auto fg-2 bg-2 rounded-pill" role="search" @onsubmit="Search">
+            @* The browser's "search" event says the box was emptied by its cross or by Esc, and Blazor has no handler
+               for it: it resets the form, which Blazor hears. Chromium and Safari have the event; Firefox does not. *@
+            <form class="app-search d-flex flex-fill mx-auto fg-2 bg-2 rounded-pill" role="search" @onsubmit="Search" @onreset="ClearSearch">
                 <label class="d-flex flex-fill align-items-center gap-4 px-5">
                     <Icon Name="IconName.Search" />
-                    <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" maxlength="@SearchAddress.TextMaxLength" @bind="_searchText" />
+                    <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" maxlength="@SearchAddress.TextMaxLength" onsearch="if (!this.value) this.form.reset();" @bind="_searchText" />
                 </label>
             </form>
 
@@ -65,6 +67,7 @@
 @code {
     private bool _isReadOnly;
     private string _searchText = "";
+    private string? _pageBeforeSearch;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -72,7 +75,7 @@
     // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
     protected override async Task OnInitializedAsync()
     {
-        _searchText = SearchAddress.TextOf(Navigation);
+        ShowLocation();
         Navigation.LocationChanged += OnLocationChanged;
 
         if (AuthenticationState is null) return;
@@ -89,10 +92,29 @@
         Navigation.NavigateTo(SearchAddress.Of(_searchText));
     }
 
-    // The box shows what the search page shows, and is empty on every other page.
+    // An emptied box ends the search: back to the page it started from, or to the inbox when the search page
+    // was the first one opened. On another page there is nothing to leave.
+    private void ClearSearch()
+    {
+        _searchText = "";
+
+        if (!SearchAddress.IsShownBy(Navigation)) return;
+
+        Navigation.NavigateTo(_pageBeforeSearch ?? "inbox");
+    }
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        _searchText = SearchAddress.TextOf(Navigation);
+        ShowLocation();
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    // The box shows what the search page shows, and is empty on every other page, which is remembered
+    // as the one to go back to: a second search does not replace it.
+    private void ShowLocation()
+    {
+        _searchText = SearchAddress.TextOf(Navigation);
+
+        if (!SearchAddress.IsShownBy(Navigation)) _pageBeforeSearch = Navigation.Uri;
     }
 }

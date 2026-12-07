@@ -22,11 +22,22 @@ internal static class SearchAddress
     /// </summary>
     internal static string TextOf(NavigationManager navigation)
     {
+        if (!IsShownBy(navigation)) return "";
+
+        var address = navigation.ToAbsoluteUri(navigation.Uri);
+
+        return QueryHelpers.ParseQuery(address.Query).TryGetValue(TextName, out var text) ? text.ToString() : "";
+    }
+
+    /// <summary>
+    /// Whether the page the browser shows is the search page.
+    /// </summary>
+    internal static bool IsShownBy(NavigationManager navigation)
+    {
         ArgumentNullException.ThrowIfNull(navigation);
 
         var address = navigation.ToAbsoluteUri(navigation.Uri);
-        var isSearch = navigation.ToBaseRelativePath(address.GetLeftPart(UriPartial.Path)).Equals(Path, StringComparison.OrdinalIgnoreCase);
 
-        return isSearch && QueryHelpers.ParseQuery(address.Query).TryGetValue(TextName, out var text) ? text.ToString() : "";
+        return navigation.ToBaseRelativePath(address.GetLeftPart(UriPartial.Path)).Equals(Path, StringComparison.OrdinalIgnoreCase);
     }
 }
