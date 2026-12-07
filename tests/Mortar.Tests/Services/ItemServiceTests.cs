@@ -9,8 +9,12 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var _ = services;
         var itemService = services.GetRequiredService<ItemService>();
+        var timesRaised = 0;
+        itemService.Captured += () => timesRaised++;
 
         var captured = await itemService.CaptureAsync("  Renew the car insurance  ", token);
+
+        timesRaised.Should().Be(1);
 
         await using var context = database.CreateContext();
         var stored = await context.Items.Include(item => item.Projects).SingleAsync(item => item.Id == captured.Id, token);

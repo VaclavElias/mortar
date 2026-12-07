@@ -63,7 +63,8 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     protected override async Task OnInitializedAsync()
     {
-        labelService.Changed += OnLabelsChanged;
+        labelService.Changed += OnChanged;
+        itemService.Captured += OnChanged;
         labelDrag.Ended += OnSidebarDragEnded;
 
         await ReloadAsync();
@@ -73,13 +74,15 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     {
         if (isDisposing)
         {
-            labelService.Changed -= OnLabelsChanged;
+            labelService.Changed -= OnChanged;
+            itemService.Captured -= OnChanged;
             labelDrag.Ended -= OnSidebarDragEnded;
         }
 
         base.Dispose(isDisposing);
     }
 
+    // The list loads the new item when it hears of it, as it does one added from the sidebar.
     private async Task AddAsync()
     {
         if (string.IsNullOrWhiteSpace(_newTitle)) return;
@@ -94,8 +97,6 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         }
 
         _newTitle = "";
-
-        await ReloadAsync();
     }
 
     // A ticked item stays where it is until the list is next loaded, so a wrong tick is easy to undo.
@@ -194,8 +195,9 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         StateHasChanged();
     });
 
-    // A label changed in the bar above the list: the event comes from that code, so go back through the renderer.
-    private void OnLabelsChanged() => _ = InvokeAsync(async () =>
+    // A label changed in the bar above the list, or an item was added, here or from the sidebar:
+    // the event comes from that code, so go back through the renderer.
+    private void OnChanged() => _ = InvokeAsync(async () =>
     {
         await ReloadAsync();
         StateHasChanged();

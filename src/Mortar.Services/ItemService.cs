@@ -11,6 +11,12 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     private const string LikeEscape = "\\";
 
     /// <summary>
+    /// Raised after an item is captured, so a component that lists items or counts them can load them again.
+    /// A change to an item that exists does not raise it: whoever makes one reloads what it shows.
+    /// </summary>
+    public event Action? Captured;
+
+    /// <summary>
     /// Adds an item with the given title to the user's inbox.
     /// </summary>
     public Task<Item> CaptureAsync(string title, CancellationToken token = default) =>
@@ -38,6 +44,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         context.Items.Add(item);
         await context.SaveChangesAsync(token);
+
+        Captured?.Invoke();
 
         return item;
     }

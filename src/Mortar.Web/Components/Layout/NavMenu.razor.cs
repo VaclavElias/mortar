@@ -22,6 +22,12 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
+    /// <summary>
+    /// Raised by the "New item" button. The shell shows the dialog, outside the drawer the sidebar is on a narrow screen.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnNewItem { get; set; }
+
     private enum RowKind
     {
         Project,
@@ -39,6 +45,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         projectService.Changed += OnChanged;
         viewService.Changed += OnChanged;
         labelService.Changed += OnChanged;
+        itemService.Captured += OnChanged;
 
         await LoadAsync();
     }
@@ -50,6 +57,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
             projectService.Changed -= OnChanged;
             viewService.Changed -= OnChanged;
             labelService.Changed -= OnChanged;
+            itemService.Captured -= OnChanged;
         }
 
         base.Dispose(isDisposing);
@@ -105,7 +113,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         CloseRow();
     }
 
-    // A project, a view or a label changed, here or on a page: the event comes from that code, so go back through the renderer.
+    // A project, a view or a label changed or an item was added, here or on a page: the event comes from that code, so go back through the renderer.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
         await LoadAsync();

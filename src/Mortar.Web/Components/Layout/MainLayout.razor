@@ -39,7 +39,7 @@
                     </div>
 
                     <div class="drawer-body">
-                        <NavMenu />
+                        <NavMenu OnNewItem="() => _isAddingItem = true" />
                     </div>
                 </dialog>
             </aside>
@@ -56,6 +56,12 @@
             <AppFooter />
         </footer>
     </div>
+
+    @* Asked for by the sidebar's button, and shown here: on a narrow screen the sidebar is a drawer, which closes. *@
+    @if (_isAddingItem)
+    {
+        <NewItemDialog OnClosed="() => _isAddingItem = false" />
+    }
 </CascadingValue>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -66,6 +72,7 @@
 
 @code {
     private bool _isReadOnly;
+    private bool _isAddingItem;
     private string _searchText = "";
     private string? _pageBeforeSearch;
 

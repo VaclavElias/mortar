@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Review: search, and icons in the cards' "Labels" menu (0.1.5.1).** Type in the top bar's box and press Enter: every word must be in a title or in the notes, and the archive is searched too. The cross or Esc ends the search and goes back to the page it started from. The "Labels" menu of the cards page has an icon per choice. No SQL script is needed. You chose search as M2's first step; the order of the rest is still my proposal.
+- **Review: "New item" in the sidebar (0.1.6.0).** The button opens a small dialog on any page: type a title, pick the inbox or a project (a project's own page picks it for you) and press Enter. The page and the sidebar's counts show the item at once. No SQL script is needed. Two things to say yes or no to: the dialog closes after one item, and it has no notes or labels, which the item's own dialog has. The order of M2's other steps is still my proposal.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -40,10 +40,10 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 7.2, the refactors R1 to R6 and slower ground leaves (2026-12-06).
     - ✅ Step 7.3, a base component for cancellation (2026-12-06).
 - ⬜ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (proposed 2026-12-07 in this order, when sharing was put last):
-    - 🟡 Search: the box in the top bar, over titles and notes (built 2026-12-07, waits on review). Full-text search can replace the query later.
-    - ⬜ "New item" in the sidebar, disabled until now: capture from any page, with the project chosen.
+    - ✅ Search: the box in the top bar, over titles and notes (2026-12-07). Full-text search can replace the query later.
+    - 🟡 "New item" in the sidebar: capture from any page, with the project chosen (built 2026-12-07, waits on review).
     - ⬜ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu. Needs a SQL script.
-    - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`).
+    - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`). They follow a new item already, through `ItemService.Captured`.
     - ⬜ Keyboard shortcuts in the list.
     - ⬜ A project's colour in the sidebar.
 - ⬜ **M3, the card wall and saved views**:
@@ -75,8 +75,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-07: search ends with the box's cross or Esc (0.1.5.1, waits on review): back to the page the search started from, also after several searches, or to the inbox when the search page was opened first. Validated: a build with no warnings, 150 tests, NDepend showing ND1407 alone, and in Chromium with real keys and clicks: Esc after two searches, the cross, Esc on a search opened by its address, Esc in an empty box. Firefox has neither the cross nor the event, by your decision for now.
-- 2026-12-07: M2, search (0.1.5.0, waits on review): the top bar's box goes to `/search?q=...` (`SearchAddress`, `Pages/Search.razor`); `ItemService.GetMatchingAsync` finds the items that hold every word in the title or the body, the archived too, a wildcard taken as written. With it, an icon per choice in the cards' "Labels" menu. Validated: a build with no warnings, 150 tests (two new), NDepend showing ND1407 alone, and in Chromium: a search typed and sent with Enter, two words in other capitals, `%`, a word nothing has, an empty box, the box emptied on another page, `/search` with no text, the menu's icons. Not checked: a narrow screen, Firefox, the demo's visitor, a long list of results, how fast it is on many items with long notes (`LIKE` reads every row of the user).
+- 2026-12-07: M2, "New item" in the sidebar (0.1.6.0, waits on review): `NewItemDialog`, shown by `MainLayout` when `NavMenu` asks, captures into the inbox or one project; `ItemService.Captured` tells `ItemList`, `Cards` and `NavMenu`, which load again, so a list's and a card's own add box no longer reload by themselves and the sidebar's counts follow every new item. Validated: a build with no warnings, 150 tests (one now also checks the event), NDepend showing ND1407 alone, and in Chromium with real keys and clicks: an item into the inbox from the inbox, into a project from its page with the project chosen already, into a project from the cards page by its chip and the "Add" button, Esc with a title typed adding nothing, the list's own add box, and at 375px from the drawer, which closes. Not checked: the demo's visitor (the button is disabled by the same attribute as "New project"), Firefox, a card's own add box, a project deleted while the dialog is open. Known: on a narrow screen the page behind the dialog can scroll, since the closing drawer takes Bootstrap's `dialog-open` class off `<html>`.
+- 2026-12-07: M2, search (0.1.5.1): the top bar's box goes to `/search?q=...`; `ItemService.GetMatchingAsync` finds the items that hold every word in the title or the body, the archived too. The cross or Esc ends the search and goes back to the page it started from. With it, an icon per choice in the cards' "Labels" menu. Firefox has neither the cross nor the event, by your decision for now.
 - 2026-12-07: a blank line above every one-line `if` that returns (0.1.4.1), with the rule in the instruction file.
 - 2026-12-07: a label dragged from the sidebar onto an item (0.1.4.0): `LabelDrag` carries the name from `NavMenu` to `Cards` and `ItemList`; `ItemService.AddLabelByNameAsync` puts on the label of that name in the item's project and makes it where the project has none.
 - 2026-12-07: the cards page (0.1.3.0): the cards dealt into columns (`CardGrid`, `CardColumns`, `BreakpointWatcher`), the "Layout" button hidden below `md`. NDepend's ND1407 on `Mortar.Domain` is reported from here on and left, by your decision. You kept the four layouts for now, to try them longer.

@@ -45,6 +45,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         projectService.Changed += OnChanged;
         viewService.Changed += OnChanged;
+        itemService.Captured += OnChanged;
         labelDrag.Ended += OnChanged;
     }
 
@@ -84,14 +85,15 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         {
             projectService.Changed -= OnChanged;
             viewService.Changed -= OnChanged;
+            itemService.Captured -= OnChanged;
             labelDrag.Ended -= OnChanged;
         }
 
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar, or a label dragged from the sidebar was dropped
-    // or let go: the event comes from that code, so go back through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
+    // A project or a view changed, here, in the row of tabs or in the sidebar, an item was added, or a label dragged from the sidebar
+    // was dropped or let go: the event comes from that code, so go back through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
         if (_view is { } shown)
@@ -152,15 +154,13 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         if (key == "Escape" && _newTitles.ContainsKey(project.Id)) ToggleAdding(project);
     }
 
-    // The box stays open after an item is added, ready for the next one.
+    // The box stays open after an item is added, ready for the next one. The cards load the new item when they hear of it.
     private async Task AddAsync(Project project)
     {
         if (!_newTitles.TryGetValue(project.Id, out var title) || string.IsNullOrWhiteSpace(title)) return;
 
         await itemService.CaptureAsync(title, project.Id, DisposalToken);
         _newTitles[project.Id] = "";
-
-        await ReloadAsync();
     }
 
     // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.

@@ -17,7 +17,7 @@ Not built, each small:
 - The plans of M4 (GitHub) and M6 (sharing) each take a line: an invitation and a connected account are refused for a read-only user like every other change, and their methods get a call in `ReadOnlyUserTests`.
 - The demo shows nothing of sharing or sync, since neither exists; `DemoContent` grows with them.
 - A base component that carries `IsReadOnly` was considered on 2026-12-07 and left: nine components declare the cascading parameter themselves. The time for it is a second thing most components need, or M6, sharing, which may make "may this user change this" a question per project.
-- "New item" in the sidebar is disabled for everybody until it does something.
+- "New item" in the sidebar is disabled for the demo's visitor like every control that creates something; not checked in a browser as that visitor.
 
 Not checked in a browser by the assistant:
 
