@@ -6,7 +6,8 @@ namespace Mortar.Web.Components.Pages;
 /// <summary>
 /// The projects as cards with their items: all of them, or those of one view. An item is dragged from one card
 /// to another to move it, and a card's add button opens a box that captures straight into that project.
-/// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>.
+/// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
+/// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
 /// </summary>
 public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {

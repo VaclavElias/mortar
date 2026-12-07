@@ -23,98 +23,94 @@ else if (_view is { Projects.Count: 0 })
 
 @if (_projects is not null)
 {
-    @* Each column takes the height of its own card, so cards do not stretch to the tallest in their row. *@
-    <div class="row g-5 align-items-start">
-        @foreach (var project in _projects)
-        {
+    <CardGrid Cards="_projects" Layout="_cardLayout" Context="project">
+        @{
             var isAdding = _newTitles.ContainsKey(project.Id);
+        }
 
-            <div class="@CardOptions.ColumnsOf(_cardLayout)" @key="project.Id">
-                @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
-                <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)">
-                    <header class="card-header flex-row align-items-center gap-3 @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")">
-                        <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
+        @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
+        <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)" @key="@($"card-{project.Id}")">
+            <header class="card-header flex-row align-items-center gap-3 @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")">
+                <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
-                        @if (project.IsInbox)
+                @if (project.IsInbox)
+                {
+                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="inbox">Inbox</a>
+                }
+                else
+                {
+                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")">@project.Name</a>
+                }
+
+                <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "Add an item")" disabled="@IsReadOnly" @onclick="() => ToggleAdding(project)">
+                    <Icon Name="IconName.Plus" />
+                </button>
+                <span class="badge theme-secondary">@project.Items.Count</span>
+            </header>
+
+            <div class="card-body p-2">
+                @if (isAdding)
+                {
+                    <form class="d-flex gap-2" @onsubmit="() => AddAsync(project)">
+                        <input type="text" class="form-control form-control-sm" placeholder="Add an item" aria-label="Add an item to @project.Name" maxlength="@Item.TitleMaxLength" @ref="_titleInputs[project.Id]" @bind="_newTitles[project.Id]" @bind:event="oninput" @onkeydown="@(args => CloseOnEscape(args.Key, project))" />
+                        <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_newTitles[project.Id])">Add</button>
+                    </form>
+                }
+
+                @if (project.Items.Count > 0)
+                {
+                    <ul class="list-unstyled vstack gap-2 mb-0">
+                        @foreach (var item in project.Items)
                         {
-                            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="inbox">Inbox</a>
-                        }
-                        else
-                        {
-                            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")">@project.Name</a>
-                        }
-
-                        <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "Add an item")" disabled="@IsReadOnly" @onclick="() => ToggleAdding(project)">
-                            <Icon Name="IconName.Plus" />
-                        </button>
-                        <span class="badge theme-secondary">@project.Items.Count</span>
-                    </header>
-
-                    <div class="card-body p-2">
-                        @if (isAdding)
-                        {
-                            <form class="d-flex gap-2" @onsubmit="() => AddAsync(project)">
-                                <input type="text" class="form-control form-control-sm" placeholder="Add an item" aria-label="Add an item to @project.Name" maxlength="@Item.TitleMaxLength" @ref="_titleInputs[project.Id]" @bind="_newTitles[project.Id]" @bind:event="oninput" @onkeydown="@(args => CloseOnEscape(args.Key, project))" />
-                                <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_newTitles[project.Id])">Add</button>
-                            </form>
-                        }
-
-                        @if (project.Items.Count > 0)
-                        {
-                            <ul class="list-unstyled vstack gap-2 mb-0">
-                                @foreach (var item in project.Items)
+                            <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
+                                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
+                                @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                 {
-                                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag">
-                                        <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
-                                        @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
-                                        {
-                                            <div class="vstack gap-1 min-w-0 py-1">
-                                                <span role="button" tabindex="0" class="card-item-title text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
+                                    <div class="vstack gap-1 min-w-0 py-1">
+                                        <span role="button" tabindex="0" class="card-item-title text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
 
-                                                <div class="d-flex flex-wrap gap-1">
-                                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
-                                                    {
-                                                        <LabelBadge Label="label" @key="label.Id" />
-                                                    }
-                                                </div>
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
-                                        }
-
-                                        @if (_labelDisplay == CardLabelDisplay.Inline)
-                                        {
+                                        <div class="d-flex flex-wrap gap-1">
                                             @foreach (var label in item.Labels.OrderBy(label => label.Name))
                                             {
                                                 <LabelBadge Label="label" @key="label.Id" />
                                             }
-                                        }
-                                        else if (_labelDisplay == CardLabelDisplay.Dots)
-                                        {
-                                            @foreach (var label in item.Labels.OrderBy(label => label.Name))
-                                            {
-                                                <span class="label-dot flex-shrink-0 rounded-circle @label.Colour.ThemeClass()" role="img" aria-label="@label.Name" title="@label.Name" @key="label.Id"></span>
-                                            }
-                                        }
-
-                                        <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" @onclick="() => ArchiveAsync(item)">
-                                            <Icon Name="IconName.Archive" />
-                                        </button>
-                                    </li>
+                                        </div>
+                                    </div>
                                 }
-                            </ul>
+                                else
+                                {
+                                    <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
+                                }
+
+                                @if (_labelDisplay == CardLabelDisplay.Inline)
+                                {
+                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                                    {
+                                        <LabelBadge Label="label" @key="label.Id" />
+                                    }
+                                }
+                                else if (_labelDisplay == CardLabelDisplay.Dots)
+                                {
+                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
+                                    {
+                                        <span class="label-dot flex-shrink-0 rounded-circle @label.Colour.ThemeClass()" role="img" aria-label="@label.Name" title="@label.Name" @key="label.Id"></span>
+                                    }
+                                }
+
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" @onclick="() => ArchiveAsync(item)">
+                                    <Icon Name="IconName.Archive" />
+                                </button>
+                            </li>
                         }
-                        else if (!isAdding)
-                        {
-                            <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
-                        }
-                    </div>
-                </section>
+                    </ul>
+                }
+                else if (!isAdding)
+                {
+                    <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
+                }
             </div>
-        }
-    </div>
+        </section>
+    </CardGrid>
 }
 
 @if (_openItemId is { } openItemId)
