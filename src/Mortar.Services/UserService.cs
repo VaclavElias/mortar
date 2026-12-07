@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Logging;
+
 namespace Mortar.Services;
 
 /// <summary>
 /// Finds the user behind an external sign-in, and creates the user with an inbox the first time.
 /// </summary>
-public class UserService(IDbContextFactory<MortarDbContext> contextFactory, TimeProvider timeProvider)
+public class UserService(IDbContextFactory<MortarDbContext> contextFactory, TimeProvider timeProvider, ILogger<UserService> logger)
 {
     /// <summary>
     /// Returns the user for the sign-in, looked up by provider and provider key only. A first sign-in creates
@@ -26,6 +28,8 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
         user.Email = login.Email;
         user.AvatarUrl = login.AvatarUrl;
         await context.SaveChangesAsync(token);
+
+        logger.LogInformation("User {UserId} signed in with {Provider}.", user.Id, login.Provider);
 
         return user;
     }
@@ -66,6 +70,8 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
 
             return existing;
         }
+
+        logger.LogInformation("User {UserId} was created at a first sign-in with {Provider}.", user.Id, login.Provider);
 
         return user;
     }

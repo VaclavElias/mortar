@@ -1,6 +1,6 @@
 # The welcome page and the demo
 
-A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; step 1 is built and committed, step 2 is built and waits on review, the rest is not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
+A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; steps 1 and 2 are built and committed, step 3 is built and waits on review, the rest is not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
 
 ## Goal
 
@@ -52,17 +52,17 @@ Built in step 2. Hiding buttons is not enough: the server refuses.
 
 ### The content
 
-Code, in `DemoContent.cs` beside the service, so it follows the model and breaks at compile time when the model changes.
+Built in step 3. Code, in `DemoContent.cs` beside the service, so it follows the model and breaks at compile time when the model changes.
 
 - **Projects**, seven with a colour each: Household, Shopping, Home DIY, The cabin, Website relaunch (the dev work), Lisbon with friends (the travel), Reading. The inbox has a handful of unsorted items, so the inbox rule shows.
 - **Views**: Home (Household, Shopping, Home DIY, The cabin), Work (Website relaunch), This week (a mix).
-- **Labels**: each project's default four, with a few of its own (Shopping: `groceries`, `hardware`; Website relaunch: `bug`, `design`), in different colours.
-- **Items**, about 80: some done, some starred, a few archived, several in two projects (paint is in Home DIY and Shopping; a cabin weekend is in The cabin and Lisbon with friends), several labelled, a few with Markdown notes that show a list, a link and a table. Creation times are spread over the weeks before the demo is built.
+- **Labels**: each project's default four, with a few of its own (Shopping: `groceries`, `hardware`; Website relaunch: `bug`, `design`; Lisbon with friends: `booked`), in different colours.
+- **Items**, 86: some done, some starred, a few archived, several in two projects (paint is in Home DIY and Shopping; a cabin weekend is in The cabin and Lisbon with friends), several labelled, a few with Markdown notes that show a list, a link and a table. Creation times are spread over the weeks before the demo is built.
 
 ### Building and rebuilding it
 
 - **`DemoService`** in `Mortar.Services`: `EnsureAsync` builds the user, the login, the inbox, the projects, labels, views and items as one graph and saves once, the way `UserService.SignInAsync` creates a first user; `GetUserAsync` gives the endpoint the user to sign in.
-- **When.** At start-up while `Demo:Enabled` is true. The demo is rebuilt when the login's key is not `DemoContent.Version`, so a changed content replaces the old one, or when the user is older than `Demo:RebuildAfterDays` (30), so the dates do not grow stale. A rebuild deletes the old demo user first: `Projects`, `Items` and `Views` do not cascade from `Users`, so the items, the views and the projects go first, then the user, in one transaction. `RejectUnknownUserAsync` already signs out a cookie whose user is gone, so a visitor in a demo that was rebuilt lands on the welcome page.
+- **When.** As the app starts while `Demo:Enabled` is true, by `DemoBuilder`, a background service: beside the start and not before it, so a database that is away does not hold the start up, and a failure is logged and leaves the app without a demo until the next start. The demo is rebuilt when the login's key is not `DemoContent.Version`, so a changed content replaces the old one, or when the user is older than `Demo:RebuildAfterDays` (30), so the dates do not grow stale. A rebuild deletes the old demo user first: `Projects`, `Items` and `Views` do not cascade from `Users`, so the items, the views and the projects go first, then the user, in one transaction. `RejectUnknownUserAsync` already signs out a cookie whose user is gone, so a visitor in a demo that was rebuilt lands on the welcome page.
 - **Configuration.** A `Demo` section (`DemoOptions`): `Enabled` and `RebuildAfterDays`. With `Enabled` false the button is not shown, the endpoint is not mapped and nothing is built.
 
 ## Steps
@@ -70,8 +70,8 @@ Code, in `DemoContent.cs` beside the service, so it follows the model and breaks
 Each is a change you can review and commit by itself.
 
 1. ✅ **The welcome page.** Built 2026-12-06. `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
-2. 🟡 **Read only.** Built 2026-12-06, waiting on review. The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
-3. ⬜ **The demo's content.** `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
+2. ✅ **Read only.** Built 2026-12-06. The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
+3. 🟡 **The demo's content.** Built 2026-12-07, waiting on review. `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
 4. ⬜ **The way in and the shell.** `GET /auth/demo`, the button, the line above the page, the disabled controls, the message when a change is refused.
 5. ⬜ **Notes.** `copilot-instructions.md`, the README's feature list, `now.md`.
 
@@ -101,4 +101,4 @@ Each has a planned answer; say only where you want another.
 
 - A changing method without the guard lets a visitor write to the one demo everybody sees. The tests in step 2 are what stands against it, and the monthly rebuild is what repairs it.
 - The demo content is code that follows the model: a new required column breaks it at compile time or in its tests, which is the reason it has tests.
-- The build at start-up adds a query to every start, and a rebuild a few hundred inserts once a month: small, but it runs before the first request is served, so it must not fail the start when the database is away; it logs and gives up, and the demo button then finds no demo user and says so.
+- The build adds a query to every start, and a rebuild a few hundred inserts once a month. It runs beside the start; when it fails it logs and gives up, and the demo button then finds no demo user and must say so (step 4).

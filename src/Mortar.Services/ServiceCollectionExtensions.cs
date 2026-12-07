@@ -25,7 +25,9 @@ public static class ServiceCollectionExtensions
             .PersistKeysToDbContext<MortarDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<DemoOptions>();
         services.AddScoped<CurrentUser>();
+        services.AddScoped<DemoService>();
         services.AddScoped<ItemService>();
         services.AddScoped<LabelService>();
         services.AddScoped<ProjectService>();

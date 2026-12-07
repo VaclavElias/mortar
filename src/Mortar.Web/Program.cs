@@ -20,6 +20,14 @@ builder.Services.AddMortarServices(connectionString);
 builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
 
+var demoSection = builder.Configuration.GetSection(DemoOptions.SectionName);
+builder.Services.Configure<DemoOptions>(demoSection);
+
+if (demoSection.GetValue<bool>(nameof(DemoOptions.Enabled)))
+{
+    builder.Services.AddHostedService<DemoBuilder>();
+}
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

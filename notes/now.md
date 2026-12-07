@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-06: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). Step 2 waits on you: a read-only user, for whom the services refuse every change. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. Step 3 waits on you: the demo's content, built when the app starts. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,9 +10,9 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit step 2 of the welcome page and the demo (2026-12-06), with no script to run: the read-only guard in the services and its tests; see the first line of Section 2. Nothing uses it yet, so the app looks and behaves as before.
+- Review and commit step 3 of the welcome page and the demo (2026-12-07), with no script to run: the demo's content and the service that builds it; see the first line of Section 2. The demo is on in Development, so the next start of the app adds one user, "Demo visitor", with 8 projects, 3 views and 86 items to your `Mortar` database. Nobody can sign in as it until step 4; set `Demo:Enabled` to `false` in `appsettings.Development.json` to keep it out. The content is yours to read in `DemoContent.cs`: names, wording, anything to add or drop (Q25).
 - The ground leaves behind the welcome page now take about twice as long as before. Say how it looks.
-- The welcome page and the demo: [plans/welcome-and-demo.md](plans/welcome-and-demo.md). Steps 1 and 2 are built; steps 3 to 5 (the demo's content, the way in with the shell, the notes) follow on your "go" after the review. Q22 to Q25 there each have a planned answer, which I follow unless you say otherwise.
+- The welcome page and the demo: [plans/welcome-and-demo.md](plans/welcome-and-demo.md). Steps 1 to 3 are built; steps 4 and 5 (the way in with the shell, the notes) follow on your "go" after the review. Q22 to Q25 there each have a planned answer, which I follow unless you say otherwise.
 - Hosting is yours to research (D14).
 
 ## 1. Roadmap
@@ -54,8 +54,8 @@ The milestone in hand first, then the next ones in the order I think they should
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **The welcome page and the demo** - no milestone number; the plan is [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
     - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
-    - 🟡 Step 2, read only: the guard in every changing service method (2026-12-06, waiting on your review).
-    - ⬜ Step 3, the demo's content and its rebuild.
+    - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
+    - 🟡 Step 3, the demo's content and its rebuild (2026-12-07, waiting on your review).
     - ⬜ Step 4, the way in and the shell.
     - ⬜ Step 5, the notes.
 - ⏸ **Hosting** - no milestone number, since it can happen any time after M1; yours to research and decide.
@@ -71,7 +71,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-06: the welcome page and the demo, step 2, waiting on review. A user can be read only: `MortarPrincipal.Create(user, isReadOnly: true)` adds a claim and `IsReadOnly()` reads it. `CurrentUser` has `IsReadOnlyAsync`, `GetIdForWritingAsync`, which gives no id to a read-only user and raises `ChangeRefused`, and `GetIdForCreatingAsync`, which throws for one. The 27 public methods of the five services that change something each ask through one of the two, in one changed line; a query still asks `GetIdAsync`. `LabelService.RenameAsync` answers `true` for a read-only user, as for a label that is gone. Nothing signs anybody in as read only yet. Tests, in `ReadOnlyUserTests`: each of the 27 methods is called for a read-only user and no row of theirs differs afterwards, the creating ones throw, and the refusal is raised once; the same call for an ordinary user does change something, so no call is an empty proof; a method without a call there fails a test that lists the services' methods by reflection. Validation: build with no warnings, 128 tests pass (109 against LocalDB), NDepend's issue check reports 0 issues. Not run in the browser: nothing a user sees has changed.
+- 2026-12-07: the welcome page and the demo, step 3, waiting on review. `DemoContent` is the demo as code: seven projects with a colour each beside the inbox, three views and 86 items, some done, starred or archived, some in two projects, some with Markdown notes. `DemoService.EnsureAsync` builds it as one user whose login has the provider `demo` and the content's version as its key, and replaces it, in one transaction, when the version differs or the user is older than `Demo:RebuildAfterDays`; `GetUserAsync` gives the user. `DemoBuilder`, a background service registered only while `Demo:Enabled` is true, runs it beside the start, not before it, so a database that is away does not hold the start up: a change from the plan. The demo is on in Development and off otherwise (Q24). `UserService` now logs a sign-in and a first sign-in, which NDepend asked for. Nobody can sign in to the demo yet. Validation: build with no warnings, 133 tests pass (114 against LocalDB), NDepend's issue check reports 0 issues, with `DemoContent`'s size and its `Add` accepted in `GlobalSuppression.cs`; the app started against a throwaway database: the first start logged "The demo is built" and left 1 user, 8 projects, 37 labels, 3 views and 86 items, the second logged "already there" and added nothing, a start with the demo off did nothing, and a start with no database logged the failure and still listened. Not checked: how the content looks in the app, since nobody can sign in to it before step 4; two instances starting at once, where the login's key lets one win and the other logs a failure.
+- 2026-12-06: the welcome page and the demo, step 2: the read-only claim, `CurrentUser.GetIdForWritingAsync` and `GetIdForCreatingAsync` in the 27 changing service methods, and `ReadOnlyUserTests`.
 - 2026-12-06: the welcome page and the demo, step 1: `Welcome.razor` at `/` and `/sign-in` with the words above the card, centred by what is seen; the inbox at `/inbox`; `LocalUrlOrInbox`; the head's description and Open Graph tags.
 - 2026-12-06: M1 step 7.3: `CancellableComponent`, the base class of the eleven components that cancel their work when they leave the page.
 - 2026-12-06: M1 step 7.2: the refactors R1 to R6 (`ViewTabs`, `ProjectHeader`, `ItemListBar`, `ConfirmDelete`, `LabelBadge`, `LabelGroups`), `ItemService` left whole (R7), and the ground leaves twice as slow.

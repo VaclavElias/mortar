@@ -10,6 +10,7 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.Label", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.Project", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.View", Justification = "The assemblies are always built and shipped together.")]
+[assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Services:Mortar.Services.DemoOptions", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Services:Mortar.Services.MortarPrincipal", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Authentication.AuthenticationExtensions", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Configuration.AppOptions", Justification = "The assemblies are always built and shipped together.")]
@@ -24,3 +25,7 @@ using System.Diagnostics.CodeAnalysis;
 
 // Most of its methods are one-line overloads over three private ones, and the inbox rule stays in one place this way.
 [assembly: SuppressMessage("NDepend", "ND1001:AvoidTypesWithTooManyMethods", Target = "Mortar.Services:Mortar.Services.ItemService", Justification = "One-line overloads over three workers; splitting it would spread the inbox rule.")]
+
+// The demo's content is a long list kept apart from the service that stores it, and each item is one line of it.
+[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "One type per file: the content stays apart from DemoService, its only user.")]
+[assembly: SuppressMessage("NDepend", "ND1004:AvoidMethodsWithTooManyParameters", Scope = "deep", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "Add takes an item on one line, its flags named; a parameter object would make the list longer.")]
