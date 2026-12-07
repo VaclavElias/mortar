@@ -75,11 +75,12 @@
     <h2 class="fs-xs fw-semibold fg-3 text-uppercase px-4 mt-7 mb-3">Labels</h2>
 
     @* One row per name: labels belong to projects, and a row gathers the items of every label of that name.
-       The icon takes the labels' colour when every project gives that name the same one. *@
+       The icon takes the labels' colour when every project gives that name the same one. A row can be dragged onto
+       an item of a list or a card, which puts the label on it: LabelDrag remembers which. *@
     <nav class="nav flex-column flex-nowrap" aria-label="Labels">
         @foreach (var label in _labelNames)
         {
-            <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" @key="label.Name">
+            <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" title="Open, or drag onto an item" draggable="true" @ondragstart="() => labelDrag.Start(label)" @ondragend="labelDrag.End" @key="label.Name">
                 <span class="nav-label-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
                 @if (_openCounts.OfLabel(label.Name) > 0)
                 {

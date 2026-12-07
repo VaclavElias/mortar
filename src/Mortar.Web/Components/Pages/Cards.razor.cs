@@ -9,7 +9,7 @@ namespace Mortar.Web.Components.Pages;
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
 /// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
 /// </summary>
-public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
+public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
     // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
     private readonly Dictionary<int, string> _newTitles = [];
@@ -45,6 +45,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         projectService.Changed += OnChanged;
         viewService.Changed += OnChanged;
+        labelDrag.Ended += OnChanged;
     }
 
     // The page instance is reused when the address changes from one view to another.
@@ -83,13 +84,14 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         {
             projectService.Changed -= OnChanged;
             viewService.Changed -= OnChanged;
+            labelDrag.Ended -= OnChanged;
         }
 
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar: the event comes from that code, so go back through
-    // the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
+    // A project or a view changed, here, in the row of tabs or in the sidebar, or a label dragged from the sidebar was dropped
+    // or let go: the event comes from that code, so go back through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
         if (_view is { } shown)

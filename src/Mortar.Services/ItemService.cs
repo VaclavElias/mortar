@@ -237,6 +237,47 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await context.SaveChangesAsync(token);
     }
 
+    /// <summary>
+    /// Puts the label of a name on an item, as a label dragged from the sidebar asks: the sidebar lists names,
+    /// and a label belongs to one project. With a project, which must be one of the item's, that project's label
+    /// goes on; without one, the label of every project of the item that has one of that name. Where none has,
+    /// the label is made, with the given colour, in the project or else in the first of the item's projects.
+    /// </summary>
+    public async Task AddLabelByNameAsync(int itemId, string labelName, Colour colour, int? projectId = null, CancellationToken token = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(labelName);
+
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var item = await context.Items
+            .Include(item => item.Projects)
+            .Include(item => item.Labels)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+
+        if (item is null) return;
+
+        var projectIds = item.Projects.Select(project => project.Id).Where(id => projectId is null || id == projectId).Order().ToList();
+        if (projectIds.Count == 0) return;
+
+        // Compared by the database, so a name it holds equal to the dragged one is that label.
+        var labels = await context.Labels.Where(label => projectIds.Contains(label.ProjectId) && label.Name == labelName).ToListAsync(token);
+
+        if (labels.Count == 0)
+        {
+            labels.Add(new Label { ProjectId = projectIds[0], Name = labelName.Trim(), Colour = colour });
+        }
+
+        var newLabels = labels.Where(label => label.Id == 0 || item.Labels.All(itemLabel => itemLabel.Id != label.Id)).ToList();
+        if (newLabels.Count == 0) return;
+
+        item.Labels.AddRange(newLabels);
+        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+        await context.SaveChangesAsync(token);
+    }
+
     // Every list has its open items first and the done ones below them, each group newest first.
     private async Task<List<Item>> ListAsync(Func<IQueryable<Item>, IQueryable<Item>> filter, CancellationToken token)
     {
@@ -304,6 +345,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .AsSplitQuery()
             .Where(item => itemIds.Contains(item.Id) && item.OwnerId == userId)
             .ToListAsync(token);
+
         if (items.Count == 0) return;
 
         var projects = await context.Projects.Where(project => project.OwnerId == userId).ToListAsync(token);

@@ -28,6 +28,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ItemService.RemoveFromProjectAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().RemoveFromProjectAsync(seed.GardenItemId, seed.GardenId, token),
         ["ItemService.MoveToProjectAsync(Int32, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token),
         ["ItemService.SetLabelAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token),
+        ["ItemService.AddLabelByNameAsync(Int32, String, Colour, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token),
         ["ProjectService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ProjectService>().CreateAsync("New", token),
         ["ProjectService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().RenameAsync(seed.GardenId, "Changed", token),
         ["ProjectService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().SetColourAsync(seed.GardenId, Colour.Sky, token),

@@ -7,7 +7,7 @@ namespace Mortar.Web.Components.Layout;
 /// and a menu on every row, and the names of the labels between them. The inbox, the starred items, a project
 /// and a label name each show how many open items they hold, counted when the sidebar loads.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, NavigationManager navigation) : CancellableComponent
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
     private List<Project> _projects = [];
     private List<View> _views = [];

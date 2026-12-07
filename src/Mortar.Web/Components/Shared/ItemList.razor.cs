@@ -5,7 +5,7 @@ namespace Mortar.Web.Components.Shared;
 /// and the labels to filter by. The page says which items to show; the list reloads them after every change.
 /// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
-public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent
+public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService, LabelDrag labelDrag) : CancellableComponent
 {
     private readonly HashSet<int> _selectedIds = [];
 
@@ -64,6 +64,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     protected override async Task OnInitializedAsync()
     {
         labelService.Changed += OnLabelsChanged;
+        labelDrag.Ended += OnSidebarDragEnded;
 
         await ReloadAsync();
     }
@@ -73,6 +74,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         if (isDisposing)
         {
             labelService.Changed -= OnLabelsChanged;
+            labelDrag.Ended -= OnSidebarDragEnded;
         }
 
         base.Dispose(isDisposing);
@@ -157,7 +159,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     private void EnterRow(Item item)
     {
-        if (_draggedLabel is not null) _dropItemId = item.Id;
+        if (_draggedLabel is not null || labelDrag.IsDragging) _dropItemId = item.Id;
     }
 
     private void EndLabelDrag()
@@ -166,15 +168,31 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         _dropItemId = null;
     }
 
+    // A chip from the bar above is one label; a row of the sidebar is a name, and the label of that name
+    // in this list's project goes on, or in the item's own projects when the list shows several.
     private async Task DropLabelAsync(Item item)
     {
-        if (_draggedLabel is not { } label) return;
+        if (_draggedLabel is not { } label)
+        {
+            _dropItemId = null;
+
+            if (await labelDrag.DropAsync(item.Id, ProjectId, DisposalToken)) await ReloadAsync();
+
+            return;
+        }
 
         EndLabelDrag();
 
         await itemService.SetLabelAsync(item.Id, label.Id, true, DisposalToken);
         await ReloadAsync();
     }
+
+    // A drag out of the sidebar ended there, on a row or nowhere: the row it was over is drawn plain again.
+    private void OnSidebarDragEnded() => _ = InvokeAsync(() =>
+    {
+        _dropItemId = null;
+        StateHasChanged();
+    });
 
     // A label changed in the bar above the list: the event comes from that code, so go back through the renderer.
     private void OnLabelsChanged() => _ = InvokeAsync(async () =>

@@ -315,6 +315,61 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task ALabelByName_GoesOnFromTheNamedProject_AndIsMadeWhereTheProjectHasNone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var labelService = services.GetRequiredService<LabelService>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        await labelService.CreateAsync(garden.Id, "autumn", Colour.Plane, token);
+        var item = await itemService.CaptureAsync("In both", house.Id, token);
+        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
+
+        // The house has an "urgent", so that one goes on, once however often it is dropped, and the garden's does not.
+        await itemService.AddLabelByNameAsync(item.Id, "urgent", Colour.Slate, house.Id, token);
+        await itemService.AddLabelByNameAsync(item.Id, "URGENT", Colour.Slate, house.Id, token);
+
+        (await itemService.GetAsync(item.Id, token))!.Labels.Should().ContainSingle().Which.ProjectId.Should().Be(house.Id);
+
+        // The house has no "autumn": it gets one, in the colour that came with the name.
+        await itemService.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, house.Id, token);
+
+        var labels = await labelService.GetLabelsAsync(token);
+        var made = labels.Single(label => label.ProjectId == house.Id && label.Name == "autumn");
+        made.Colour.Should().Be(Colour.Plane);
+        (await itemService.GetAsync(item.Id, token))!.Labels.Select(label => label.Id).Should().Contain(made.Id).And.HaveCount(2);
+
+        // Without a project, every project of the item that has the name gives its label.
+        await itemService.AddLabelByNameAsync(item.Id, "waiting", Colour.Slate, null, token);
+
+        (await itemService.GetAsync(item.Id, token))!.Labels.Where(label => label.Name == "waiting").Select(label => label.ProjectId).Should().BeEquivalentTo([house.Id, garden.Id]);
+    }
+
+    [Fact]
+    public async Task ALabelByName_IsNotPutOn_ThroughAProjectTheItemIsNotIn_OrOnAnotherUsersItem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var itemService = services.GetRequiredService<ItemService>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        var item = await itemService.CaptureAsync("In the house", house.Id, token);
+        var foreign = await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
+
+        await itemService.AddLabelByNameAsync(item.Id, "urgent", Colour.Slate, garden.Id, token);
+        await itemService.AddLabelByNameAsync(foreign.Id, "urgent", Colour.Slate, null, token);
+
+        (await itemService.GetAsync(item.Id, token))!.Labels.Should().BeEmpty();
+        (await strangerServices.GetRequiredService<ItemService>().GetAsync(foreign.Id, token))!.Labels.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
     {
         var token = TestContext.Current.CancellationToken;

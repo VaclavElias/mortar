@@ -31,9 +31,10 @@ else if (_items is not null)
             var labelGroups = LabelGroups.Of(item, _labels);
             var isSelected = _selectedIds.Contains(item.Id);
 
-            @* A row takes a label dragged from the chips above: dragover must be cancelled in the browser for a drop to be allowed.
+            @* A row takes a label dragged from the chips above or from the sidebar: dragover must be cancelled in the browser
+               for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
                The square box selects the row and the round one marks the item done. *@
-            <li class="list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(_dropItemId == item.Id || isSelected ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @key="item.Id">
+            <li class="list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(_dropItemId == item.Id || isSelected ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @ondrop:preventDefault="true" @key="item.Id">
                 <input type="checkbox" class="check" checked="@isSelected" aria-label="Select: @item.Title" @onchange="() => ToggleSelected(item)" />
 
                 <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
