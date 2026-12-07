@@ -5,16 +5,24 @@ Mortar is an open-source app for managing everything you're working on - persona
 Most tools force each task into a single project. Mortar doesn't: an item lives once and can belong to as many projects as it needs, the same way a Gmail message can carry several labels.
 
 > [!NOTE]
-> Mortar is at the very start of development. The repository holds the project skeleton and the plan; the features below are what it is being built towards.
+> Mortar is early in its development. The core works for one person; sharing and sync are not built yet, and breaking changes still happen.
 
-## Planned features
+## What works today
 
-- One list for everything - a fast, Gmail-style list with an inbox for quick capture
+- One list for everything - a fast, Gmail-style list with an inbox where an item is captured in one line
 - Items in multiple projects - no duplicates, no choosing where something "really" belongs
-- Labels - personal tags that cut across projects
-- Card view - see your items as a masonry wall of cards
-- Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
+- Notes in Markdown - with done, star and archive, on one item or on several at once
+- Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
+- Cards - every project as a card of its items, grouped into views, with drag and drop between projects
+- Colours - one per project and per label, a main colour of your own, and light and dark
+- A read-only demo - look round a filled-in Mortar without an account
+
+## Planned
+
+- Card wall - see your items as a masonry wall of cards, with saved views
+- Keyboard shortcuts in the list
 - Sharing - invite others to individual projects
+- Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
 
 ## Run it
 
@@ -26,7 +34,7 @@ dotnet run --project src/Mortar.Web
 
 Then open https://localhost:7291.
 
-Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Google sign-in needs your own OAuth client, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page.
+Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Google sign-in needs your own OAuth client, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page. In development the welcome page also offers "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off.
 
 ## Built with
 

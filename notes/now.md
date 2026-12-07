@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) is committed too. Step 4 waits on you: the way in to the demo, its line above every page and the message when a change is refused. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5 waits on you: the README says what works today, and the plan is reduced to what is open. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,10 +10,9 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit step 4 of the welcome page and the demo (2026-12-07), with no script to run: the "Demo (read only)" button on the welcome page and what a visitor sees in the shell; see the first line of Section 2. Try it in your own browser: I walked it in Chromium only. Say whether the two wordings suit you: "This is a read-only demo: look round, nothing you change is saved." and "This is a demo: changes are not saved."
+- Review and commit step 5 of the welcome page and the demo (2026-12-07): documents only, no code and no script. The README now has "What works today" and "Planned" in place of one list of planned features; read it as a stranger would, since it is the public page. The plan is reduced to what stayed open.
 - The ground leaves behind the welcome page now take about twice as long as before. Say how it looks.
-- The welcome page and the demo: [plans/welcome-and-demo.md](plans/welcome-and-demo.md). Steps 1 to 4 are built; step 5 (the notes: the README's feature list) follows on your "go" after the review. Q22 to Q25 there each have a planned answer, which I followed.
-- Hosting is yours to research (D14).
+- Hosting is yours to research (D14). The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
 
@@ -52,12 +51,12 @@ The milestone in hand first, then the next ones in the order I think they should
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
-- 🟡 **The welcome page and the demo** - no milestone number; the plan is [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
+- 🟡 **The welcome page and the demo** - no milestone number; what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
     - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
     - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
     - ✅ Step 3, the demo's content and its rebuild (2026-12-07).
-    - 🟡 Step 4, the way in and the shell (2026-12-07, waiting on your review).
-    - ⬜ Step 5, the notes.
+    - ✅ Step 4, the way in and the shell (2026-12-07).
+    - 🟡 Step 5, the notes and the README (2026-12-07, waiting on your review).
 - ⏸ **Hosting** - no milestone number, since it can happen any time after M1; yours to research and decide.
 - 💡 **Unscheduled** - ideas with no milestone yet:
     - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
@@ -71,7 +70,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-07: the welcome page and the demo, step 4, waiting on review. `GET /auth/demo` signs a visitor in as the demo's user, read only, with a session cookie, and says "The demo is not ready yet" on the welcome page when there is no demo user; the endpoint and the button "Demo (read only)" exist only while `Demo:Enabled` is true. `MainLayout` cascades `IsReadOnly` from the claim (`ReadOnlyUser`). `DemoBar` is the line above every page with "Leave the demo to sign in". The controls that create are disabled with a title: the add box of a list, the add button of a card, "New project" and "New view" in the sidebar, "New view" on the cards page and the "New label" box, for which `NameBox` got `IsDisabled` and `DisabledTitle`. Every other control stays and the services refuse the change; `DemoRefusal` then shows "This is a demo: changes are not saved." for four seconds, in the shell and inside `ItemDialog`. A refused done tick is drawn again unticked, and the user menu does not reload the page for a main colour that was not stored. Validation: build with no warnings, 133 tests pass, NDepend's issue check reports 0 issues; walked in the browser against a throwaway database: the button, the way in to `/inbox`, the line, each disabled control and its title, a tick refused in a list, on a card and in the dialog, a star, archive, a move to a project, a label, a title, a project's colour and the main colour all refused with the message, which leaves after four seconds; the content on the inbox, the cards page with its three views and a project's page; dark mode and 375px; leaving lands on `/` and `/inbox` then asks for a sign-in; afterwards the database held the same rows, none changed. Two things the walk found and fixed: the message was hidden behind an open dialog, and it wrapped to three lines on a phone. Not checked: Firefox and Safari, a drag, a rename and a delete (they go through the same guard, which the tests cover), a screen reader.
+- 2026-12-07: the welcome page and the demo, step 5, waiting on review. The README says what works today (the inbox, items in several projects, Markdown notes, labels, cards and views, colours, the read-only demo) and what is planned (the card wall with saved views, keyboard shortcuts, sharing, sync), and how to open the demo in development. The plan is reduced to what stayed open, what was not checked and the settled questions, Q22 to Q25 among them with the answers that were built. Validation: documents only, so nothing was built or run; each README line was held against the code as it is; the edited files keep CRLF, end on their last character and have no doubled blank line.
+- 2026-12-07: the welcome page and the demo, step 4: `GET /auth/demo` and the button "Demo (read only)" while `Demo:Enabled` is true; `MainLayout` cascades `IsReadOnly`; `DemoBar`, the line above every page; the controls that create disabled; `DemoRefusal`, the message when a change is refused, in the shell and in the item's dialog.
 - 2026-12-07: the welcome page and the demo, step 3: `DemoContent`, the demo as code (seven projects, three views, 86 items); `DemoService`, which builds it as one user and replaces it on a new version or after `Demo:RebuildAfterDays`; `DemoBuilder`, which runs it beside the start while `Demo:Enabled` is true; `UserService` logs a sign-in.
 - 2026-12-06: the welcome page and the demo, step 2: the read-only claim, `CurrentUser.GetIdForWritingAsync` and `GetIdForCreatingAsync` in the 27 changing service methods, and `ReadOnlyUserTests`.
 - 2026-12-06: the welcome page and the demo, step 1: `Welcome.razor` at `/` and `/sign-in` with the words above the card, centred by what is seen; the inbox at `/inbox`; `LocalUrlOrInbox`; the head's description and Open Graph tags.
