@@ -116,6 +116,7 @@ public static class AuthenticationExtensions
             group.MapGet("/demo", async (HttpContext httpContext, DemoService demoService, CancellationToken token) =>
             {
                 var user = await demoService.GetUserAsync(token);
+
                 if (user is null) return Results.LocalRedirect($"{SignInPath}?error=demo-not-ready");
 
                 await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user, isReadOnly: true));

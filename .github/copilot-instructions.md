@@ -83,6 +83,7 @@ Validate a change with a build that has no warnings and the tests, and say so wh
 
 - A blank line separates logical steps, not every statement. Keep together the statements that perform one small operation: related declarations, paired state assignments, a lookup and its immediate use.
 - Separate distinct phases (validation, loading, transformation, persistence, UI notification) with one blank line.
+- A one-line `if` that returns (`if (item is null) return;`) has a blank line above and below it, also straight after the lookup it tests. The exceptions are the brace it stands next to, a comment of its own above it, and another such guard beside it.
 - Keep related fields, `[Inject]` properties and `[Parameter]` properties contiguous; separate the groups, and separate methods, with one blank line.
 - No blank line directly inside braces, inside a fluent chain, or between every service registration.
 

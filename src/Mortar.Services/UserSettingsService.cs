@@ -47,6 +47,7 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
         if (viewId is not null && !await context.Views.AnyAsync(view => view.Id == viewId && view.OwnerId == userId, token)) return;
 
         var user = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, token);
+
         if (user is null) return;
 
         user.Settings.CardsViewId = viewId;
@@ -60,6 +61,7 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var user = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, token);
+
         if (user is null) return;
 
         change(user.Settings);

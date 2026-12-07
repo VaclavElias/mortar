@@ -94,12 +94,14 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     public async Task RenameAsync(int projectId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
+
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var project = await context.Projects
             .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+
         if (project is null) return;
 
         project.Name = trimmedName;
@@ -120,6 +122,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         var project = await context.Projects
             .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+
         if (project is null) return;
 
         project.Colour = colour;
@@ -142,6 +145,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
             .Include(project => project.Items)
             .ThenInclude(item => item.Projects)
             .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+
         if (project is null) return;
 
         var inbox = await context.Projects.SingleAsync(project => project.OwnerId == userId && project.IsInbox, token);

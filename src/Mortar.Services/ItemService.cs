@@ -199,6 +199,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ChangeProjectsAsync([itemId], (item, projects) =>
         {
             var target = projects.SingleOrDefault(project => project.Id == toProjectId);
+
             if (target is null || fromProjectId == toProjectId || item.Projects.All(project => project.Id != fromProjectId)) return;
 
             item.Projects.RemoveAll(project => project.Id == fromProjectId);
@@ -218,6 +219,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .Include(item => item.Projects)
             .Include(item => item.Labels)
             .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+
         if (item is null) return;
 
         if (!isOn)
@@ -228,6 +230,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         {
             var projectIds = item.Projects.ConvertAll(project => project.Id);
             var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && projectIds.Contains(label.ProjectId), token);
+
             if (label is null) return;
 
             item.Labels.Add(label);
@@ -260,6 +263,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         if (item is null) return;
 
         var projectIds = item.Projects.Select(project => project.Id).Where(id => projectId is null || id == projectId).Order().ToList();
+
         if (projectIds.Count == 0) return;
 
         // Compared by the database, so a name it holds equal to the dragged one is that label.
@@ -271,6 +275,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         }
 
         var newLabels = labels.Where(label => label.Id == 0 || item.Labels.All(itemLabel => itemLabel.Id != label.Id)).ToList();
+
         if (newLabels.Count == 0) return;
 
         item.Labels.AddRange(newLabels);

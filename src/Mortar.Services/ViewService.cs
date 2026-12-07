@@ -53,11 +53,13 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public async Task RenameAsync(int viewId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
+
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var view = await context.Views.SingleOrDefaultAsync(view => view.Id == viewId && view.OwnerId == userId, token);
+
         if (view is null) return;
 
         view.Name = trimmedName;
@@ -90,6 +92,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var view = await context.Views.Include(view => view.Projects).SingleOrDefaultAsync(view => view.Id == viewId && view.OwnerId == userId, token);
+
         if (view is null) return;
 
         if (!isIn)
@@ -100,6 +103,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         {
             var project = await context.Projects
                 .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+
             if (project is null) return;
 
             view.Projects.Add(project);

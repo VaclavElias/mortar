@@ -99,6 +99,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         if (_item is null) return;
 
         if (string.IsNullOrWhiteSpace(_title)) _title = _item.Title;
+
         if (_title.Trim() == _item.Title && _body == _item.Body) return;
 
         await itemService.UpdateAsync(_item.Id, _title, _body, DisposalToken);

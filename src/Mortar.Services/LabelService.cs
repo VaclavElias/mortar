@@ -65,6 +65,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
             ?? throw new InvalidOperationException("The project to add the label to does not exist any more. Reload the page.");
 
         var existing = await context.Labels.SingleOrDefaultAsync(label => label.ProjectId == project.Id && label.Name == trimmedName, token);
+
         if (existing is not null) return existing;
 
         var label = new Label { ProjectId = project.Id, Name = trimmedName, Colour = colour };
@@ -84,14 +85,17 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     public async Task<bool> RenameAsync(int labelId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
+
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return true;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+
         if (label is null) return true;
 
         var isTaken = await context.Labels.AnyAsync(other => other.ProjectId == label.ProjectId && other.Id != labelId && other.Name == trimmedName, token);
+
         if (isTaken) return false;
 
         label.Name = trimmedName;
@@ -112,6 +116,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+
         if (label is null) return;
 
         label.Colour = colour;

@@ -37,6 +37,7 @@ public class DemoService(IDbContextFactory<MortarDbContext> contextFactory, Time
             .Where(login => login.Provider == DemoContent.Provider)
             .Select(login => new { login.ProviderKey, login.UserId, login.User!.CreatedAt })
             .ToListAsync(token);
+
         if (logins is [{ ProviderKey: DemoContent.Version } current] && current.CreatedAt > oldest) return false;
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
