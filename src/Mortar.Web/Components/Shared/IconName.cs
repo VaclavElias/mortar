@@ -23,6 +23,8 @@ public enum IconName
     Check,
     Close,
     Copy,
+    ArrowLeft,
+    ArrowRight,
     LabelsHidden,
     LabelsBelow,
     LabelsInline,

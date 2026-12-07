@@ -11,7 +11,7 @@ internal sealed class DemoContent
     /// </summary>
     internal const string Provider = "demo";
 
-    internal const string Version = "1";
+    internal const string Version = "2";
 
     private readonly DateTime _now;
     private readonly Project _inbox;
@@ -247,7 +247,7 @@ internal sealed class DemoContent
     // A project has the default labels and then its own.
     private Project AddProject(string name, Colour colour, params (string Name, Colour Colour)[] ownLabels)
     {
-        var project = new Project { Name = name, Colour = colour, CreatedAt = _now.AddDays(-30).AddMinutes(User.Projects.Count) };
+        var project = new Project { Name = name, Colour = colour, Position = User.Projects.Count, CreatedAt = _now.AddDays(-30).AddMinutes(User.Projects.Count) };
         project.Labels.AddRange(DefaultLabels.Create());
         project.Labels.AddRange(ownLabels.Select(label => new Label { Name = label.Name, Colour = label.Colour }));
 

@@ -5,7 +5,8 @@ namespace Mortar.Web.Components.Pages;
 
 /// <summary>
 /// The projects as cards with their items: all of them, or those of one view. An item is dragged from one card
-/// to another to move it, and a card's add button opens a box that captures straight into that project.
+/// to another to move it, a card is dragged by its header onto another to take its place (<see cref="CardDrag"/>),
+/// and a card's add button opens a box that captures straight into that project.
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
 /// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
 /// </summary>
@@ -14,10 +15,9 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
     private readonly Dictionary<int, string> _newTitles = [];
     private readonly Dictionary<int, ElementReference> _titleInputs = [];
+    private readonly CardDrag _drag = new();
 
     private List<Project>? _projects;
-    private (Item Item, Project From)? _dragged;
-    private int? _dropProjectId;
     private int? _focusProjectId;
     private int? _openItemId;
 
@@ -111,31 +111,26 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         StateHasChanged();
     });
 
-    // The dragged item is remembered here, on the circuit: the browser's own drag data is not needed.
-    private void StartDrag(Item item, Project from) => _dragged = (item, from);
-
-    private void EnterCard(Project project)
-    {
-        if (_dragged is not null) _dropProjectId = project.Id;
-    }
-
-    private void EndDrag()
-    {
-        _dragged = null;
-        _dropProjectId = null;
-    }
-
+    // A dropped card takes the place of the card it lands on, and a dropped item moves to that card.
     private async Task DropAsync(Project target)
     {
-        if (_dragged is not var (item, from)) return;
+        var (dragged, card) = (_drag.Item, _drag.Card);
+        _drag.End();
 
-        EndDrag();
+        if (card is not null)
+        {
+            await MoveAsync(card, target);
+            return;
+        }
 
-        if (from.Id == target.Id) return;
+        if (dragged is not var (item, from) || from.Id == target.Id) return;
 
         await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id, DisposalToken);
         await ReloadAsync();
     }
+
+    // The cards load again when they hear of the move from the service. The first and the last card have no place to go to on one side.
+    private Task MoveAsync(Project project, Project? target) => target is null ? Task.CompletedTask : projectService.MoveAsync(project.Id, target.Id, DisposalToken);
 
     private void ToggleAdding(Project project)
     {

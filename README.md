@@ -14,7 +14,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 - Notes in Markdown - with done, star and archive, on one item or on several at once
 - Search - every word you type, looked for in titles and notes, the archive included
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
-- Cards - every project as a card of its items, grouped into views, with drag and drop between projects
+- Cards - every project as a card of its items, grouped into views and in an order of your own, with drag and drop between projects
 - Colours - one per project and per label, a main colour of your own, and light and dark
 - A read-only demo - look round a filled-in Mortar without an account
 

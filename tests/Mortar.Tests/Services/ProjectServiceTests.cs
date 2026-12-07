@@ -139,6 +139,76 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     }
 
     [Fact]
+    public async Task TheBoard_HasTheProjectsInTheUsersOrder_ANewOneLast_AndAMovedOneInTheOthersPlace()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var projectService = services.GetRequiredService<ProjectService>();
+        var work = await projectService.CreateAsync("Work", token);
+        var house = await projectService.CreateAsync("House", token);
+        var allotment = await projectService.CreateAsync("Allotment", token);
+        var garage = await projectService.CreateAsync("Garage", token);
+        var changes = 0;
+        projectService.Changed += () => changes++;
+
+        (await BoardAsync()).Should().Equal(work.Id, house.Id, allotment.Id, garage.Id);
+
+        // Later: the one in the way and those between move one place back.
+        await projectService.MoveAsync(work.Id, allotment.Id, token);
+        (await BoardAsync()).Should().Equal(house.Id, allotment.Id, work.Id, garage.Id);
+
+        // The list for the sidebar and the menus stays by name.
+        (await projectService.GetProjectsAsync(token)).Select(project => project.Id).Should().Equal(allotment.Id, garage.Id, house.Id, work.Id);
+
+        // Earlier, and past a project that was deleted in between.
+        await projectService.DeleteAsync(allotment.Id, token);
+        await projectService.MoveAsync(garage.Id, house.Id, token);
+        (await BoardAsync()).Should().Equal(garage.Id, house.Id, work.Id);
+
+        changes.Should().Be(3);
+
+        async Task<List<int>> BoardAsync()
+        {
+            var board = await projectService.GetBoardAsync(null, token);
+            board[0].IsInbox.Should().BeTrue();
+
+            return board.Skip(1).Select(project => project.Id).ToList();
+        }
+    }
+
+    [Fact]
+    public async Task AMove_OfTheInbox_OntoTheInbox_OntoItself_OrOfAnotherUsersProject_ChangesNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var projectService = services.GetRequiredService<ProjectService>();
+        var strangerProjects = strangerServices.GetRequiredService<ProjectService>();
+        var house = await projectService.CreateAsync("House", token);
+        var work = await projectService.CreateAsync("Work", token);
+        var foreign = await strangerProjects.CreateAsync("Somebody else's", token);
+        var changes = 0;
+        projectService.Changed += () => changes++;
+
+        await using var context = database.CreateContext();
+        var inbox = await context.Projects.SingleAsync(project => project.OwnerId == user.Id && project.IsInbox, token);
+
+        await projectService.MoveAsync(inbox.Id, work.Id, token);
+        await projectService.MoveAsync(work.Id, inbox.Id, token);
+        await projectService.MoveAsync(work.Id, work.Id, token);
+        await projectService.MoveAsync(work.Id, foreign.Id, token);
+        await projectService.MoveAsync(foreign.Id, house.Id, token);
+        await strangerProjects.MoveAsync(work.Id, house.Id, token);
+
+        var board = await projectService.GetBoardAsync(null, token);
+        board.Select(project => project.Id).Should().Equal(inbox.Id, house.Id, work.Id);
+        changes.Should().Be(0);
+    }
+
+    [Fact]
     public async Task AnotherUsersProject_IsNeitherSeenNorChanged()
     {
         var token = TestContext.Current.CancellationToken;

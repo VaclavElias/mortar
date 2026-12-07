@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(3);
+        version.Should().Be(4);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             user.Logins.Add(new UserLogin { Provider = "google", ProviderKey = Guid.NewGuid().ToString("N") });
 
             var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = _now };
-            var home = new Project { Name = "Home", Colour = Colour.Park, CreatedAt = _now };
+            var home = new Project { Name = "Home", Colour = Colour.Park, Position = 3, CreatedAt = _now };
             var urgent = new Label { Name = "urgent", Colour = Colour.Ivy };
             home.Labels.Add(urgent);
             user.Projects.AddRange([inbox, home]);
@@ -75,6 +75,8 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.Single(p => p.Name == "Home").Colour.Should().Be(Colour.Park);
             item.Projects.Single(p => p.Name == "Home").Views.Should().ContainSingle(v => v.Name == "Personal");
             item.Projects.Single(p => p.Name == "Inbox").Colour.Should().BeNull();
+            item.Projects.Single(p => p.Name == "Home").Position.Should().Be(3);
+            item.Projects.Single(p => p.Name == "Inbox").Position.Should().Be(0);
         }
     }
 

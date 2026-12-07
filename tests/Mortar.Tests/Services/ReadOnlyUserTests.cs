@@ -32,6 +32,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ProjectService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ProjectService>().CreateAsync("New", token),
         ["ProjectService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().RenameAsync(seed.GardenId, "Changed", token),
         ["ProjectService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().SetColourAsync(seed.GardenId, Colour.Sky, token),
+        ["ProjectService.MoveAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().MoveAsync(seed.ShedId, seed.GardenId, token),
         ["ProjectService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().DeleteAsync(seed.GardenId, token),
         ["LabelService.CreateAsync(Nullable`1, String, Colour, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().CreateAsync(seed.GardenId, "new", Colour.Sky, token),
         ["LabelService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().RenameAsync(seed.LabelId, "changed", token),
@@ -164,7 +165,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         foreach (var project in projects)
         {
             var labels = project.Labels.OrderBy(label => label.Id).Select(label => $"{label.Id}:{label.Name}:{label.Colour}");
-            snapshot.AppendLine($"project {project.Id} {project.Name} {project.Colour} [{string.Join(", ", labels)}]");
+            snapshot.AppendLine($"project {project.Id} {project.Name} {project.Colour} {project.Position} [{string.Join(", ", labels)}]");
         }
 
         foreach (var item in items)

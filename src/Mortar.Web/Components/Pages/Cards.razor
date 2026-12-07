@@ -26,11 +26,18 @@ else if (_view is { Projects.Count: 0 })
     <CardGrid Cards="_projects" Layout="_cardLayout" Context="project">
         @{
             var isAdding = _newTitles.ContainsKey(project.Id);
+
+            // The cards a move goes past are the ones shown: in a view those are the view's. The inbox is no place to move to.
+            var place = _projects.IndexOf(project);
+            var earlier = place > 0 && !_projects[place - 1].IsInbox ? _projects[place - 1] : null;
+            var later = place < _projects.Count - 1 ? _projects[place + 1] : null;
         }
 
-        @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
-        <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)" @key="@($"card-{project.Id}")">
-            <header class="card-header flex-row align-items-center gap-3 @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")">
+        @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
+           to be allowed, and the drop too, or Firefox opens what a dragged header holds. A card is picked up by its header,
+           except the inbox, which stays first; the name is not draggable itself, or the browser would drag the link alone. *@
+        <section class="card @(_drag.IsOver(project) ? "border-primary" : "") @(_drag.IsMoving(project) ? "opacity-50" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => _drag.Enter(project)" @ondrop="() => DropAsync(project)" @ondrop:preventDefault="true" @key="@($"card-{project.Id}")">
+            <header class="card-header flex-row align-items-center gap-3 @(project.IsInbox ? "" : "card-handle") @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")" draggable="@(project.IsInbox ? "false" : "true")" title="@(project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => _drag.Start(project)" @ondragend="_drag.End">
                 <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
                 @if (project.IsInbox)
@@ -39,13 +46,25 @@ else if (_view is { Projects.Count: 0 })
                 }
                 else
                 {
-                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")">@project.Name</a>
+                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")" draggable="false" title="@project.Name">@project.Name</a>
                 }
 
                 <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "Add an item")" disabled="@IsReadOnly" @onclick="() => ToggleAdding(project)">
                     <Icon Name="IconName.Plus" />
                 </button>
                 <span class="badge theme-secondary">@project.Items.Count</span>
+
+                @* The menu does what the drag does, for a touch screen and the keyboard. *@
+                @if (!project.IsInbox)
+                {
+                    <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Move @project.Name" title="Move this card">
+                        <Icon Name="IconName.More" />
+                    </button>
+                    <div class="menu">
+                        <button type="button" class="menu-item" disabled="@(earlier is null)" @onclick="() => MoveAsync(project, earlier)"><Icon Name="IconName.ArrowLeft" /> Move earlier</button>
+                        <button type="button" class="menu-item" disabled="@(later is null)" @onclick="() => MoveAsync(project, later)"><Icon Name="IconName.ArrowRight" /> Move later</button>
+                    </div>
+                }
             </header>
 
             <div class="card-body p-2">
@@ -64,7 +83,7 @@ else if (_view is { Projects.Count: 0 })
                         {
                             @* An item takes a label dragged from the sidebar, of this card's project. The drop is cancelled in the browser too:
                            what is dragged is a link, and Firefox would open it. *@
-                        <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_dragged?.Item.Id == item.Id && _dragged?.From.Id == project.Id ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => StartDrag(item, project)" @ondragend="EndDrag" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
+                        <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_drag.IsLeaving(item, project) ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => _drag.Start(item, project)" @ondragend="_drag.End" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
                                 <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
                                 @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                 {

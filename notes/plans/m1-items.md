@@ -8,10 +8,10 @@ You can sign in with Google, capture an item in the inbox, open it to write its 
 
 ## Open
 
-Not built, each small. Three are steps of M2 since 2026-12-07 (the project's colour in the sidebar, the order of projects on the cards page, and with it the order of views if it is wanted):
+Not built, each small. Two are steps of M2 since 2026-12-07 (the project's colour in the sidebar, and the order of views if it is wanted):
 
 - The sidebar does not show a project's colour: Bootstrap has no utility that colours text by the current theme, so it needs a small class.
-- The order of projects on the cards page: a position per project, and in `ViewProjects` when a view has an order of its own. An order, not a column, since the cards are dealt into columns by the window's width.
+- The cards have one order, `Project.Position`, in every view (built 2026-12-07). A view with an order of its own would need a position in `ViewProjects`; not built until it is asked for.
 - The sidebar has no add button or row menu for labels, since a label is made in its project. Accepted for now; the maintainer is using the app to see whether it is missed.
 - A dragged card item fades towards its edges when it is long. Windows does it, and the maintainer accepts it (2026-12-06); the way round would be a small script (`setDragImage`).
 - Views list in the order they were created; there is no `SortOrder` column until reordering is wanted.

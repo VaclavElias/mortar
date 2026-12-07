@@ -7,7 +7,7 @@ namespace Mortar.Services;
 public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
 {
     /// <summary>
-    /// Raised after a project is created, renamed, coloured or deleted, so a component that shows the projects can reload them.
+    /// Raised after a project is created, renamed, coloured, moved or deleted, so a component that shows the projects can reload them.
     /// </summary>
     public event Action? Changed;
 
@@ -41,7 +41,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Returns the projects with their items that are not archived: the inbox, then the others by name.
+    /// Returns the projects with their items that are not archived: the inbox, then the others in the user's order.
     /// With a view, only the inbox and that view's projects; without one, every project.
     /// A project's open items come first and the done ones below them, each group newest first, with their labels.
     /// </summary>
@@ -62,13 +62,13 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
             .ThenInclude(item => item.Labels)
             .AsSplitQuery()
             .OrderByDescending(project => project.IsInbox)
-            .ThenBy(project => project.Name)
+            .ThenBy(project => project.Position)
             .ThenBy(project => project.Id)
             .ToListAsync(token);
     }
 
     /// <summary>
-    /// Creates a project with the default labels.
+    /// Creates a project with the default labels, last in the user's order.
     /// </summary>
     public async Task<Project> CreateAsync(string name, CancellationToken token = default)
     {
@@ -77,7 +77,11 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var project = new Project { OwnerId = userId, Name = trimmedName, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
+        var lastPosition = await context.Projects
+            .Where(project => project.OwnerId == userId && !project.IsInbox)
+            .MaxAsync(project => (int?)project.Position, token) ?? 0;
+
+        var project = new Project { OwnerId = userId, Name = trimmedName, Position = lastPosition + 1, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
         project.Labels.AddRange(DefaultLabels.Create());
 
         context.Projects.Add(project);
@@ -126,6 +130,43 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         if (project is null) return;
 
         project.Colour = colour;
+        await context.SaveChangesAsync(token);
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Moves a project to the place another one has in the user's order: the other one and those between the two
+    /// each move one place towards where it came from. The inbox stays first, so it is neither moved nor a place
+    /// to move to. A project that is gone or somebody else's changes nothing.
+    /// </summary>
+    public async Task MoveAsync(int projectId, int targetProjectId, CancellationToken token = default)
+    {
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var projects = await context.Projects
+            .Where(project => project.OwnerId == userId && !project.IsInbox)
+            .OrderBy(project => project.Position)
+            .ThenBy(project => project.Id)
+            .ToListAsync(token);
+
+        var from = projects.FindIndex(project => project.Id == projectId);
+        var to = projects.FindIndex(project => project.Id == targetProjectId);
+
+        if (from < 0 || to < 0 || from == to) return;
+
+        var moved = projects[from];
+        projects.RemoveAt(from);
+        projects.Insert(to, moved);
+
+        // Numbered again from 1, which also closes the gaps deleted projects left.
+        for (var index = 0; index < projects.Count; index++)
+        {
+            projects[index].Position = index + 1;
+        }
+
         await context.SaveChangesAsync(token);
 
         Changed?.Invoke();

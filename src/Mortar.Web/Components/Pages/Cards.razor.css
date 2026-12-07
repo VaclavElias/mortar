@@ -11,6 +11,11 @@
         background-color: var(--bs-primary-bg-muted);
     }
 
+/* A card is picked up by its header, which says so under the pointer; its buttons and its name keep their own. */
+.card-handle {
+    cursor: grab;
+}
+
 /* A title opens the item: it says so under the pointer. */
 .card-item-title {
     cursor: pointer;

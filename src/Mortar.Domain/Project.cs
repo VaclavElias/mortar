@@ -19,6 +19,12 @@ public class Project
 
     public Colour? Colour { get; set; }
 
+    /// <summary>
+    /// The project's place among its owner's projects, lowest first, as the cards page shows them.
+    /// The inbox has 0 and is always first.
+    /// </summary>
+    public int Position { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public List<Label> Labels { get; } = [];
