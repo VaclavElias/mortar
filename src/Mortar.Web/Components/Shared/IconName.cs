@@ -16,6 +16,7 @@ public enum IconName
     Sun,
     Moon,
     Cards,
+    Columns,
     More,
     Pencil,
     Trash,

@@ -6,17 +6,7 @@
 
 @* Keys of siblings must differ, and the item dialog below has an item's id as its own. *@
 <ViewTabs Views="_views" View="_view" Projects="_allProjects" @key="@($"view-{ViewId}")">
-    @* The ways to show an item's labels on a card; the choice is kept in the user's settings. *@
-    <button type="button" class="btn-text theme-secondary btn-sm gap-3 ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
-        <Icon Name="IconName.Tag" /> Labels
-    </button>
-    <div class="menu">
-        <div class="menu-header">Labels on the cards</div>
-        @foreach (var (display, text) in _labelDisplays)
-        {
-            <button type="button" class="menu-item @(_labelDisplay == display ? "selected" : "")" aria-pressed="@(_labelDisplay == display ? "true" : "false")" @key="display" @onclick="() => SetLabelDisplayAsync(display)">@text</button>
-        }
-    </div>
+    <CardOptions @bind-Layout="_cardLayout" @bind-Labels="_labelDisplay" />
 </ViewTabs>
 
 @if (IsViewMissing)
@@ -39,7 +29,7 @@ else if (_view is { Projects.Count: 0 })
         {
             var isAdding = _newTitles.ContainsKey(project.Id);
 
-            <div class="col-12 md:col-6 xl:col-4" @key="project.Id">
+            <div class="@CardOptions.ColumnsOf(_cardLayout)" @key="project.Id">
                 @* A card is a drop target: dragover must be cancelled in the browser for a drop to be allowed. *@
                 <section class="card @(_dropProjectId == project.Id ? "border-primary" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => EnterCard(project)" @ondrop="() => DropAsync(project)">
                     <header class="card-header flex-row align-items-center gap-3 @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")">

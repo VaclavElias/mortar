@@ -6,18 +6,10 @@ namespace Mortar.Web.Components.Pages;
 /// <summary>
 /// The projects as cards with their items: all of them, or those of one view. An item is dragged from one card
 /// to another to move it, and a card's add button opens a box that captures straight into that project.
-/// The top row, with what is done to a view, is <see cref="ViewTabs"/>.
+/// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>.
 /// </summary>
 public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {
-    private static readonly (CardLabelDisplay Display, string Text)[] _labelDisplays =
-    [
-        (CardLabelDisplay.None, "Hidden"),
-        (CardLabelDisplay.Below, "Names, under the title"),
-        (CardLabelDisplay.Inline, "Names, beside the title"),
-        (CardLabelDisplay.Dots, "Coloured dots")
-    ];
-
     // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
     private readonly Dictionary<int, string> _newTitles = [];
     private readonly Dictionary<int, ElementReference> _titleInputs = [];
@@ -34,6 +26,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private bool _isLoaded;
     private int? _loadedViewId;
     private CardLabelDisplay _labelDisplay;
+    private CardLayout _cardLayout;
     private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
@@ -58,7 +51,16 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         if (_isLoaded && _loadedViewId == ViewId) return;
 
+        // Coming to the cards with no view named opens the view that was shown last. Once the page is here,
+        // the same address is the "All" tab, and a choice like any other.
+        if (!_isLoaded && ViewId is null && await GetRememberedViewIdAsync() is { } rememberedViewId)
+        {
+            navigation.NavigateTo($"cards/{rememberedViewId}", replace: true);
+            return;
+        }
+
         await ReloadAsync();
+        await RememberViewAsync();
     }
 
     // A card's add box exists only after the render that follows its button, so it is focused here.
@@ -192,15 +194,30 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         await ReloadAsync();
     }
 
-    private async Task SetLabelDisplayAsync(CardLabelDisplay display)
+    // A view that was deleted since is forgotten here, by not being found.
+    private async Task<int?> GetRememberedViewIdAsync()
     {
-        await settingsService.SetCardLabelsAsync(display, DisposalToken);
-        _labelDisplay = display;
+        if ((await settingsService.GetAsync(DisposalToken)).CardsViewId is not { } viewId) return null;
+
+        var views = await viewService.GetViewsAsync(DisposalToken);
+
+        return views.Any(view => view.Id == viewId) ? viewId : null;
+    }
+
+    // Nothing is stored for a read-only user, and looking at a view is not a change to tell them about.
+    private async Task RememberViewAsync()
+    {
+        if (IsReadOnly || IsViewMissing) return;
+
+        await settingsService.SetCardsViewAsync(ViewId, DisposalToken);
     }
 
     private async Task ReloadAsync()
     {
-        _labelDisplay = (await settingsService.GetAsync(DisposalToken)).CardLabels;
+        var settings = await settingsService.GetAsync(DisposalToken);
+        _labelDisplay = settings.CardLabels;
+        _cardLayout = settings.CardLayout;
+
         _views = await viewService.GetViewsAsync(DisposalToken);
         _view = _views.SingleOrDefault(view => view.Id == ViewId);
 

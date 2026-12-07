@@ -44,6 +44,7 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
                 settings.ToJson();
                 settings.Property(s => s.PrimaryColour).HasConversion<string>();
                 settings.Property(s => s.CardLabels).HasConversion<string>();
+                settings.Property(s => s.CardLayout).HasConversion<string>();
             });
         });
 

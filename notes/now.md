@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5 waits on you: the README says what works today, and the plan is reduced to what is open. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5, the README and the reduced plan, is committed too, which ends that piece of work. Waiting on you: the cards page's layouts and its remembered view. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,8 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Review and commit step 5 of the welcome page and the demo (2026-12-07): documents only, no code and no script. The README now has "What works today" and "Planned" in place of one list of planned features; read it as a stranger would, since it is the public page. The plan is reduced to what stayed open.
-- The ground leaves behind the welcome page now take about twice as long as before. Say how it looks.
+- Review and commit the cards page's layouts and remembered view (2026-12-07), with no script to run: the settings are in the JSON column. Try the four layouts on your big screen and say which to keep, whether the menu stays, and whether other steps are wanted. The ground leaves are 25% slower again; say how it looks.
 - Hosting is yours to research (D14). The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -51,12 +50,12 @@ The milestone in hand first, then the next ones in the order I think they should
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
-- 🟡 **The welcome page and the demo** - no milestone number; what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
+- ✅ **The welcome page and the demo** - no milestone number (done 2026-12-07); what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
     - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
     - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
     - ✅ Step 3, the demo's content and its rebuild (2026-12-07).
     - ✅ Step 4, the way in and the shell (2026-12-07).
-    - 🟡 Step 5, the notes and the README (2026-12-07, waiting on your review).
+    - ✅ Step 5, the notes and the README (2026-12-07).
 - ⏸ **Hosting** - no milestone number, since it can happen any time after M1; yours to research and decide.
 - 💡 **Unscheduled** - ideas with no milestone yet:
     - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
@@ -70,7 +69,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-07: the welcome page and the demo, step 5, waiting on review. The README says what works today (the inbox, items in several projects, Markdown notes, labels, cards and views, colours, the read-only demo) and what is planned (the card wall with saved views, keyboard shortcuts, sharing, sync), and how to open the demo in development. The plan is reduced to what stayed open, what was not checked and the settled questions, Q22 to Q25 among them with the answers that were built. Validation: documents only, so nothing was built or run; each README line was held against the code as it is; the edited files keep CRLF, end on their last character and have no doubled blank line.
+- 2026-12-07: the cards page, at your request, waiting on review. A "Layout" menu beside "Labels" sets how many cards go side by side: Standard, the new default (`col-12 md:col-6 xl:col-4 2xl:col-3`, so four across from 1536px), Wide (2, then 3), Narrow (`col-12 md:col-4 xl:col-3 2xl:col-2`, so six across) and Gradual (2, 3, 4, then 6, one more at every width). The choice is stored (`UserSettings.CardLayout`, by name). The page remembers the view it shows (`UserSettings.CardsViewId`): coming to `/cards` from elsewhere opens that view; the "All" tab is remembered too; a view that is gone or somebody else's is not. Both menus moved into a component, `CardOptions`, since NDepend found the page had too many methods; `UserSettingsService` got one private method that its simple setters share. The ground leaves take 60 to 85 seconds each way, 25% longer. Validation: build with no warnings, 140 tests pass (7 new), NDepend's issue check reports 0 issues; in the browser against a throwaway database at 1800px: 4, 3, 6 and 6 cards across for the four layouts; as the demo's visitor the layout changes for the visit with the "not saved" message, and looking at a view shows no message; as the local developer a new view was opened again from a full load of `/cards` and from the sidebar, the layout was kept across loads, "All" was remembered, and Back went to the page before, not into a loop. Not checked: the widths below 1536px (the classes are Bootstrap's own), the leaves' new pace by eye, Firefox.
+- 2026-12-07: the welcome page and the demo, step 5: the README says what works today and what is planned; the plan reduced to what stayed open.
 - 2026-12-07: the welcome page and the demo, step 4: `GET /auth/demo` and the button "Demo (read only)" while `Demo:Enabled` is true; `MainLayout` cascades `IsReadOnly`; `DemoBar`, the line above every page; the controls that create disabled; `DemoRefusal`, the message when a change is refused, in the shell and in the item's dialog.
 - 2026-12-07: the welcome page and the demo, step 3: `DemoContent`, the demo as code (seven projects, three views, 86 items); `DemoService`, which builds it as one user and replaces it on a new version or after `Demo:RebuildAfterDays`; `DemoBuilder`, which runs it beside the start while `Demo:Enabled` is true; `UserService` logs a sign-in.
 - 2026-12-06: the welcome page and the demo, step 2: the read-only claim, `CurrentUser.GetIdForWritingAsync` and `GetIdForCreatingAsync` in the 27 changing service methods, and `ReadOnlyUserTests`.

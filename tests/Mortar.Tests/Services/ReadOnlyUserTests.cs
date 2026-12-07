@@ -41,7 +41,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ViewService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ViewService>().DeleteAsync(seed.ViewId, token),
         ["ViewService.SetProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ViewService>().SetProjectAsync(seed.ViewId, seed.ShedId, true, token),
         ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Sky, token),
-        ["UserSettingsService.SetCardLabelsAsync(CardLabelDisplay, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLabelsAsync(CardLabelDisplay.Dots, token)
+        ["UserSettingsService.SetCardLabelsAsync(CardLabelDisplay, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLabelsAsync(CardLabelDisplay.Dots, token),
+        ["UserSettingsService.SetCardLayoutAsync(CardLayout, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLayoutAsync(CardLayout.Narrow, token),
+        ["UserSettingsService.SetCardsViewAsync(Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<UserSettingsService>().SetCardsViewAsync(seed.ViewId, token)
     };
 
     public static TheoryData<string> Calls => [.. _calls.Keys];
@@ -156,7 +158,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
 
         var snapshot = new StringBuilder();
-        snapshot.AppendLine($"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels}");
+        snapshot.AppendLine($"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId}");
 
         foreach (var project in projects)
         {

@@ -1,0 +1,24 @@
+@* The two menus at the end of the cards page's top row: how many cards go side by side, and how a card shows
+   an item's labels. Each choice is kept in the user's settings and handed back to the page. *@
+@inherits CancellableComponent
+<button type="button" class="btn-text theme-secondary btn-sm gap-3 ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+    <Icon Name="IconName.Columns" /> Layout
+</button>
+<div class="menu">
+    <div class="menu-header">Cards side by side</div>
+    @foreach (var (layout, text, _) in _layouts)
+    {
+        <button type="button" class="menu-item @(Layout == layout ? "selected" : "")" aria-pressed="@(Layout == layout ? "true" : "false")" @key="layout" @onclick="() => SetLayoutAsync(layout)">@text</button>
+    }
+</div>
+
+<button type="button" class="btn-text theme-secondary btn-sm gap-3" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+    <Icon Name="IconName.Tag" /> Labels
+</button>
+<div class="menu">
+    <div class="menu-header">Labels on the cards</div>
+    @foreach (var (display, text) in _labelDisplays)
+    {
+        <button type="button" class="menu-item @(Labels == display ? "selected" : "")" aria-pressed="@(Labels == display ? "true" : "false")" @key="display" @onclick="() => SetLabelsAsync(display)">@text</button>
+    }
+</div>

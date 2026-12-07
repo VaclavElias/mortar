@@ -80,5 +80,60 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
 
         settings.PrimaryColour.Should().Be(Colour.Park);
         settings.CardLabels.Should().Be(CardLabelDisplay.None);
+        settings.CardLayout.Should().Be(CardLayout.Standard);
+        settings.CardsViewId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheCardLayout_StartsAsStandard_AndIsStoredByName()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+
+        (await settingsService.GetAsync(token)).CardLayout.Should().Be(CardLayout.Standard);
+
+        await settingsService.SetCardLayoutAsync(CardLayout.Narrow, token);
+
+        (await settingsService.GetAsync(token)).CardLayout.Should().Be(CardLayout.Narrow);
+        (await database.ScalarAsync<string>($"SELECT Settings FROM dbo.Users WHERE Id = {user.Id}")).Should().Contain("\"Narrow\"");
+    }
+
+    [Fact]
+    public async Task TheCardsView_IsRemembered_AndForgottenAgain()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+        var view = await services.GetRequiredService<ViewService>().CreateAsync("Home", token);
+
+        (await settingsService.GetAsync(token)).CardsViewId.Should().BeNull();
+
+        await settingsService.SetCardsViewAsync(view.Id, token);
+
+        (await settingsService.GetAsync(token)).CardsViewId.Should().Be(view.Id);
+
+        await settingsService.SetCardsViewAsync(null, token);
+
+        (await settingsService.GetAsync(token)).CardsViewId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AViewOfSomebodyElse_IsNotRemembered()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherServices;
+        var theirView = await otherServices.GetRequiredService<ViewService>().CreateAsync("Theirs", token);
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+
+        await settingsService.SetCardsViewAsync(theirView.Id, token);
+        await settingsService.SetCardsViewAsync(theirView.Id + 1000, token);
+
+        (await settingsService.GetAsync(token)).CardsViewId.Should().BeNull();
     }
 }

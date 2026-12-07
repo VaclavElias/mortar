@@ -14,4 +14,14 @@ public class UserSettings
     /// How the cards page shows an item's labels.
     /// </summary>
     public CardLabelDisplay CardLabels { get; set; }
+
+    /// <summary>
+    /// How many cards the cards page puts side by side.
+    /// </summary>
+    public CardLayout CardLayout { get; set; }
+
+    /// <summary>
+    /// The view the cards page showed last, which it opens again; <c>null</c> is every project.
+    /// </summary>
+    public int? CardsViewId { get; set; }
 }
