@@ -24,7 +24,7 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
     /// </summary>
     public async Task SetPrimaryColourAsync(Colour? colour, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -40,7 +40,7 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
     /// </summary>
     public async Task SetCardLabelsAsync(CardLabelDisplay display, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

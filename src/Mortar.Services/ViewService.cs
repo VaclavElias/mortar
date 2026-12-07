@@ -33,7 +33,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public async Task<View> CreateAsync(string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -53,7 +53,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public async Task RenameAsync(int viewId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -71,7 +71,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task DeleteAsync(int viewId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -85,7 +85,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task SetProjectAsync(int viewId, int projectId, bool isIn, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

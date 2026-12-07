@@ -19,6 +19,16 @@ public class MortarPrincipalTests
     }
 
     [Fact]
+    public void Create_MarksOnlyTheUserItIsToldTo_AsReadOnly()
+    {
+        var user = new User { Id = 42, DisplayName = "Demo visitor", Email = "demo@mortar.invalid" };
+
+        MortarPrincipal.Create(user).IsReadOnly().Should().BeFalse();
+        MortarPrincipal.Create(user, isReadOnly: true).IsReadOnly().Should().BeTrue();
+        MortarPrincipal.Create(user, isReadOnly: true).GetUserId().Should().Be(42);
+    }
+
+    [Fact]
     public void GetUserId_IsNullForAnAnonymousVisitor()
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity());

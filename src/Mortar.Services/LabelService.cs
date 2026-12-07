@@ -56,7 +56,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     public async Task<Label> CreateAsync(int? projectId, string name, Colour colour, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -79,12 +79,12 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
     /// <summary>
     /// Renames a label and says whether the name was free: a project has one label of a name, so <c>false</c>
-    /// means another label of the project has it and nothing changed. A label that is gone or somebody else's is left alone.
+    /// means another label of the project has it and nothing changed. A label that is gone or somebody else's is left alone, and so is every label for a read-only user: both give <c>true</c>.
     /// </summary>
     public async Task<bool> RenameAsync(int labelId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return true;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -107,7 +107,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task SetColourAsync(int labelId, Colour colour, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -125,7 +125,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task DeleteAsync(int labelId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

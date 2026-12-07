@@ -10,9 +10,14 @@ public static class MortarPrincipal
 {
     public const string AvatarClaimType = "picture";
 
+    private const string ReadOnlyClaimType = "mortar:read-only";
     private const string AuthenticationType = "Mortar";
 
-    public static ClaimsPrincipal Create(User user)
+    /// <summary>
+    /// Builds the claims of a user. A read-only user, the demo's, can look at everything and change nothing:
+    /// <see cref="CurrentUser"/> refuses every change for it.
+    /// </summary>
+    public static ClaimsPrincipal Create(User user, bool isReadOnly = false)
     {
         ArgumentNullException.ThrowIfNull(user);
 
@@ -28,6 +33,11 @@ public static class MortarPrincipal
             claims.Add(new(AvatarClaimType, user.AvatarUrl));
         }
 
+        if (isReadOnly)
+        {
+            claims.Add(new(ReadOnlyClaimType, bool.TrueString));
+        }
+
         return new ClaimsPrincipal(new ClaimsIdentity(claims, AuthenticationType));
     }
 
@@ -41,5 +51,15 @@ public static class MortarPrincipal
         var value = principal.FindFirstValue(ClaimTypes.NameIdentifier);
 
         return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
+    }
+
+    /// <summary>
+    /// Says whether the signed-in user may only look, as the demo's user.
+    /// </summary>
+    public static bool IsReadOnly(this ClaimsPrincipal principal)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+
+        return principal.HasClaim(ReadOnlyClaimType, bool.TrueString);
     }
 }

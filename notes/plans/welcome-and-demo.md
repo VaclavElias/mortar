@@ -1,6 +1,6 @@
 # The welcome page and the demo
 
-A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; step 1 is built and waits on review, the rest is not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
+A plan, written 2026-12-06 and rewritten the same day after the maintainer's answers; step 1 is built and committed, step 2 is built and waits on review, the rest is not built. Two things a visitor meets before signing in: a page at the address of the site itself, and a way to look round Mortar without an account. It stands on the decisions in [foundation.md](foundation.md) and on M1 as built ([m1-items.md](m1-items.md)); the queue is [../now.md](../now.md). Q16 to Q21 are answered; Q22 to Q25 below are small and each has a planned answer, so the work can start on a "go".
 
 ## Goal
 
@@ -12,7 +12,7 @@ A marketing site of several pages, screenshots or a video, pricing, a sign-up fo
 
 ## The welcome page
 
-Built in step 1. The welcome page is what the sign-in page was, kept light, at both addresses:
+Built in step 1 and committed. The welcome page is what the sign-in page was, kept light, at both addresses:
 
 | Address | Visitor not signed in | Signed-in user |
 |---|---|---|
@@ -37,11 +37,10 @@ Every visitor who presses "Demo (read only)" is signed in as the same user. It i
 
 ### Refusing changes, in the services
 
-Hiding buttons is not enough: the server refuses.
+Built in step 2. Hiding buttons is not enough: the server refuses.
 
-- `CurrentUser` gets `IsReadOnlyAsync()` and `GetIdForWritingAsync()`. Every service method that changes something asks for the user's id today; it asks through the second one instead, which for a read-only user reports the refusal and gives no id, and the method returns having done nothing. A method that returns what it made (`CaptureAsync`, `CreateAsync`) throws `InvalidOperationException` for a read-only user: its buttons are the disabled ones, so only a forged request gets there.
-- The exact shape (a nullable id, or a small result) is settled when it is built, with the aim of one changed line per method and no second copy of a query.
-- A test per service signs in a read-only user and calls every public method that changes something: no row is different afterwards. A new changing method that forgets the guard should fail a test, so the tests find the methods by reflection where that is practical and list them where it is not.
+- `CurrentUser` has `IsReadOnlyAsync()`, `GetIdForWritingAsync()` and `GetIdForCreatingAsync()`. A service method that changes something starts with `if (await currentUser.GetIdForWritingAsync() is not { } userId) return;`: a read-only user gets no id, `ChangeRefused` is raised for the shell, and the method has done nothing. A method that returns what it made (`CaptureAsync`, `CreateAsync`) asks `GetIdForCreatingAsync()`, which throws `InvalidOperationException` for a read-only user: its buttons are the disabled ones, so only a forged request gets there.
+- `ReadOnlyUserTests` calls every public method of the five services that is not a query, for a read-only user: no row is different afterwards. The same call for an ordinary user must change something, and a method with no call there fails a test that finds the methods by reflection, so a new changing method cannot forget the guard unnoticed.
 - The same guard later stops a demo user from inviting anybody (M3) or connecting an account (M4); each of those plans takes a line for it.
 
 ### What a demo visitor sees
@@ -70,8 +69,8 @@ Code, in `DemoContent.cs` beside the service, so it follows the model and breaks
 
 Each is a change you can review and commit by itself.
 
-1. 🟡 **The welcome page.** Built 2026-12-06, waiting on review. `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
-2. ⬜ **Read only.** The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
+1. ✅ **The welcome page.** Built 2026-12-06. `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
+2. 🟡 **Read only.** Built 2026-12-06, waiting on review. The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
 3. ⬜ **The demo's content.** `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
 4. ⬜ **The way in and the shell.** `GET /auth/demo`, the button, the line above the page, the disabled controls, the message when a change is refused.
 5. ⬜ **Notes.** `copilot-instructions.md`, the README's feature list, `now.md`.

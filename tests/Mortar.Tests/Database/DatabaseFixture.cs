@@ -44,14 +44,18 @@ public sealed class DatabaseFixture : IAsyncLifetime
             user = await services.GetRequiredService<UserService>().SignInAsync(login, token);
         }
 
-        var signedIn = new ServiceCollection()
+        return (CreateServicesFor(user), user);
+    }
+
+    /// <summary>
+    /// Builds the services with an existing user signed in: read only when asked, as the demo's user is.
+    /// </summary>
+    public ServiceProvider CreateServicesFor(User user, bool isReadOnly = false) =>
+        new ServiceCollection()
             .AddLogging()
             .AddMortarServices(ConnectionString)
-            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user))
+            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user, isReadOnly))
             .BuildServiceProvider();
-
-        return (signedIn, user);
-    }
 
     public async ValueTask InitializeAsync()
     {

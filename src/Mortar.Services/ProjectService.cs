@@ -73,7 +73,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     public async Task<Project> CreateAsync(string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -94,7 +94,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     public async Task RenameAsync(int projectId, string name, CancellationToken token = default)
     {
         var trimmedName = TrimAndValidate(name);
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -108,13 +108,13 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         Changed?.Invoke();
     }
 
-/// <summary>
+    /// <summary>
     /// Gives a project its colour, or takes it away with <c>null</c>. A project that is gone, somebody else's
     /// or the inbox is left alone.
     /// </summary>
     public async Task SetColourAsync(int projectId, Colour? colour, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -134,7 +134,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task DeleteAsync(int projectId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

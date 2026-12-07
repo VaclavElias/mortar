@@ -1,0 +1,183 @@
+using System.Reflection;
+using System.Text;
+
+namespace Mortar.Tests.Services;
+
+/// <summary>
+/// A read-only user, the demo's, can change nothing. Every public method of a service that is not a query has
+/// a call here, and a method without one fails <see cref="EveryChangingMethod_HasACallHere"/>, so a new method
+/// cannot forget the guard unnoticed.
+/// </summary>
+public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService)];
+
+    // One call per changing method, each of which changes something for an ordinary user.
+    private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
+    {
+        ["ItemService.CaptureAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ItemService>().CaptureAsync("New", token),
+        ["ItemService.CaptureAsync(String, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().CaptureAsync("New", seed.GardenId, token),
+        ["ItemService.UpdateAsync(Int32, String, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().UpdateAsync(seed.InboxItemId, "Changed", "Notes", token),
+        ["ItemService.SetDoneAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync(seed.InboxItemId, true, token),
+        ["ItemService.SetDoneAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token),
+        ["ItemService.SetStarredAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetStarredAsync(seed.InboxItemId, true, token),
+        ["ItemService.SetArchivedAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync(seed.InboxItemId, true, token),
+        ["ItemService.SetArchivedAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token),
+        ["ItemService.AddToProjectAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().AddToProjectAsync(seed.InboxItemId, seed.GardenId, token),
+        ["ItemService.AddToProjectAsync(IReadOnlyCollection`1, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().AddToProjectAsync([seed.InboxItemId, seed.GardenItemId], seed.ShedId, token),
+        ["ItemService.RemoveFromProjectAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().RemoveFromProjectAsync(seed.GardenItemId, seed.GardenId, token),
+        ["ItemService.MoveToProjectAsync(Int32, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token),
+        ["ItemService.SetLabelAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token),
+        ["ProjectService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ProjectService>().CreateAsync("New", token),
+        ["ProjectService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().RenameAsync(seed.GardenId, "Changed", token),
+        ["ProjectService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().SetColourAsync(seed.GardenId, Colour.Sky, token),
+        ["ProjectService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().DeleteAsync(seed.GardenId, token),
+        ["LabelService.CreateAsync(Nullable`1, String, Colour, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().CreateAsync(seed.GardenId, "new", Colour.Sky, token),
+        ["LabelService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().RenameAsync(seed.LabelId, "changed", token),
+        ["LabelService.SetColourAsync(Int32, Colour, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().SetColourAsync(seed.LabelId, Colour.Ivy, token),
+        ["LabelService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().DeleteAsync(seed.LabelId, token),
+        ["ViewService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ViewService>().CreateAsync("New", token),
+        ["ViewService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ViewService>().RenameAsync(seed.ViewId, "Changed", token),
+        ["ViewService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ViewService>().DeleteAsync(seed.ViewId, token),
+        ["ViewService.SetProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ViewService>().SetProjectAsync(seed.ViewId, seed.ShedId, true, token),
+        ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Sky, token),
+        ["UserSettingsService.SetCardLabelsAsync(CardLabelDisplay, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLabelsAsync(CardLabelDisplay.Dots, token)
+    };
+
+    public static TheoryData<string> Calls => [.. _calls.Keys];
+
+    [Fact]
+    public void EveryChangingMethod_HasACallHere()
+    {
+        var changingMethods = _services
+            .SelectMany(service => service.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(method => !method.IsSpecialName && !method.Name.StartsWith("Get", StringComparison.Ordinal))
+            .Select(method => $"{method.DeclaringType!.Name}.{method.Name}({string.Join(", ", method.GetParameters().Select(parameter => parameter.ParameterType.Name))})");
+
+        changingMethods.Should().BeEquivalentTo(_calls.Keys, "a method that changes something needs a call in ReadOnlyUserTests, which proves a read-only user cannot use it");
+    }
+
+    [Theory]
+    [MemberData(nameof(Calls))]
+    public async Task ForAReadOnlyUser_TheCallChangesNothing(string call)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var seed = await SeedAsync(token);
+        await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
+        var before = await SnapshotAsync(seed.User.Id, token);
+        var refusals = 0;
+        services.GetRequiredService<CurrentUser>().ChangeRefused += () => refusals++;
+
+        var act = () => _calls[call](seed, services, token);
+
+        // A method that returns what it creates cannot quietly do nothing, so it throws; every other one returns.
+        if (call.Contains(".CreateAsync(", StringComparison.Ordinal) || call.Contains(".CaptureAsync(", StringComparison.Ordinal))
+        {
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
+        }
+        else
+        {
+            await act.Should().NotThrowAsync();
+        }
+
+        refusals.Should().Be(1);
+        (await SnapshotAsync(seed.User.Id, token)).Should().Be(before);
+    }
+
+    // Without this a call that changes nothing for anybody would pass the test above and prove nothing.
+    [Theory]
+    [MemberData(nameof(Calls))]
+    public async Task ForAnOrdinaryUser_TheSameCallChangesSomething(string call)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var seed = await SeedAsync(token);
+        await using var services = database.CreateServicesFor(seed.User);
+        var before = await SnapshotAsync(seed.User.Id, token);
+
+        await _calls[call](seed, services, token);
+
+        (await SnapshotAsync(seed.User.Id, token)).Should().NotBe(before);
+    }
+
+    [Fact]
+    public async Task IsReadOnly_FollowsTheSignedInUser()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ordinary, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = ordinary;
+        await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
+
+        (await ordinary.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeFalse();
+        (await readOnly.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeTrue();
+        (await readOnly.GetRequiredService<CurrentUser>().GetIdAsync()).Should().Be(user.Id);
+    }
+
+    [Fact]
+    public async Task AReadOnlyUser_StillReadsEverything()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var seed = await SeedAsync(token);
+        await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
+
+        (await services.GetRequiredService<ItemService>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == seed.InboxItemId);
+        (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().Contain(project => project.Id == seed.GardenId);
+        (await services.GetRequiredService<ViewService>().GetViewsAsync(token)).Should().ContainSingle(view => view.Id == seed.ViewId);
+    }
+
+    // A user with two projects, an item in the inbox and one in a project, a label of that project and a view of it.
+    private async Task<Seed> SeedAsync(CancellationToken token)
+    {
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+
+        var itemService = services.GetRequiredService<ItemService>();
+        var projectService = services.GetRequiredService<ProjectService>();
+        var viewService = services.GetRequiredService<ViewService>();
+
+        var garden = await projectService.CreateAsync("Garden", token);
+        var shed = await projectService.CreateAsync("Shed", token);
+        var inboxItem = await itemService.CaptureAsync("Sort the post", token);
+        var gardenItem = await itemService.CaptureAsync("Plant bulbs", garden.Id, token);
+        var label = await services.GetRequiredService<LabelService>().CreateAsync(garden.Id, "autumn", Colour.Plane, token);
+        var view = await viewService.CreateAsync("Outside", token);
+        await viewService.SetProjectAsync(view.Id, garden.Id, true, token);
+
+        return new Seed(user, garden.Id, shed.Id, inboxItem.Id, gardenItem.Id, label.Id, view.Id);
+    }
+
+    // Everything the user owns, as text: two snapshots are equal only when no row of theirs differs.
+    private async Task<string> SnapshotAsync(int userId, CancellationToken token)
+    {
+        await using var context = database.CreateContext();
+
+        var user = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId, token);
+        var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == userId).OrderBy(project => project.Id).ToListAsync(token);
+        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
+        var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
+
+        var snapshot = new StringBuilder();
+        snapshot.AppendLine($"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels}");
+
+        foreach (var project in projects)
+        {
+            var labels = project.Labels.OrderBy(label => label.Id).Select(label => $"{label.Id}:{label.Name}:{label.Colour}");
+            snapshot.AppendLine($"project {project.Id} {project.Name} {project.Colour} [{string.Join(", ", labels)}]");
+        }
+
+        foreach (var item in items)
+        {
+            var projectIds = string.Join(", ", item.Projects.Select(project => project.Id).Order());
+            var labelIds = string.Join(", ", item.Labels.Select(label => label.Id).Order());
+            snapshot.AppendLine($"item {item.Id} {item.Title} | {item.Body} | {item.IsDone} {item.IsStarred} {item.IsArchived} {item.UpdatedAt:O} [{projectIds}] [{labelIds}]");
+        }
+
+        foreach (var view in views)
+        {
+            snapshot.AppendLine($"view {view.Id} {view.Name} [{string.Join(", ", view.Projects.Select(project => project.Id).Order())}]");
+        }
+
+        return snapshot.ToString();
+    }
+
+    private sealed record Seed(User User, int GardenId, int ShedId, int InboxItemId, int GardenItemId, int LabelId, int ViewId);
+}

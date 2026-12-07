@@ -22,7 +22,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     private async Task<Item> CaptureAsync(string title, Expression<Func<Project, bool>> isTarget, CancellationToken token)
     {
         var trimmedTitle = TrimTitle(title);
-        var userId = await currentUser.GetIdAsync();
+        var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -169,7 +169,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task SetLabelAsync(int itemId, int labelId, bool isOn, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -233,7 +233,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     // An item that is gone, or is somebody else's, is left alone without an error: the list is simply out of date.
     private async Task ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -253,7 +253,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     // project is not in the inbox, and an item in no project is. A label of a project the item has left comes off.
     private async Task ChangeProjectsAsync(IReadOnlyCollection<int> itemIds, Action<Item, List<Project>> change, CancellationToken token)
     {
-        var userId = await currentUser.GetIdAsync();
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
