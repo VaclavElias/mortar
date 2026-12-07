@@ -4,13 +4,15 @@ namespace Mortar.Web.Components.Layout;
 
 /// <summary>
 /// The sidebar: the lists, then the user's projects and views, each with a box that creates one
-/// and a menu on every row, and the names of the labels between them.
+/// and a menu on every row, and the names of the labels between them. The inbox, the starred items, a project
+/// and a label name each show how many open items they hold, counted when the sidebar loads.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, NavigationManager navigation) : CancellableComponent
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, NavigationManager navigation) : CancellableComponent
 {
     private List<Project> _projects = [];
     private List<View> _views = [];
     private List<LabelName> _labelNames = [];
+    private OpenCounts _openCounts = OpenCounts.None;
     private bool _isAddingProject;
     private bool _isAddingView;
 
@@ -115,5 +117,6 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         _projects = await projectService.GetProjectsAsync(DisposalToken);
         _views = await viewService.GetViewsAsync(DisposalToken);
         _labelNames = await labelService.GetNamesAsync(DisposalToken);
+        _openCounts = await itemService.GetOpenCountsAsync(DisposalToken);
     }
 }

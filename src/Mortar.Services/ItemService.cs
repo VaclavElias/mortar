@@ -71,6 +71,47 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ListAsync(items => items.Where(item => !item.IsArchived && item.Labels.Any(label => label.Name == labelName)), token);
 
     /// <summary>
+    /// Counts the user's open items, those neither done nor archived, for the sidebar: in the inbox, starred,
+    /// in each project and under each label name.
+    /// </summary>
+    public async Task<OpenCounts> GetOpenCountsAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var projects = await context.Projects
+            .Where(project => project.OwnerId == userId)
+            .Select(project => new { project.Id, project.IsInbox, Count = project.Items.Count(item => !item.IsDone && !item.IsArchived) })
+            .ToListAsync(token);
+
+        var starred = await context.Items.CountAsync(item => item.OwnerId == userId && item.IsStarred && !item.IsDone && !item.IsArchived, token);
+
+        // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
+        var labels = await context.Labels
+            .Where(label => label.Project!.OwnerId == userId)
+            .SelectMany(label => label.Items.Where(item => !item.IsDone && !item.IsArchived), (label, item) => new { label.Name, item.Id })
+            .Distinct()
+            .GroupBy(row => row.Name)
+            .Select(group => new { Name = group.Key, Count = group.Count() })
+            .ToListAsync(token);
+
+        // The database holds two names that differ in capitals equal and may give either, so the names are matched the same way.
+        var byLabelName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var label in labels)
+        {
+            byLabelName[label.Name] = byLabelName.GetValueOrDefault(label.Name) + label.Count;
+        }
+
+        return new OpenCounts(
+            projects.Where(project => project.IsInbox).Sum(project => project.Count),
+            starred,
+            projects.Where(project => !project.IsInbox).ToDictionary(project => project.Id, project => project.Count),
+            byLabelName);
+    }
+
+    /// <summary>
     /// Returns one of the user's items with its projects and labels, or null when it is gone or somebody else's.
     /// </summary>
     public async Task<Item?> GetAsync(int itemId, CancellationToken token = default)

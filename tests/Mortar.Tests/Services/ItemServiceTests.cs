@@ -313,4 +313,73 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         (await itemService.GetArchiveAsync(token)).Select(item => item.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         (await strangerServices.GetRequiredService<ItemService>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == foreign.Id && !item.IsDone);
     }
+
+    [Fact]
+    public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var itemService = services.GetRequiredService<ItemService>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        var idea = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.Project!.IsInbox && label.Name == "idea");
+        var open = await itemService.CaptureAsync("Open", token);
+        var starred = await itemService.CaptureAsync("Starred", token);
+        var done = await itemService.CaptureAsync("Done", token);
+        var archived = await itemService.CaptureAsync("Archived", token);
+        var inHouse = await itemService.CaptureAsync("In the house", house.Id, token);
+        await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
+
+        (await itemService.GetOpenCountsAsync(token)).Should().BeEquivalentTo(new { Inbox = 4, Starred = 0 });
+
+        foreach (var item in new[] { open, starred, done, archived })
+        {
+            await itemService.SetLabelAsync(item.Id, idea.Id, true, token);
+        }
+
+        await itemService.SetStarredAsync(starred.Id, true, token);
+        await itemService.SetStarredAsync(done.Id, true, token);
+        await itemService.SetStarredAsync(inHouse.Id, true, token);
+        await itemService.SetDoneAsync(done.Id, true, token);
+        await itemService.SetArchivedAsync(archived.Id, true, token);
+
+        var counts = await itemService.GetOpenCountsAsync(token);
+
+        counts.Inbox.Should().Be(2);
+        counts.Starred.Should().Be(2);
+        counts.OfProject(house.Id).Should().Be(1);
+        counts.OfProject(garden.Id).Should().Be(0);
+        counts.OfLabel("idea").Should().Be(2);
+        counts.OfLabel("IDEA").Should().Be(2);
+        counts.OfLabel("urgent").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnItemWithALabelOfOneNameFromTwoProjects_IsCountedOnceUnderThatName()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        var labels = await services.GetRequiredService<LabelService>().GetLabelsAsync(token);
+        var shared = await itemService.CaptureAsync("In both", house.Id, token);
+        var single = await itemService.CaptureAsync("In the garden", garden.Id, token);
+        await itemService.AddToProjectAsync(shared.Id, garden.Id, token);
+
+        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == house.Id && label.Name == "urgent").Id, true, token);
+        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
+        await itemService.SetLabelAsync(single.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
+
+        var counts = await itemService.GetOpenCountsAsync(token);
+
+        counts.OfLabel("urgent").Should().Be(2);
+        counts.OfProject(house.Id).Should().Be(1);
+        counts.OfProject(garden.Id).Should().Be(2);
+        counts.Inbox.Should().Be(0);
+    }
 }

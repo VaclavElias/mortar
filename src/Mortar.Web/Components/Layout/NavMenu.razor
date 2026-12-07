@@ -8,9 +8,17 @@
     <nav class="nav flex-column flex-nowrap" aria-label="Lists">
         <NavLink class="nav-link rounded-pill" href="inbox" Match="NavLinkMatch.All">
             <Icon Name="IconName.Inbox" /> Inbox
+            @if (_openCounts.Inbox > 0)
+            {
+                <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.Inbox</span>
+            }
         </NavLink>
         <NavLink class="nav-link rounded-pill" href="starred">
             <Icon Name="IconName.Star" /> Starred
+            @if (_openCounts.Starred > 0)
+            {
+                <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.Starred</span>
+            }
         </NavLink>
         <NavLink class="nav-link rounded-pill" href="archive">
             <Icon Name="IconName.Archive" /> Archive
@@ -49,6 +57,10 @@
                 <div class="nav-row position-relative" @key="project.Id">
                     <NavLink class="nav-link rounded-pill" href="@($"projects/{project.Id}")" Match="NavLinkMatch.All">
                         <Icon Name="IconName.Folder" /> <span class="text-truncate">@project.Name</span>
+                        @if (_openCounts.OfProject(project.Id) > 0)
+                        {
+                            <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.OfProject(project.Id)</span>
+                        }
                     </NavLink>
 
                     <button type="button" class="nav-row-more btn-text theme-secondary btn-icon btn-xs rounded-circle position-absolute top-50 end-0 translate-middle-y me-2" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Settings of @project.Name">
@@ -69,6 +81,10 @@
         {
             <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" @key="label.Name">
                 <span class="nav-label-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
+                @if (_openCounts.OfLabel(label.Name) > 0)
+                {
+                    <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.OfLabel(label.Name)</span>
+                }
             </NavLink>
         }
     </nav>
