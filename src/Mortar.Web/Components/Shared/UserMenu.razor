@@ -29,6 +29,12 @@
         <div class="menu-text pt-0">
             <ColourPicker Value="_primaryColour" ValueChanged="SetPrimaryColourAsync" Label="Main colour" />
         </div>
+        @* The light and dark switch of a narrow screen, where the top bar has none: theme.js switches from any element with data-theme-toggle. *@
+        <hr class="menu-divider md:d-none" />
+        <button type="button" class="menu-item md:d-none" data-theme-toggle>
+            <span class="theme-icon-when-light"><Icon Name="IconName.Moon" /> Dark mode</span>
+            <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" /> Light mode</span>
+        </button>
         <hr class="menu-divider" />
         <form method="post" action="auth/sign-out">
             <AntiforgeryToken />

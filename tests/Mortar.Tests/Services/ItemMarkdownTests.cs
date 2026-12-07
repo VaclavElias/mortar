@@ -1,0 +1,28 @@
+namespace Mortar.Tests.Services;
+
+public class ItemMarkdownTests
+{
+    [Fact]
+    public void Items_BecomeTaskBoxes_TickedWhenDone_WithTheBodyIndentedUnderItsTitle()
+    {
+        Item[] items =
+        [
+            Create("Book the ferry", "Two cars.\r\n\r\n- Friday out\r\n- Sunday back  \r\n"),
+            Create("Renew the passport", "", isDone: true),
+            Create("Ask about the cabin", "\n\nOne line\n")
+        ];
+
+        var markdown = ItemMarkdown.ToList(items);
+
+        markdown.Should().Be("- [ ] Book the ferry\n  Two cars.\n\n  - Friday out\n  - Sunday back\n- [x] Renew the passport\n- [ ] Ask about the cabin\n  One line");
+    }
+
+    [Fact]
+    public void NoItems_GiveNothing()
+    {
+        ItemMarkdown.ToList([]).Should().BeEmpty();
+    }
+
+    private static Item Create(string title, string body, bool isDone = false) =>
+        new() { OwnerId = 1, Title = title, Body = body, IsDone = isDone, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+}

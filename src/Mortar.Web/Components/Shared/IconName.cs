@@ -21,5 +21,6 @@ public enum IconName
     Pencil,
     Trash,
     Check,
-    Close
+    Close,
+    Copy
 }

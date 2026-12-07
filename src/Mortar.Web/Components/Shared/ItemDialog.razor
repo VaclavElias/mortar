@@ -5,10 +5,13 @@
 <dialog class="dialog dialog-lg dialog-scrollable" aria-label="Item" @ref="_dialog" @onclose="OnDialogClosedAsync">
     @if (_item is { } item)
     {
-        <div class="dialog-header gap-3">
+        @* On a narrow screen the header is two lines: the title and the close button, then the tick, the star and the archive
+           button. The order classes put the first two in front and the empty block after them breaks the line; from md up
+           everything is one row in the order written here. *@
+        <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
             <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
 
-            <input type="text" class="form-control fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
+            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
 
             <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
@@ -16,9 +19,10 @@
             <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="ToggleArchivedAsync">
                 <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
             </button>
-            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
             </button>
+            <div class="w-100 order-first md:d-none"></div>
         </div>
 
         <div class="dialog-body vstack gap-6">

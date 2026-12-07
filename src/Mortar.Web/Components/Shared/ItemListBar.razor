@@ -1,11 +1,12 @@
 @* The bar of the selection above a list: the box that selects every row, and what can be done to the selected rows at once.
-   It is always there, so the list does not move when the first row is selected. *@
+   It is always there, so the list does not move when the first row is selected. Its box stands above the rows' own,
+   a little in from the edge, so a selected row's colour has room beside its box. *@
 @inherits CancellableComponent
 @{
     var selected = Selected;
 }
 
-<div class="item-list-bar d-flex flex-wrap align-items-center gap-3 mb-2">
+<div class="item-list-bar d-flex flex-wrap align-items-center gap-3 ps-3 mb-2">
     <input type="checkbox" class="check" checked="@(selected.Count == Items.Count)" aria-label="Select all" title="Select all" @onchange="ToggleAllAsync" />
 
     @if (selected.Count == 0)
@@ -38,6 +39,10 @@
                 }
             </div>
         }
+
+        <button type="button" class="btn-subtle theme-secondary btn-sm" title="Copy the titles and notes as a Markdown task list" @onclick="CopyAsync">
+            <Icon Name="@(_copyResult == CopyResult.Copied ? IconName.Check : IconName.Copy)" /> @CopyText
+        </button>
 
         <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ClearAsync">Clear</button>
     }

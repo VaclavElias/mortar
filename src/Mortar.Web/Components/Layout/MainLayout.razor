@@ -15,7 +15,8 @@
                 <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
             </label>
 
-            <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
+            @* On a narrow screen the switch is in the user's menu, so the search box has the room. *@
+            <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-theme-toggle aria-label="Switch between light and dark">
                 <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
                 <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
             </button>

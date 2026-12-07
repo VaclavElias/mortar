@@ -1,11 +1,24 @@
+using Microsoft.JSInterop;
+
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// The bar above a list of items that acts on the selected rows. The list owns the selection and hands it over;
 /// the bar changes it, and tells the list when it did and when the items themselves changed.
 /// </summary>
-public partial class ItemListBar(ItemService itemService) : CancellableComponent
+public partial class ItemListBar(ItemService itemService, IJSRuntime js) : CancellableComponent
 {
+    private static readonly TimeSpan _copyResultShownFor = TimeSpan.FromSeconds(2);
+
+    private CopyResult _copyResult;
+
+    private enum CopyResult
+    {
+        None,
+        Copied,
+        Refused
+    }
+
     /// <summary>
     /// The rows the list shows. Only they count: a filter hides rows, and nothing is done to what cannot be seen.
     /// </summary>
@@ -37,6 +50,13 @@ public partial class ItemListBar(ItemService itemService) : CancellableComponent
     public EventCallback OnItemsChanged { get; set; }
 
     private List<Item> Selected => Items.Where(item => SelectedIds.Contains(item.Id)).ToList();
+
+    private string CopyText => _copyResult switch
+    {
+        CopyResult.Copied => "Copied",
+        CopyResult.Refused => "Could not copy",
+        _ => "Copy"
+    };
 
     // Selects every shown row, or none when they all are.
     private async Task ToggleAllAsync()
@@ -76,6 +96,30 @@ public partial class ItemListBar(ItemService itemService) : CancellableComponent
     {
         await itemService.AddToProjectAsync(Ids(), project.Id, DisposalToken);
         await OnItemsChanged.InvokeAsync();
+    }
+
+    // Puts the selected rows on the clipboard as a Markdown list, in the order of the list. The browser's own function
+    // is called by name, so there is no script file; a browser may refuse, and the button says so for a moment.
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await js.InvokeVoidAsync("navigator.clipboard.writeText", DisposalToken, ItemMarkdown.ToList(Selected));
+            _copyResult = CopyResult.Copied;
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException)
+        {
+            _copyResult = CopyResult.Refused;
+        }
+
+        StateHasChanged();
+        await Task.Delay(_copyResultShownFor, DisposalToken);
+
+        _copyResult = CopyResult.None;
     }
 
     private List<int> Ids() => Selected.ConvertAll(item => item.Id);
