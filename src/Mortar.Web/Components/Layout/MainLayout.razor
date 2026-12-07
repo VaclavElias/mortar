@@ -1,53 +1,73 @@
 @inherits LayoutComponentBase
 
-<div class="app-shell d-flex flex-column min-vh-100 bg-1">
-    <header class="app-bar sticky-top d-flex align-items-center gap-4 px-5 bg-1">
-        <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
-            <Icon Name="IconName.Menu" Size="20" />
-        </button>
+@* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
+<CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
+    <div class="app-shell d-flex flex-column min-vh-100 bg-1">
+        <header class="app-bar sticky-top d-flex align-items-center gap-4 px-5 bg-1">
+            <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                <Icon Name="IconName.Menu" Size="20" />
+            </button>
 
-        <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="inbox">Mortar</a>
+            <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="inbox">Mortar</a>
 
-        <label class="app-search d-flex flex-fill align-items-center gap-4 px-5 mx-auto fg-2 bg-2 rounded-pill">
-            <Icon Name="IconName.Search" />
-            <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
-        </label>
+            <label class="app-search d-flex flex-fill align-items-center gap-4 px-5 mx-auto fg-2 bg-2 rounded-pill">
+                <Icon Name="IconName.Search" />
+                <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" disabled />
+            </label>
 
-        <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
-            <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
-            <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
-        </button>
+            <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
+                <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
+                <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
+            </button>
 
-        <UserMenu />
-    </header>
+            <UserMenu />
+        </header>
 
-    <div class="d-flex flex-fill min-w-0">
-        <aside class="app-sidebar lg:flex-shrink-0">
-            <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
-                <div class="drawer-header lg:d-none">
-                    <span class="drawer-title fs-lg fw-semibold">Mortar</span>
-                    <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
-                </div>
+        <div class="d-flex flex-fill min-w-0">
+            <aside class="app-sidebar lg:flex-shrink-0">
+                <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
+                    <div class="drawer-header lg:d-none">
+                        <span class="drawer-title fs-lg fw-semibold">Mortar</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+                    </div>
 
-                <div class="drawer-body">
-                    <NavMenu />
-                </div>
-            </dialog>
-        </aside>
+                    <div class="drawer-body">
+                        <NavMenu />
+                    </div>
+                </dialog>
+            </aside>
 
-        <main class="app-main flex-fill min-w-0 px-7 py-4 bg-body lg:me-4 lg:mb-4">
-            @Body
-        </main>
+            <main class="app-main flex-fill min-w-0 px-7 py-4 bg-body lg:me-4 lg:mb-4">
+                <DemoBar />
+
+                @Body
+            </main>
+        </div>
+
+        <footer class="app-footer sticky-bottom bg-1">
+            <SeasonArt Placement="SeasonArtPlacement.Footer" />
+            <AppFooter />
+        </footer>
     </div>
-
-    <footer class="app-footer sticky-bottom bg-1">
-        <SeasonArt Placement="SeasonArtPlacement.Footer" />
-        <AppFooter />
-    </footer>
-</div>
+</CascadingValue>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private bool _isReadOnly;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null) return;
+
+        _isReadOnly = (await AuthenticationState).User.IsReadOnly();
+    }
+}

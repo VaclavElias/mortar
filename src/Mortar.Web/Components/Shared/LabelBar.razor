@@ -57,7 +57,7 @@
             }
 
             @* A new key after each label added gives an empty box with the focus in it, ready for the next. *@
-            <NameBox Label="New label" MaxLength="Label.NameMaxLength" SaveText="Add" OnSave="AddAsync" OnCancel="ToggleEditing" @key="@($"add-{_addedCount}")" />
+            <NameBox Label="New label" MaxLength="Label.NameMaxLength" SaveText="Add" IsDisabled="IsReadOnly" DisabledTitle="@ReadOnlyUser.CannotAdd" OnSave="AddAsync" OnCancel="ToggleEditing" @key="@($"add-{_addedCount}")" />
         </div>
     </div>
 }

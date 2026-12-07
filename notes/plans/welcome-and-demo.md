@@ -45,9 +45,9 @@ Built in step 2. Hiding buttons is not enough: the server refuses.
 
 ### What a demo visitor sees
 
-- **A line above every page:** "This is a read-only demo. Sign in with Google to keep your own." with the sign-in link.
+- **A line above every page** (`DemoBar`): "This is a read-only demo: look round, nothing you change is saved." with the button "Leave the demo to sign in", which signs the demo's user out and lands on the welcome page.
 - **Controls that create are disabled**, with a title that says why: the "Add an item" box of a list, the add button of a card, "New item", "New project" and "New view" in the sidebar, "New view" on the cards page, the "New label" box. The shell cascades one `IsReadOnly` value from the claim and these few places read it; nothing is asked of a service.
-- **Controls that change stay** (a tick, a star, archive, a drag, a rename, a delete, a colour, the notes of an item, the selection bar): there are many, and a visitor should see what Mortar can do. Pressing one changes nothing: `CurrentUser` raises an event when it refuses, and the shell shows one message, "This is a demo: changes are not saved." A component that changes a row in place without reloading (the done tick) reloads for a read-only user, so the tick does not stay ticked.
+- **Controls that change stay** (a tick, a star, archive, a drag, a rename, a delete, a colour, the notes of an item, the selection bar): there are many, and a visitor should see what Mortar can do. Pressing one changes nothing: `CurrentUser` raises an event when it refuses, and `DemoRefusal` shows one message for four seconds, "This is a demo: changes are not saved.", in the shell and inside the item's dialog, which covers the shell's. A component that changes a row in place without reloading (the done tick) does not ask the service for a read-only user: it draws the box again, by a key that counts the refused ticks, so the tick does not stay ticked.
 - **Light and dark** work as for anybody, since the choice is kept in the browser. The main colour and the colours of projects and labels are stored on the user, and they are refused like every other change.
 
 ### The content
@@ -71,8 +71,8 @@ Each is a change you can review and commit by itself.
 
 1. ✅ **The welcome page.** Built 2026-12-06. `Welcome.razor` at `/` and `/sign-in`, the two lines above the card, the inbox to `/inbox`, the links and redirects that follow, the head tags. No demo button yet.
 2. ✅ **Read only.** Built 2026-12-06. The claim, `CurrentUser.IsReadOnlyAsync` and `GetIdForWritingAsync`, the guard in every changing method, the tests. Nothing uses it yet.
-3. 🟡 **The demo's content.** Built 2026-12-07, waiting on review. `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild; tests: the content is there and belongs to the demo user, a second start builds nothing, a new version replaces the old with all its rows, a real user is untouched.
-4. ⬜ **The way in and the shell.** `GET /auth/demo`, the button, the line above the page, the disabled controls, the message when a change is refused.
+3. ✅ **The demo's content.** Built 2026-12-07. `DemoOptions`, `DemoContent`, `DemoService` with the build at start-up and the rebuild, and their tests.
+4. 🟡 **The way in and the shell.** Built 2026-12-07, waiting on review. `GET /auth/demo` and the button on the welcome page, both only while `Demo:Enabled` is true; `DemoBar`, the line above the page; `ReadOnlyUser` and the cascaded `IsReadOnly`, which disables the controls that create; `DemoRefusal`, the message when a change is refused. "New item" in the sidebar is disabled for everybody until it does something.
 5. ⬜ **Notes.** `copilot-instructions.md`, the README's feature list, `now.md`.
 
 ## Settled questions

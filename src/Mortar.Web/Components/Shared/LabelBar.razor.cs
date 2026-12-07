@@ -14,6 +14,9 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
     private int _addedCount;
     private string? _message;
 
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
     [Parameter, EditorRequired]
     public required List<Label> Labels { get; set; }
 

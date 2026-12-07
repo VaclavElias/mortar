@@ -17,6 +17,10 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private Label? _draggedLabel;
     private int? _dropItemId;
     private string _newTitle = "";
+    private int _refusedTicks;
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
 
     /// <summary>
     /// Loads the items this list shows, such as <see cref="ItemService.GetInboxAsync"/>.
@@ -96,6 +100,14 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private async Task ToggleDoneAsync(Item item)
     {
         await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
+
+        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
+        if (IsReadOnly)
+        {
+            _refusedTicks++;
+            return;
+        }
+
         item.IsDone = !item.IsDone;
     }
 

@@ -2,9 +2,9 @@
 
 @if (CanAdd)
 {
-    <form class="d-flex gap-3 mb-5" @onsubmit="AddAsync">
-        <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" @bind="_newTitle" @bind:event="oninput" />
-        <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newTitle)">Add</button>
+    <form class="d-flex gap-3 mb-5" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onsubmit="AddAsync">
+        <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @bind="_newTitle" @bind:event="oninput" />
+        <button type="submit" class="btn-solid theme-primary" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newTitle))">Add</button>
     </form>
 }
 
@@ -36,7 +36,7 @@ else if (_items is not null)
             <li class="list-group-item d-flex align-items-center gap-3 px-0 @(_dropItemId == item.Id || isSelected ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @key="item.Id">
                 <input type="checkbox" class="check" checked="@isSelected" aria-label="Select: @item.Title" @onchange="() => ToggleSelected(item)" />
 
-                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" />
+                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
 
                 <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />

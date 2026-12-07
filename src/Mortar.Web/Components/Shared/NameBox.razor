@@ -1,7 +1,7 @@
 @* A one-line box that asks for a name. It takes the focus when it appears; Enter saves and Escape cancels. *@
-<form class="d-flex align-items-center gap-2 @Class" @onsubmit="SaveAsync">
-    <input type="text" class="form-control form-control-sm" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="CancelOnEscapeAsync" />
-    <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_name)">@SaveText</button>
+<form class="d-flex align-items-center gap-2 @Class" title="@(IsDisabled ? DisabledTitle : null)" @onsubmit="SaveAsync">
+    <input type="text" class="form-control form-control-sm" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" disabled="@IsDisabled" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="CancelOnEscapeAsync" />
+    <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsDisabled || string.IsNullOrWhiteSpace(_name))">@SaveText</button>
     <button type="button" class="btn-solid theme-secondary btn-icon btn-sm" aria-label="Cancel" title="Cancel" @onclick="OnCancel">
         <Icon Name="IconName.Close" />
     </button>
@@ -29,6 +29,15 @@
     [Parameter]
     public string? Class { get; set; }
 
+    /// <summary>
+    /// Shows the box without letting anything be typed, with <see cref="DisabledTitle"/> saying why.
+    /// </summary>
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public string? DisabledTitle { get; set; }
+
     [Parameter]
     public EventCallback<string> OnSave { get; set; }
 
@@ -39,7 +48,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await _input.FocusAsync();
+        if (firstRender && !IsDisabled) await _input.FocusAsync();
     }
 
     private async Task SaveAsync()

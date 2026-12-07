@@ -11,6 +11,9 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
     private NameBoxUse? _nameBox;
     private bool _isConfirmingDelete;
 
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
     private enum NameBoxUse
     {
         Add,

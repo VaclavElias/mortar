@@ -6,7 +6,7 @@
     @if (_item is { } item)
     {
         <div class="dialog-header gap-3">
-            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" />
+            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
 
             <input type="text" class="form-control fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
 
@@ -107,4 +107,6 @@
             <button type="button" class="btn-solid theme-primary" @onclick="CloseAsync">Close</button>
         </div>
     }
+
+    <DemoRefusal />
 </dialog>

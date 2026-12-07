@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.Extensions.Options;
 
 namespace Mortar.Web.Authentication;
 
@@ -75,7 +76,8 @@ public static class AuthenticationExtensions
     }
 
     /// <summary>
-    /// Maps <c>/auth/sign-in</c>, <c>/auth/sign-out</c> and, in Development only, <c>/auth/dev-sign-in</c>.
+    /// Maps <c>/auth/sign-in</c>, <c>/auth/sign-out</c>, <c>/auth/demo</c> while the demo is on and,
+    /// in Development only, <c>/auth/dev-sign-in</c>.
     /// </summary>
     public static void MapAuthenticationEndpoints(this WebApplication app)
     {
@@ -106,6 +108,21 @@ public static class AuthenticationExtensions
 
             return Results.LocalRedirect(WelcomePath);
         }).AllowAnonymous();
+
+        if (app.Services.GetRequiredService<IOptions<DemoOptions>>().Value.Enabled)
+        {
+            // Signs the visitor in as the one demo user, read only, until the browser closes. It creates nothing,
+            // so a crawler or a browser that loads the link ahead of a click does no harm.
+            group.MapGet("/demo", async (HttpContext httpContext, DemoService demoService, CancellationToken token) =>
+            {
+                var user = await demoService.GetUserAsync(token);
+                if (user is null) return Results.LocalRedirect($"{SignInPath}?error=demo-not-ready");
+
+                await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user, isReadOnly: true));
+
+                return Results.LocalRedirect(InboxPath);
+            }).AllowAnonymous();
+        }
 
         if (app.Environment.IsDevelopment())
         {

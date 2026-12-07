@@ -17,6 +17,9 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     // The one row that is being renamed or is asking whether to delete; every other row is a link.
     private (RowKind Kind, int Id, RowAction Action)? _openRow;
 
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
     private enum RowKind
     {
         Project,

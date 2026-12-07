@@ -12,6 +12,9 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
     // The error page shows this layout to an anonymous visitor too, and nobody's settings can be read then.
     protected override async Task OnInitializedAsync()
     {
@@ -24,6 +27,9 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
     private async Task SetPrimaryColourAsync(Colour? colour)
     {
         await settingsService.SetPrimaryColourAsync(colour is Colour.Leaf ? null : colour, DisposalToken);
+
+        // Nothing was stored for a read-only user, and loading the page again would take the message that says so with it.
+        if (IsReadOnly) return;
 
         // The colour's name sits on <html>, which is rendered outside the circuit: load the page again to take it.
         navigation.Refresh(forceReload: true);

@@ -34,6 +34,10 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private bool _isLoaded;
     private int? _loadedViewId;
     private CardLabelDisplay _labelDisplay;
+    private int _refusedTicks;
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
 
     /// <summary>
     /// The view whose projects are shown; without one, every project.
@@ -158,6 +162,14 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private async Task ToggleDoneAsync(Item item)
     {
         await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
+
+        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
+        if (IsReadOnly)
+        {
+            _refusedTicks++;
+            return;
+        }
+
         item.IsDone = !item.IsDone;
     }
 

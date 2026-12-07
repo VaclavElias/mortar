@@ -21,7 +21,7 @@
     }
     else
     {
-        <button type="button" class="btn-text theme-secondary btn-sm gap-3" @onclick="() => ShowNameBox(NameBoxUse.Add)">
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" disabled="@IsReadOnly" @onclick="() => ShowNameBox(NameBoxUse.Add)">
             <Icon Name="IconName.Plus" /> New view
         </button>
     }

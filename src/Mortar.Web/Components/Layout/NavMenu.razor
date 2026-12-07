@@ -23,7 +23,7 @@
     <div class="d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
         <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>
 
-        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingProject ? "true" : "false")" aria-label="New project" title="New project" @onclick="() => _isAddingProject = !_isAddingProject">
+        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingProject ? "true" : "false")" aria-label="New project" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New project")" disabled="@IsReadOnly" @onclick="() => _isAddingProject = !_isAddingProject">
             <Icon Name="IconName.Plus" />
         </button>
     </div>
@@ -81,7 +81,7 @@
     <div class="d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
         <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Views</h2>
 
-        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingView ? "true" : "false")" aria-label="New view" title="New view" @onclick="() => _isAddingView = !_isAddingView">
+        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingView ? "true" : "false")" aria-label="New view" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New view")" disabled="@IsReadOnly" @onclick="() => _isAddingView = !_isAddingView">
             <Icon Name="IconName.Plus" />
         </button>
     </div>

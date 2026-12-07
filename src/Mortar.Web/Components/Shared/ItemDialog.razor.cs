@@ -17,6 +17,10 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     private string _body = "";
     private bool _isLoaded;
     private bool _isPreview;
+    private int _refusedTicks;
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
     public int ItemId { get; set; }
@@ -115,6 +119,9 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         await itemService.SetDoneAsync(_item.Id, !_item.IsDone, DisposalToken);
         await ReloadItemAsync();
+
+        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
+        if (IsReadOnly) _refusedTicks++;
     }
 
     private async Task ToggleStarredAsync()
