@@ -10,8 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Review: a spinner on a project's members and on an invitation (0.1.11.3).** Both pages show `Loading` until what they show is there. Say where else a page stays blank or says something wrong while it loads.
-- **Review: a hint that an item has notes (0.1.12.0).** In a list the first line of the notes follows the title in grey, as plain text, and is cut before the title is; on a card and on a narrow screen a small icon after the title says so, with that line as its tooltip. Say whether the snippet is too much in a busy row: `IsSnippet` on `NotesHint` in `ItemList` is the one switch back to the icon.
+- **Review: the add button of a card (0.1.12.1).** It has no theme of its own any more, so it takes the colour of its card's header, the project's, and is plain on a card without one.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -44,7 +43,7 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Search: the box in the top bar, over titles and notes (2026-12-07). Full-text search can replace the query later.
     - ✅ "New item" in the sidebar: capture from any page, with the project chosen (2026-12-07).
     - ✅ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (2026-12-07; `sql\004-project-positions.sql`).
-    - 🟡 A hint that an item has notes: the first line in a list, an icon on a card (2026-12-09, waits on review).
+    - ✅ A hint that an item has notes: the first line in a list, an icon on a card (2026-12-09).
     - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`). They follow a new item already, through `ItemService.Captured`.
     - ⬜ Keyboard shortcuts in the list.
     - ⬜ A project's colour in the sidebar.
@@ -78,8 +77,9 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-09: a hint that an item has notes (0.1.12.0, waits on review): `MarkdownRenderer.ToFirstLine`, the first line of the notes that says something, as plain text; `NotesHint`, which shows it after the title in a list's row from `md` up and as an icon with a tooltip on a card and on a narrow screen; `IconName.Notes`. Validated: a build with no warnings, 199 tests (10 new in `MarkdownRendererTests`), NDepend showing ND1407 alone, and on localhost with four seeded items: the snippet without the marks of Markdown in a project's list, cut with an ellipsis where the row ends, nothing on an item without notes, the icon on the cards after a title that is cut, its tooltip, a click on it opening the item, and the icon in the list at 375px. Not checked: dark mode, and the other lists (the inbox, Starred, the archive, a label, search), which are the same component.
-- 2026-12-09: a spinner on a project's members and on an invitation (0.1.11.3, waits on review): `Loading` in `Members.razor`, under an empty header row, and in `Invitation.razor`, until the page has loaded. Validated: a build with no warnings. Not run in the browser, and the tests cover nothing of a page.
+- 2026-12-09: the add button of a card (0.1.12.1, waits on review): `theme-primary` taken off it in `Cards.razor`, so it follows the header's colour. Validated: a build with no warnings, and on localhost the cards of five projects, one of them without a colour, in light and in dark.
+- 2026-12-09: a hint that an item has notes (0.1.12.0): `MarkdownRenderer.ToFirstLine` and `NotesHint`, the first line of the notes after the title in a list, an icon on a card and on a narrow screen.
+- 2026-12-09: a spinner on a project's members and on an invitation (0.1.11.3): `Loading` in `Members.razor` and in `Invitation.razor`.
 - 2026-12-09: the cards while a view loads (0.1.11.2): `Cards.IsViewMissing` counts only what was loaded for the address shown, so the way from all the cards to a view does not say the view is gone; `Loading` until the first cards are there.
 - 2026-12-09: a spinner while items load (0.1.11.1): the `Loading` component, in `ItemList` until its items are there and on a project's page until the project is.
 - 2026-12-09: M6, sharing, step 3 (0.1.11.0; `sql\007-item-stars.sql`, which drops `Items.IsStarred`): `ItemStars`, a row for each user's star, a viewer's too; the item's dialog says who added it where that can be somebody else. The maintainer took M6 as done.

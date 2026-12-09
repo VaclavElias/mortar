@@ -53,7 +53,7 @@ else
                     <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")" draggable="false" title="@project.Name">@project.Name</a>
                 }
 
-                <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : project.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !project.CanEdit)" @onclick="() => ToggleAdding(project)">
+                <button type="button" class="btn-subtle btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : project.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !project.CanEdit)" @onclick="() => ToggleAdding(project)">
                     <Icon Name="IconName.Plus" />
                 </button>
                 <span class="badge theme-secondary">@project.Items.Count</span>
