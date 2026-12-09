@@ -117,3 +117,10 @@ else if (_sharing is { } sharing)
         <button type="button" class="btn-outline theme-danger" @onclick="() => _isLeaving = true">Leave this project</button>
     }
 }
+else
+{
+    @* The project is not known yet: the row keeps its height, so nothing moves when the name comes. *@
+    <PageHeader />
+
+    <Loading />
+}
