@@ -39,7 +39,8 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     [Parameter]
     public int? ViewId { get; set; }
 
-    private bool IsViewMissing => _isLoaded && ViewId is not null && _view is null;
+    // Only what was loaded for this address says so: on the way from all the cards to a view, the view is not there yet.
+    private bool IsViewMissing => _isLoaded && _loadedViewId == ViewId && ViewId is not null && _view is null;
 
     protected override void OnInitialized()
     {

@@ -21,7 +21,11 @@ else if (_view is { Projects.Count: 0 })
     <p class="fs-sm fg-3 mb-5">This view has no projects yet. Pick them from "Projects" above, or from a project's own menu.</p>
 }
 
-@if (_projects is not null)
+@if (_projects is null)
+{
+    <Loading />
+}
+else
 {
     <CardGrid Cards="_projects" Layout="_cardLayout" Context="project">
         @{

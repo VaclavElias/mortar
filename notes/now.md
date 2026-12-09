@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Review: a spinner while items load (0.1.11.1).** `Loading`, a new shared component, stands where a list's items will be, on every page that lists items (the inbox, Starred, the archive, a project, a label, search), and on a project's page while the project itself is loaded. It shows only after 0.4 seconds, so a quick load shows none. Say where else a page stays blank: the cards, a project's members and an invitation still do.
+- **Review: the cards while a view loads (0.1.11.2).** Going from all the cards to a view said "This view does not exist any more" until the view was loaded; it says so now only for a view that was looked for and not found. The cards page also shows `Loading` until its first cards are there. Say where else a page stays blank or says something wrong while it loads: a project's members and an invitation still stay blank.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -76,7 +76,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-09: a spinner while items load (0.1.11.1, waits on review): the `Loading` component, in `ItemList` until its items are there and on a project's page until the project is. Validated: a build with no warnings, 189 tests, NDepend showing ND1407 alone, and on localhost, by watching the page change while going from the inbox to Starred and to the archive: the spinner with its text is put on each page, with its delayed fade, and gone when the list is there. Not checked: how it looks on a slow load, which localhost does not give, a project's page, dark mode and a narrow screen.
+- 2026-12-09: the cards while a view loads (0.1.11.2, waits on review): `Cards.IsViewMissing` counts only what was loaded for the address shown, so the way from all the cards to a view does not say the view is gone; `Loading` until the first cards are there. Validated: a build with no warnings, 189 tests, NDepend showing ND1407 alone, and on localhost with two views seeded by SQL, by watching the page change: no "does not exist" from all the cards to either view and back, and a view that is not there still says so. Not checked: a slow load, which localhost does not give, and so the spinner on the cards and the message as it was before the fix.
+- 2026-12-09: a spinner while items load (0.1.11.1): the `Loading` component, in `ItemList` until its items are there and on a project's page until the project is.
 - 2026-12-09: M6, sharing, step 3 (0.1.11.0; `sql\007-item-stars.sql`, which drops `Items.IsStarred`): `ItemStars`, a row for each user's star, a viewer's too; the item's dialog says who added it where that can be somebody else. The maintainer took M6 as done.
 - 2026-12-09: M6, sharing, step 2 (0.1.10.0; `sql\006-invitations.sql`): `ProjectInvitations` and `SharingService`; the members page of a project, with links for an editor or a viewer, the members' roles, taking a member out and leaving; the page that accepts a link; a viewer's controls disabled.
 - 2026-12-09: M6, sharing, step 1 (0.1.9.0; `sql\005-sharing.sql`): `ProjectMembers` with a role and a member's own card position, `Items.CreatedById`, `Project.Role` for the signed-in user, and `Access`, the one place that says who sees and who changes what, behind every query of the services.
