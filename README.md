@@ -36,14 +36,14 @@ dotnet run --project src/Mortar.Web
 
 Then open https://localhost:7291.
 
-Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Google sign-in needs your own OAuth client, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page. In development the welcome page also offers "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off.
+Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Signing in with Google or with a personal Microsoft account needs your own OAuth client for each, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page. In development the welcome page also offers "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off.
 
 ## Built with
 
 - Blazor Web App with interactive server rendering, on .NET 11
 - Bootstrap 6
 - EF Core on SQL Server, with LocalDB in development
-- Google sign-in on cookie authentication
+- Sign-in with Google or a personal Microsoft account, on cookie authentication
 
 ## Contributing
 

@@ -10,7 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Run `sql\004-project-positions.sql`, then review: the order of projects on the cards page (0.1.7.0).** The script adds `Projects.Position` and starts every user's projects in the order they had, by name; the app does not start on a database without it. Then drag a card by its header onto another card, or use the card's new menu, "Move earlier" and "Move later". Three things to say yes or no to: one order for all the cards and every view, not one per view; the sidebar and the menus still list projects by name; a new project goes last. The order of M2's other steps is still my proposal.
+- **Register Mortar with Microsoft, then review: sign-in with a personal Microsoft account (0.1.8.0).** The code is in; the button shows once `Authentication:Microsoft:ClientId` is in `appsettings.json` and the secret is in Key Vault as `Authentication--Microsoft--ClientSecret` (user secrets locally). The registration is for personal accounts only, with the redirect address `/signin-microsoft`. The real sign-in could not be tried without it. To know: the same person signing in with Google and with Microsoft is two separate users.
+- **Decide: how sharing works.** Proposed 2026-12-09: roles Owner, Editor, Contributor and Viewer per project, and sharing by a link the owner copies, with no email. Nothing is built and no plan is written until you choose.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -42,7 +43,7 @@ The milestone in hand first, then the next ones in the order I think they should
 - ⬜ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (proposed 2026-12-07 in this order, when sharing was put last):
     - ✅ Search: the box in the top bar, over titles and notes (2026-12-07). Full-text search can replace the query later.
     - ✅ "New item" in the sidebar: capture from any page, with the project chosen (2026-12-07).
-    - 🟡 The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (built 2026-12-07, waits on review and on `sql\004-project-positions.sql`).
+    - ✅ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (2026-12-07; `sql\004-project-positions.sql`).
     - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`). They follow a new item already, through `ItemService.Captured`.
     - ⬜ Keyboard shortcuts in the list.
     - ⬜ A project's colour in the sidebar.
@@ -66,7 +67,7 @@ The milestone in hand first, then the next ones in the order I think they should
 - 💡 **Unscheduled** - ideas with no milestone yet:
     - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
     - Snooze and due dates with a reminder.
-    - A second sign-in provider (Microsoft, GitHub); the `UserLogin` table already allows it.
+    - A third sign-in provider (GitHub), and linking a second login to a signed-in user, so one person with Google and Microsoft is one user.
     - A second database provider (PostgreSQL), for a cheap self-hosted setup.
     - Full-text search in place of M2's simple one.
     - Personal labels that follow an item across projects, if the inbox's own labels are not enough (Q9).
@@ -75,7 +76,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-07: M2, the order of projects on the cards page (0.1.7.0, waits on review; needs `sql\004-project-positions.sql`): `Project.Position`, `ProjectService.MoveAsync` and `GetBoardAsync` in that order; a card is dragged by its header or moved from its menu; `CardDrag` took the drag state out of `Cards`, which is now at 18 methods and 14 fields. The demo's content is version 2, so the demo is rebuilt at the next start. Validated: a build with no warnings, 154 tests (two new for the order and the move, the schema test and the read-only test extended), NDepend showing ND1407 alone; the script run over a version 3 database with two users' projects, which got 1, 2, 3 by name and the inbox 0, and refused a second run; in Chromium with real drags and clicks: a card dragged onto another, "Move earlier" from the menu with "Move later" disabled on the last card, an item still dragged between cards, a card dropped on the inbox changing nothing, the order kept after a reload. Not checked: a view, where a move goes past the view's cards only (the service's rule is tested, the page's choice of neighbour is not), Firefox, a touch screen, the demo's visitor (the service refuses, tested).
+- 2026-12-09: sign-in with a personal Microsoft account (0.1.8.0, waits on the registration and on review): `AddMicrosoftAccount` on the `consumers` endpoints, `/auth/sign-in?provider=...`, a button on the welcome page for each provider that is configured. Validated: a build with no warnings, 154 tests, NDepend showing ND1407 alone, and on localhost with placeholder client values: the welcome page shows "Sign in with Microsoft", and its link redirects to `login.microsoftonline.com/consumers` with the callback `/signin-microsoft`; a provider that is not configured goes to the welcome page's message. Not checked: a real sign-in, which needs the registration, and the look of two sign-in buttons on the welcome page.
+- 2026-12-07: M2, the order of projects on the cards page (0.1.7.0): `Project.Position`, `ProjectService.MoveAsync`; a card is dragged by its header or moved from its menu; `CardDrag` took the drag state out of `Cards`.
 - 2026-12-07: M2, "New item" in the sidebar (0.1.6.0): `NewItemDialog` captures into the inbox or one project; `ItemService.Captured` tells `ItemList`, `Cards` and `NavMenu`. Known: on a narrow screen the page behind the dialog can scroll, left as it is by your decision.
 - 2026-12-07: M2, search (0.1.5.1): the top bar's box goes to `/search?q=...`; `ItemService.GetMatchingAsync` finds the items that hold every word in the title or the body, the archived too. The cross or Esc ends the search and goes back to the page it started from. With it, an icon per choice in the cards' "Labels" menu. Firefox has neither the cross nor the event, by your decision for now.
 - 2026-12-07: a blank line above every one-line `if` that returns (0.1.4.1), with the rule in the instruction file.

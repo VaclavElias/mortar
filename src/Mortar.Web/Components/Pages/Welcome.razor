@@ -4,7 +4,6 @@
 @attribute [AllowAnonymous]
 @attribute [ExcludeFromInteractiveRouting]
 @using Microsoft.AspNetCore.Authentication
-@using Microsoft.AspNetCore.Authentication.Google
 @using Microsoft.Extensions.Options
 @using Mortar.Web.Authentication
 @inject IAuthenticationSchemeProvider Schemes
@@ -40,10 +39,15 @@
         <div class="alert theme-warning mb-0" role="alert">@ErrorMessage</div>
     }
 
-    @* The links leave the page for good: a full navigation, not Blazor's enhanced one, which cannot follow Google's redirect. *@
+    @* The links leave the page for good: a full navigation, not Blazor's enhanced one, which cannot follow a provider's redirect. *@
     @if (_isGoogleConfigured)
     {
-        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Google</a>
+        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?provider=@AuthenticationExtensions.GoogleProvider&returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Google</a>
+    }
+
+    @if (_isMicrosoftConfigured)
+    {
+        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?provider=@AuthenticationExtensions.MicrosoftProvider&returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Microsoft</a>
     }
 
     @if (DemoOptions.Value.Enabled)
@@ -62,6 +66,7 @@
     private const string Description = "An item lives once and can sit in several projects, like an email with several labels.";
 
     private bool _isGoogleConfigured;
+    private bool _isMicrosoftConfigured;
     private string _returnUrl = AuthenticationExtensions.InboxPath;
 
     [CascadingParameter]
@@ -76,7 +81,7 @@
     private string? ErrorMessage => Error switch
     {
         null or "" => null,
-        "not-configured" => "Google sign-in is not configured on this server.",
+        "not-configured" => "This way of signing in is not configured on this server.",
         "demo-not-ready" => "The demo is not ready yet. Please try again in a moment.",
         _ => "Signing in did not work. Please try again."
     };
@@ -92,6 +97,7 @@
             return;
         }
 
-        _isGoogleConfigured = await Schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) is not null;
+        _isGoogleConfigured = await Schemes.GetSchemeAsync(AuthenticationExtensions.SchemeOf(AuthenticationExtensions.GoogleProvider)) is not null;
+        _isMicrosoftConfigured = await Schemes.GetSchemeAsync(AuthenticationExtensions.SchemeOf(AuthenticationExtensions.MicrosoftProvider)) is not null;
     }
 }
