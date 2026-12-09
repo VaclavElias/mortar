@@ -25,6 +25,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
     public DbSet<Item> Items => Set<Item>();
 
+    public DbSet<ItemStar> ItemStars => Set<ItemStar>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -121,6 +123,13 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
                 right => right.HasOne(typeof(Label)).WithMany().HasForeignKey("LabelId").OnDelete(DeleteBehavior.Cascade),
                 left => left.HasOne(typeof(Item)).WithMany().HasForeignKey("ItemId").OnDelete(DeleteBehavior.Cascade),
                 join => join.HasKey("ItemId", "LabelId"));
+        });
+
+        modelBuilder.Entity<ItemStar>(star =>
+        {
+            star.HasKey(s => new { s.ItemId, s.UserId });
+            star.HasOne(s => s.Item).WithMany(i => i.Stars).HasForeignKey(s => s.ItemId).OnDelete(DeleteBehavior.Cascade);
+            star.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

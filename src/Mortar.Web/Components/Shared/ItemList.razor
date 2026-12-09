@@ -44,7 +44,7 @@ else if (_items is not null)
 
                 <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!canEdit)" aria-label="Done: @item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
 
-                <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" disabled="@(!canEdit)" @onclick="() => ToggleStarredAsync(item)">
+                <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
                 </button>
 

@@ -26,7 +26,7 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var context = database.CreateContext();
 
         var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == user.Id).ToListAsync(token);
-        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).AsSplitQuery().Where(item => item.OwnerId == user.Id).ToListAsync(token);
+        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Include(item => item.Stars).AsSplitQuery().Where(item => item.OwnerId == user.Id).ToListAsync(token);
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == user.Id).ToListAsync(token);
 
         projects.Select(project => project.Name).Should().BeEquivalentTo(
@@ -47,6 +47,7 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
         // The demo shows every state an item can be in.
         items.Should().Contain(item => item.IsDone);
         items.Should().Contain(item => item.IsStarred);
+        items.SelectMany(item => item.Stars).Should().OnlyContain(star => star.UserId == user.Id);
         items.Should().Contain(item => item.IsArchived);
         items.Should().Contain(item => item.Projects.Count > 1);
         items.Should().Contain(item => item.Labels.Count > 1);

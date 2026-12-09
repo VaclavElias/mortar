@@ -65,10 +65,10 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ListAsync((items, userId) => items.Where(item => !item.IsArchived).InProject(projectId, userId), token);
 
     /// <summary>
-    /// Returns the starred items of every project that are not archived, newest first.
+    /// Returns the items of every project that the user starred and that are not archived, newest first.
     /// </summary>
     public Task<List<Item>> GetStarredAsync(CancellationToken token = default) =>
-        ListAsync((items, _) => items.Where(item => item.IsStarred && !item.IsArchived), token);
+        ListAsync((items, userId) => items.Where(item => !item.IsArchived).StarredBy(userId), token);
 
     /// <summary>
     /// Returns the archived items of every project, newest first.
@@ -112,7 +112,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .Select(project => new { project.Id, project.IsInbox, Count = project.Items.Count(item => !item.IsDone && !item.IsArchived) })
             .ToListAsync(token);
 
-        var starred = await context.Items.VisibleTo(userId).CountAsync(item => item.IsStarred && !item.IsDone && !item.IsArchived, token);
+        var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => !item.IsDone && !item.IsArchived, token);
 
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
@@ -139,8 +139,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
-    /// Returns an item with its projects and labels, those the user has access to, or null when it is gone
-    /// or the user has no access to it.
+    /// Returns an item with its projects and labels, those the user has access to, and with who added it,
+    /// or null when it is gone or the user has no access to it.
     /// </summary>
     public async Task<Item?> GetAsync(int itemId, CancellationToken token = default)
     {
@@ -151,6 +151,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         var item = await context.Items.AsNoTracking()
             .VisibleTo(userId)
             .WithProjectsAndLabelsFor(userId)
+            .Include(item => item.CreatedBy)
             .SingleOrDefaultAsync(item => item.Id == itemId, token);
 
         if (item is not null) Access.SetRoles(item.Projects, userId);
@@ -188,8 +189,37 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public Task SetDoneAsync(IReadOnlyCollection<int> itemIds, bool isDone, CancellationToken token = default) =>
         ChangeAsync(itemIds, item => item.IsDone = isDone, token);
 
-    public Task SetStarredAsync(int itemId, bool isStarred, CancellationToken token = default) =>
-        ChangeAsync([itemId], item => item.IsStarred = isStarred, token);
+    /// <summary>
+    /// Stars an item for the signed-in user, or takes that user's star off. A star is a person's own mark:
+    /// whoever sees an item can star it, a viewer too, and it changes nothing of the item for anybody else.
+    /// </summary>
+    public async Task SetStarredAsync(int itemId, bool isStarred, CancellationToken token = default)
+    {
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        if (!isStarred)
+        {
+            await context.ItemStars.Where(star => star.ItemId == itemId && star.UserId == userId).ExecuteDeleteAsync(token);
+            return;
+        }
+
+        var canStar = await context.Items.VisibleTo(userId).AnyAsync(item => item.Id == itemId && !item.Stars.Any(star => star.UserId == userId), token);
+
+        if (!canStar) return;
+
+        context.ItemStars.Add(new ItemStar { ItemId = itemId, UserId = userId });
+
+        try
+        {
+            await context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            // The star was given in another window at the same moment, or the item was deleted: there is nothing left to do.
+        }
+    }
 
     public Task SetArchivedAsync(int itemId, bool isArchived, CancellationToken token = default) =>
         SetArchivedAsync([itemId], isArchived, token);

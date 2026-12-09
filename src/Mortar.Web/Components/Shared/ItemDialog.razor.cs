@@ -31,6 +31,12 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     // An item is changed by its owner and by an editor of a project that holds it; a viewer reads it.
     private bool CanEdit => _item?.Projects.Exists(project => project.CanEdit) ?? false;
 
+    // Who added the item is said where it can be somebody else: on an item a member added, and on every item
+    // of a project that is shared with the user. An item of the user's own that the user added says only when.
+    private string? AddedBy => _item is { CreatedBy: { } creator } item && (item.CreatedById != item.OwnerId || item.Projects.Exists(project => project.Role != ProjectRole.Owner))
+        ? creator.DisplayName
+        : null;
+
     protected override async Task OnInitializedAsync()
     {
         _projects = await projectService.GetProjectsAsync(DisposalToken);

@@ -54,14 +54,31 @@ internal static class Access
             && (label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
+    /// The items the user starred. A star is the user's own, so this says nothing of access: start from
+    /// <see cref="VisibleTo(IQueryable{Item}, int)"/>.
+    /// </summary>
+    internal static IQueryable<Item> StarredBy(this IQueryable<Item> items, int userId) =>
+        items.Where(item => item.Stars.Any(star => star.UserId == userId));
+
+    /// <summary>
+    /// The user's stars on items the user does not see any more, as after leaving a project.
+    /// </summary>
+    internal static IQueryable<ItemStar> OutOfSightOf(this IQueryable<ItemStar> stars, int userId) =>
+        stars.Where(star => star.UserId == userId
+            && star.Item!.OwnerId != userId
+            && !star.Item.Projects.Any(project => project.Members.Any(member => member.UserId == userId)));
+
+    /// <summary>
     /// Loads an item's projects and labels as the user sees them: a member gets the shared projects and their labels,
-    /// and nothing of the owner's other projects. Each project comes with the user's own membership.
+    /// and nothing of the owner's other projects. Each project comes with the user's own membership, and the item
+    /// with the user's own star, which <see cref="Item.IsStarred"/> reads.
     /// </summary>
     internal static IQueryable<Item> WithProjectsAndLabelsFor(this IQueryable<Item> items, int userId) =>
         items
             .Include(item => item.Projects.Where(project => project.OwnerId == userId || project.Members.Any(member => member.UserId == userId)))
             .ThenInclude(project => project.Members.Where(member => member.UserId == userId))
             .Include(item => item.Labels.Where(label => label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId)))
+            .Include(item => item.Stars.Where(star => star.UserId == userId))
             .AsSplitQuery();
 
     /// <summary>

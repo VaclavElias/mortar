@@ -33,7 +33,11 @@ public class Item
 
     public bool IsDone { get; set; }
 
-    public bool IsStarred { get; set; }
+    /// <summary>
+    /// Whether the signed-in user starred the item. It is not stored: it reads <see cref="Stars"/>, which a service
+    /// loads with that user's star alone.
+    /// </summary>
+    public bool IsStarred => Stars.Count > 0;
 
     public bool IsArchived { get; set; }
 
@@ -44,4 +48,9 @@ public class Item
     public List<Project> Projects { get; } = [];
 
     public List<Label> Labels { get; } = [];
+
+    /// <summary>
+    /// The stars users gave the item, one each.
+    /// </summary>
+    public List<ItemStar> Stars { get; } = [];
 }

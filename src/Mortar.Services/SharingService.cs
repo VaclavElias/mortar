@@ -227,6 +227,9 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
         context.ProjectMembers.Remove(member);
         await context.SaveChangesAsync(token);
 
+        // The stars on what the member does not see any more go too, or they would be back with the next invitation.
+        await context.ItemStars.OutOfSightOf(memberId).ExecuteDeleteAsync(token);
+
         return true;
     }
 

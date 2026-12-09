@@ -269,8 +269,10 @@ internal sealed class DemoContent
     private void Add(string title, int daysAgo, Project[] projects, string[]? labels = null, bool isDone = false, bool isStarred = false, bool isArchived = false, string body = "")
     {
         var createdAt = _now.AddDays(-daysAgo).AddMinutes(-Items.Count);
-        var item = new Item { Owner = User, CreatedBy = User, Title = title, Body = body, IsDone = isDone, IsStarred = isStarred, IsArchived = isArchived, CreatedAt = createdAt, UpdatedAt = createdAt };
+        var item = new Item { Owner = User, CreatedBy = User, Title = title, Body = body, IsDone = isDone, IsArchived = isArchived, CreatedAt = createdAt, UpdatedAt = createdAt };
         item.Projects.AddRange(projects);
+
+        if (isStarred) item.Stars.Add(new ItemStar { User = User });
 
         foreach (var labelName in labels ?? [])
         {

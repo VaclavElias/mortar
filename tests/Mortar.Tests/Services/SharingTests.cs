@@ -257,6 +257,80 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         (await sharing.Member.GetRequiredService<ProjectService>().GetBoardAsync(view.Id, token)).Should().Contain(project => project.Id == sharing.SharedId);
     }
 
+    [Fact]
+    public async Task AStar_IsThePersonsOwn_AndAViewerStarsToo()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        var hidden = await ownerItems.CaptureAsync("Not shared", sharing.PrivateId, token);
+
+        await memberItems.SetStarredAsync(item.Id, true, token);
+        await memberItems.SetStarredAsync(item.Id, true, token);
+        await memberItems.SetStarredAsync(hidden.Id, true, token);
+
+        (await memberItems.GetStarredAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+        (await memberItems.GetAsync(item.Id, token))!.IsStarred.Should().BeTrue();
+        (await memberItems.GetProjectItemsAsync(sharing.SharedId, token)).Should().ContainSingle().Which.IsStarred.Should().BeTrue();
+        (await memberItems.GetOpenCountsAsync(token)).Starred.Should().Be(1);
+        (await ownerItems.GetStarredAsync(token)).Should().BeEmpty();
+        (await ownerItems.GetOpenCountsAsync(token)).Starred.Should().Be(0);
+
+        // A star is no change to the item.
+        var forOwner = await ownerItems.GetAsync(item.Id, token);
+        forOwner!.IsStarred.Should().BeFalse();
+        forOwner.UpdatedAt.Should().Be(forOwner.CreatedAt);
+
+        await ownerItems.SetStarredAsync(item.Id, true, token);
+        await memberItems.SetStarredAsync(item.Id, false, token);
+
+        (await memberItems.GetStarredAsync(token)).Should().BeEmpty();
+        (await ownerItems.GetStarredAsync(token)).Should().ContainSingle().Which.IsStarred.Should().BeTrue();
+
+        await using var context = database.CreateContext();
+
+        (await context.ItemStars.Where(star => star.ItemId == item.Id || star.ItemId == hidden.Id).Select(star => star.UserId).ToListAsync(token)).Should().Equal(sharing.OwnerUser.Id);
+    }
+
+    [Fact]
+    public async Task AMemberWhoLeaves_TakesTheirStarsOnWhatTheyDoNotSeeAnyMore()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var shared = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        var own = await memberItems.CaptureAsync("The member's own", token);
+        await ownerItems.SetStarredAsync(shared.Id, true, token);
+        await memberItems.SetStarredAsync(shared.Id, true, token);
+        await memberItems.SetStarredAsync(own.Id, true, token);
+
+        await sharing.Member.GetRequiredService<SharingService>().LeaveAsync(sharing.SharedId, token);
+
+        await using var context = database.CreateContext();
+        var stars = await context.ItemStars.Where(star => star.ItemId == shared.Id || star.ItemId == own.Id).OrderBy(star => star.ItemId).Select(star => new { star.ItemId, star.UserId }).ToListAsync(token);
+
+        stars.Should().Equal(new { ItemId = shared.Id, UserId = sharing.OwnerUser.Id }, new { ItemId = own.Id, UserId = sharing.MemberUser.Id });
+        (await memberItems.GetStarredAsync(token)).Should().ContainSingle().Which.Id.Should().Be(own.Id);
+    }
+
+    [Fact]
+    public async Task AnItem_SaysWhoAddedIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var byMember = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
+        var byOwner = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+
+        (await ownerItems.GetAsync(byMember.Id, token))!.CreatedBy!.DisplayName.Should().Be(sharing.MemberUser.DisplayName);
+        (await memberItems.GetAsync(byMember.Id, token))!.CreatedBy!.Id.Should().Be(sharing.MemberUser.Id);
+        (await memberItems.GetAsync(byOwner.Id, token))!.CreatedBy!.DisplayName.Should().Be(sharing.OwnerUser.DisplayName);
+    }
+
     // An owner with a project that is shared with a second user in the given role, and one that is not.
     private async Task<Sharing> ShareAsync(ProjectRole role, CancellationToken token)
     {

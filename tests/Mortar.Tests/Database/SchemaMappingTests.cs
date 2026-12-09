@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(6);
+        version.Should().Be(7);
     }
 
     [Fact]
@@ -39,8 +39,9 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var friend = NewUser("friend");
             home.Members.Add(new ProjectMember { User = friend, Role = ProjectRole.Editor, Position = 2, AddedAt = _now });
 
-            var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = _now, UpdatedAt = _now };
+            var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", CreatedAt = _now, UpdatedAt = _now };
             item.Projects.AddRange([inbox, home]);
+            item.Stars.Add(new ItemStar { User = friend });
             item.Labels.Add(urgent);
 
             var personal = new View { Owner = user, Name = "Personal" };
@@ -63,12 +64,14 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
                 .Include(i => i.Projects).ThenInclude(p => p.Labels)
                 .Include(i => i.Projects).ThenInclude(p => p.Views)
                 .Include(i => i.Labels)
+                .Include(i => i.Stars).ThenInclude(s => s.User)
                 .AsSplitQuery()
                 .SingleAsync(i => i.Id == itemId, token);
 
             item.Title.Should().Be("Renew the car insurance");
             item.Body.Should().Be("Before **March**.");
             item.IsStarred.Should().BeTrue();
+            item.Stars.Should().ContainSingle().Which.User!.Email.Should().Be("friend@example.com");
             item.IsDone.Should().BeFalse();
             item.IsArchived.Should().BeFalse();
             item.CreatedAt.Should().Be(_now);

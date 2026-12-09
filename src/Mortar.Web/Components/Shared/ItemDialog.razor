@@ -1,6 +1,6 @@
 @* One item in a dialog: its title, its notes as Markdown, its projects and its labels. An item of a project shared
-   with the user only to look at is read here and not changed. A tick, a star, a project
-   or a label is stored as it is clicked; the title and the notes are stored when the box is left and when the dialog
+   with the user only to look at is read here and not changed, but for the star, which is each user's own.
+   A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left and when the dialog
    closes. A chosen project or label has a tick, since a chip's chosen colour alone is easy to miss. The dialog is the browser's own modal one, opened from ItemDialog.razor.js, so Escape closes it. *@
 @inherits CancellableComponent
 <dialog class="dialog dialog-lg dialog-scrollable" aria-label="Item" @ref="_dialog" @onclose="OnDialogClosedAsync">
@@ -14,7 +14,7 @@
 
             <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
 
-            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" disabled="@(!CanEdit)" @onclick="ToggleStarredAsync">
+            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
             </button>
             <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!CanEdit)" @onclick="ToggleArchivedAsync">
@@ -107,7 +107,7 @@
         </div>
 
         <div class="dialog-footer justify-content-between">
-            <span class="fs-sm fg-3">Added @item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
+            <span class="fs-sm fg-3">Added @(AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
 
             <button type="button" class="btn-solid theme-primary" @onclick="CloseAsync">Done</button>
         </div>

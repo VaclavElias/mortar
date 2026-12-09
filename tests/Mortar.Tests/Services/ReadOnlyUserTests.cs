@@ -180,7 +180,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         var user = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId, token);
         var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == userId).OrderBy(project => project.Id).ToListAsync(token);
-        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
+        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Include(item => item.Stars).AsSplitQuery().Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
         var members = await context.ProjectMembers.AsNoTracking().Where(member => member.UserId == userId || member.Project!.OwnerId == userId).OrderBy(member => member.ProjectId).ThenBy(member => member.UserId).ToListAsync(token);
         var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
