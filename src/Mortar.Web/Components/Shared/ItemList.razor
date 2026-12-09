@@ -10,7 +10,7 @@
 
 @if (CanFilter && _items is not null)
 {
-    <LabelBar Labels="OwnLabels" ProjectId="ProjectId" @bind-Selected="_filterLabelId" OnDragStart="label => _draggedLabel = label" OnDragEnd="EndLabelDrag" />
+    <LabelBar Labels="OwnLabels" ProjectId="ProjectId" CanEdit="CanEditLabels" @bind-Selected="_filterLabelId" OnDragStart="label => _draggedLabel = label" OnDragEnd="EndLabelDrag" />
 }
 
 @if (_items is { Count: 0 })
@@ -31,9 +31,10 @@ else if (_items is not null)
             var labelGroups = LabelGroups.Of(item, _labels);
             var isSelected = _selectedIds.Contains(item.Id);
 
-            // An item stays among its owner's projects: a shared one is offered those the user may change, and no others.
-            var places = _projects.FindAll(project => project.CanHold(item));
+            // An item stays among its owner's projects: a shared one is offered those the user may change, and no others,
+            // and one the user may only look at is offered none.
             var canEdit = item.Projects.Exists(project => project.CanEdit);
+            var places = canEdit ? _projects.FindAll(project => project.CanHold(item)) : [];
 
             @* A row takes a label dragged from the chips above or from the sidebar: dragover must be cancelled in the browser
                for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
@@ -43,7 +44,7 @@ else if (_items is not null)
 
                 <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!canEdit)" aria-label="Done: @item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
 
-                <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
+                <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" disabled="@(!canEdit)" @onclick="() => ToggleStarredAsync(item)">
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
                 </button>
 
@@ -80,7 +81,7 @@ else if (_items is not null)
                     </div>
                 }
 
-                @if (labelGroups.Count > 0)
+                @if (canEdit && labelGroups.Count > 0)
                 {
                     <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Labels of: @item.Title" title="Labels">
                         <Icon Name="IconName.Tag" />
@@ -102,7 +103,7 @@ else if (_items is not null)
                     </div>
                 }
 
-                <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive"): @item.Title" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="() => ToggleArchivedAsync(item)">
+                <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive"): @item.Title" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!canEdit)" @onclick="() => ToggleArchivedAsync(item)">
                     <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
                 </button>
             </li>

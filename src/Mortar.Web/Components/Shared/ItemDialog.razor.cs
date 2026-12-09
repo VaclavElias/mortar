@@ -28,6 +28,9 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
+    // An item is changed by its owner and by an editor of a project that holds it; a viewer reads it.
+    private bool CanEdit => _item?.Projects.Exists(project => project.CanEdit) ?? false;
+
     protected override async Task OnInitializedAsync()
     {
         _projects = await projectService.GetProjectsAsync(DisposalToken);
@@ -36,7 +39,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         _title = _item?.Title ?? "";
         _body = _item?.Body ?? "";
-        _isPreview = _body.Length > 0;
+        _isPreview = _body.Length > 0 || !CanEdit;
         _isLoaded = true;
     }
 

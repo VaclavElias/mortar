@@ -99,6 +99,23 @@ internal static class Access
         project.OwnerId == userId ? project.Position : project.Members.Find(member => member.UserId == userId)?.Position ?? 0;
 
     /// <summary>
+    /// The place after the last of the user's cards, the user's own projects and those shared with the user alike,
+    /// for a project that is new to the user.
+    /// </summary>
+    internal static async Task<int> NextPositionAsync(MortarDbContext context, int userId, CancellationToken token)
+    {
+        var lastOwn = await context.Projects
+            .Where(project => project.OwnerId == userId && !project.IsInbox)
+            .MaxAsync(project => (int?)project.Position, token) ?? 0;
+
+        var lastShared = await context.ProjectMembers
+            .Where(member => member.UserId == userId)
+            .MaxAsync(member => (int?)member.Position, token) ?? 0;
+
+        return Math.Max(lastOwn, lastShared) + 1;
+    }
+
+    /// <summary>
     /// Gives the project its place among the user's cards, which a member keeps on the membership.
     /// </summary>
     internal static void SetPosition(Project project, int userId, int position)

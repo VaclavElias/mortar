@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(5);
+        version.Should().Be(6);
     }
 
     [Fact]
@@ -46,7 +46,9 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var personal = new View { Owner = user, Name = "Personal" };
             personal.Projects.Add(home);
 
-            context.AddRange(user, friend, item, personal);
+            var invitation = new ProjectInvitation { Project = home, TokenHash = Enumerable.Range(1, 32).Select(number => (byte)number).ToArray(), Role = ProjectRole.Viewer, CreatedAt = _now, ExpiresAt = _now.AddDays(7) };
+
+            context.AddRange(user, friend, item, personal, invitation);
             await context.SaveChangesAsync(token);
 
             itemId = item.Id;
@@ -90,6 +92,12 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             member.Role.Should().Be(ProjectRole.Editor);
             member.Position.Should().Be(2);
             member.AddedAt.Should().Be(_now);
+
+            var invitation = await context.ProjectInvitations.Include(i => i.Project).SingleAsync(i => i.Project!.OwnerId == item.OwnerId, token);
+            invitation.Project!.Name.Should().Be("Home");
+            invitation.TokenHash.Should().Equal(Enumerable.Range(1, 32).Select(number => (byte)number));
+            invitation.Role.Should().Be(ProjectRole.Viewer);
+            invitation.ExpiresAt.Should().Be(_now.AddDays(7));
         }
     }
 

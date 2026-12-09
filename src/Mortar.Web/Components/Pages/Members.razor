@@ -1,0 +1,119 @@
+@page "/projects/{ProjectId:int}/members"
+@inherits CancellableComponent
+
+@if (_isMissing)
+{
+    <PageTitle>Not found - Mortar</PageTitle>
+
+    <PageHeader Title="Not found" />
+
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <p class="mb-0 fw-semibold fg-body">This project does not exist any more, or is not shared with you</p>
+        <p class="mb-0"><a href="inbox">Back to the inbox</a></p>
+    </div>
+}
+else if (_sharing is { } sharing)
+{
+    var project = sharing.Project;
+    var isOwner = project.Role == ProjectRole.Owner;
+
+    <PageTitle>Members of @project.Name - Mortar</PageTitle>
+
+    <PageHeader Title="@($"Members of {project.Name}")">
+        <a class="btn-text theme-secondary ms-auto" href="@($"projects/{project.Id}")"><Icon Name="IconName.ArrowLeft" /> The project</a>
+    </PageHeader>
+
+    <ul class="list-group list-group-flush mb-7">
+        <li class="list-group-item d-flex align-items-center gap-3 ps-3">
+            <span class="flex-fill min-w-0 text-truncate">@project.Owner?.DisplayName@(isOwner ? " (you)" : "")</span>
+            <span class="badge theme-primary">Owner</span>
+        </li>
+
+        @foreach (var member in sharing.Members)
+        {
+            var name = member.User?.DisplayName;
+
+            if (_removingId == member.UserId)
+            {
+                <li class="list-group-item ps-3" @key="@($"remove-{member.UserId}")">
+                    <ConfirmDelete IsSmall="true" Class="gap-2 p-2 mb-0" ConfirmText="Take out" OnConfirm="() => RemoveAsync(member)" OnCancel="() => _removingId = null">Take @name out of this project? What @name added stays.</ConfirmDelete>
+                </li>
+            }
+            else
+            {
+                <li class="list-group-item d-flex align-items-center gap-3 ps-3" @key="@($"member-{member.UserId}")">
+                    <span class="flex-fill min-w-0 text-truncate">@name@(member.UserId == _userId ? " (you)" : "")</span>
+
+                    @if (isOwner)
+                    {
+                        <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Role of @name" title="Change the role">@RoleName(member.Role)</button>
+                        <div class="menu">
+                            @foreach (var role in _memberRoles)
+                            {
+                                <button type="button" class="menu-item @(member.Role == role ? "selected" : "")" aria-pressed="@(member.Role == role ? "true" : "false")" @key="role" @onclick="() => SetRoleAsync(member, role)">@RoleName(role): @RoleMeaning(role)</button>
+                            }
+                        </div>
+
+                        <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Take @name out" title="Take out of the project" @onclick="() => _removingId = member.UserId">
+                            <Icon Name="IconName.Close" />
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="badge theme-secondary">@RoleName(member.Role)</span>
+                    }
+                </li>
+            }
+        }
+    </ul>
+
+    @if (isOwner)
+    {
+        <section class="vstack gap-3 mb-7">
+            <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Invite somebody</h2>
+            <p class="mb-0 fs-sm fg-3">Make a link and send it yourself, by mail or in a chat. Whoever opens it first and accepts becomes a member, so a link is for one person. It works once and for a week.</p>
+
+            <div class="d-flex flex-wrap gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)">
+                @foreach (var role in _memberRoles)
+                {
+                    <button type="button" class="@(role == ProjectRole.Editor ? "btn-solid" : "btn-outline") theme-primary" disabled="@IsReadOnly" @key="role" @onclick="() => InviteAsync(role)">Link for @RoleWithArticle(role)</button>
+                }
+            </div>
+
+            @if (_link is not null)
+            {
+                <div class="alert theme-success vstack gap-3 mb-0" role="status">
+                    <span>The link for @RoleWithArticle(_linkRole), who @RoleMeaning(_linkRole). Copy it now: it is not shown again.</span>
+
+                    <div class="d-flex gap-3">
+                        <input type="text" class="form-control" readonly aria-label="The invitation's link" value="@_link" onfocus="this.select();" />
+                        <button type="button" class="btn-solid theme-success text-nowrap" @onclick="CopyAsync">
+                            <Icon Name="@(_isCopied ? IconName.Check : IconName.Copy)" /> @(_isCopied ? "Copied" : "Copy")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (sharing.Invitations.Count > 0)
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var invitation in sharing.Invitations)
+                    {
+                        <li class="list-group-item d-flex align-items-center gap-3 ps-3 fs-sm" @key="invitation.Id">
+                            <span class="flex-fill">A link for @RoleWithArticle(invitation.Role), not used yet. It works until @invitation.ExpiresAt.ToString("d MMM").</span>
+                            <button type="button" class="btn-text theme-danger btn-sm" @onclick="() => RevokeAsync(invitation)">Take back</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+    else if (_isLeaving)
+    {
+        <ConfirmDelete Class="gap-3 mb-4" ConfirmText="Leave" OnConfirm="LeaveAsync" OnCancel="() => _isLeaving = false">Leave "@project.Name"? You will not see it or its items any more. What you added stays in it.</ConfirmDelete>
+    }
+    else
+    {
+        <button type="button" class="btn-outline theme-danger" @onclick="() => _isLeaving = true">Leave this project</button>
+    }
+}

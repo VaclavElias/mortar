@@ -83,7 +83,7 @@ else if (_view is { Projects.Count: 0 })
                         {
                             @* An item takes a label dragged from the sidebar, of this card's project. The drop is cancelled in the browser too:
                            what is dragged is a link, and Firefox would open it. *@
-                        <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_drag.IsLeaving(item, project) ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => _drag.Start(item, project)" @ondragend="_drag.End" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
+                        <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_drag.IsLeaving(item, project) ? "card-item-dragged" : "")" draggable="@(project.CanEdit ? "true" : "false")" @key="item.Id" @ondragstart="() => _drag.Start(item, project)" @ondragend="_drag.End" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
                                 <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!project.CanEdit)" aria-label="Done: @item.Title" title="@(project.CanEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
                                 @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                 {
@@ -118,7 +118,7 @@ else if (_view is { Projects.Count: 0 })
                                     }
                                 }
 
-                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" @onclick="() => ArchiveAsync(item)">
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" disabled="@(!project.CanEdit)" @onclick="() => ArchiveAsync(item)">
                                     <Icon Name="IconName.Archive" />
                                 </button>
                             </li>

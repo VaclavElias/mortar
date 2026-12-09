@@ -17,6 +17,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
+    public DbSet<ProjectInvitation> ProjectInvitations => Set<ProjectInvitation>();
+
     public DbSet<Label> Labels => Set<Label>();
 
     public DbSet<View> Views => Set<View>();
@@ -74,6 +76,13 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
             member.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
             member.HasOne(m => m.Project).WithMany(p => p.Members).HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
             member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProjectInvitation>(invitation =>
+        {
+            invitation.Property(i => i.TokenHash).HasColumnType("binary(32)");
+            invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(20);
+            invitation.HasOne(i => i.Project).WithMany().HasForeignKey(i => i.ProjectId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<View>(view =>

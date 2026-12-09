@@ -1,4 +1,5 @@
-@* One item in a dialog: its title, its notes as Markdown, its projects and its labels. A tick, a star, a project
+@* One item in a dialog: its title, its notes as Markdown, its projects and its labels. An item of a project shared
+   with the user only to look at is read here and not changed. A tick, a star, a project
    or a label is stored as it is clicked; the title and the notes are stored when the box is left and when the dialog
    closes. A chosen project or label has a tick, since a chip's chosen colour alone is easy to miss. The dialog is the browser's own modal one, opened from ItemDialog.razor.js, so Escape closes it. *@
 @inherits CancellableComponent
@@ -9,14 +10,14 @@
            button. The order classes put the first two in front and the empty block after them breaks the line; from md up
            everything is one row in the order written here. *@
         <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
-            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
+            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!CanEdit)" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
 
-            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
+            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
 
-            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
+            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" disabled="@(!CanEdit)" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
             </button>
-            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" @onclick="ToggleArchivedAsync">
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!CanEdit)" @onclick="ToggleArchivedAsync">
                 <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
             </button>
             <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
@@ -30,7 +31,10 @@
                 <div class="d-flex align-items-center gap-3">
                     <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Notes</h2>
 
-                    <button type="button" class="btn-text theme-secondary btn-xs ms-auto" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Preview")</button>
+                    @if (CanEdit)
+                    {
+                        <button type="button" class="btn-text theme-secondary btn-xs ms-auto" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Preview")</button>
+                    }
                 </div>
 
                 @if (_isPreview)
@@ -46,8 +50,9 @@
             <section class="vstack gap-2">
                 <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>
 
-                @* An item stays among its owner's projects, so a shared item is offered those the user may change, and no others. *@
-                @{ var places = _projects.FindAll(project => project.CanHold(item)); }
+                @* An item stays among its owner's projects, so a shared item is offered those the user may change, and no others;
+                   one the user may only look at is offered none, and its projects are named. *@
+                @{ var places = CanEdit ? _projects.FindAll(project => project.CanHold(item)) : []; }
 
                 @if (places.Count == 0)
                 {
@@ -88,7 +93,7 @@
                         {
                             var isOn = item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
 
-                            <button type="button" class="chip @label.Colour.ThemeClass() @(isOn ? "active" : "")" aria-pressed="@(isOn ? "true" : "false")" @key="label.Id" @onclick="() => ToggleLabelAsync(label, isOn)">
+                            <button type="button" class="chip @label.Colour.ThemeClass() @(isOn ? "active" : "")" aria-pressed="@(isOn ? "true" : "false")" disabled="@(!CanEdit)" @key="label.Id" @onclick="() => ToggleLabelAsync(label, isOn)">
                                 @if (isOn)
                                 {
                                     <Icon Name="IconName.Check" Size="12" />

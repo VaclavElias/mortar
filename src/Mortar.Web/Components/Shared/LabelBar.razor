@@ -7,15 +7,18 @@
     {
         var isSelected = Selected == label.Id;
 
-        <span role="button" tabindex="0" class="chip @label.Colour.ThemeClass() @(isSelected ? "active" : "")" aria-pressed="@(isSelected ? "true" : "false")" title="Click to show only &quot;@label.Name&quot;, or drag it onto an item" draggable="true" @key="label.Id" @onclick="() => ToggleAsync(label)" @onkeydown="args => ToggleOnKeyAsync(args, label)" @ondragstart="() => OnDragStart.InvokeAsync(label)" @ondragend="OnDragEnd">@label.Name</span>
+        <span role="button" tabindex="0" class="chip @label.Colour.ThemeClass() @(isSelected ? "active" : "")" aria-pressed="@(isSelected ? "true" : "false")" title="Click to show only &quot;@label.Name&quot;, or drag it onto an item" draggable="@(CanEdit ? "true" : "false")" @key="label.Id" @onclick="() => ToggleAsync(label)" @onkeydown="args => ToggleOnKeyAsync(args, label)" @ondragstart="() => OnDragStart.InvokeAsync(label)" @ondragend="OnDragEnd">@label.Name</span>
     }
 
-    <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" aria-expanded="@(_isEditing ? "true" : "false")" aria-label="Edit the labels" title="Edit the labels" @onclick="ToggleEditing">
-        <Icon Name="IconName.Pencil" />
-    </button>
+    @if (CanEdit)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" aria-expanded="@(_isEditing ? "true" : "false")" aria-label="Edit the labels" title="Edit the labels" @onclick="ToggleEditing">
+            <Icon Name="IconName.Pencil" />
+        </button>
+    }
 </div>
 
-@if (_isEditing)
+@if (_isEditing && CanEdit)
 {
     <div class="card mb-4">
         <div class="card-body vstack gap-2 p-3">

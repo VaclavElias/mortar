@@ -1,0 +1,37 @@
+@page "/invitations/{Token}"
+@inherits CancellableComponent
+
+<PageTitle>Invitation - Mortar</PageTitle>
+
+<PageHeader Title="Invitation" />
+
+@if (_isLoaded && _preview is null)
+{
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <Icon Name="IconName.People" Size="40" />
+        <p class="mt-4 mb-0 fw-semibold fg-body">This invitation does not work any more</p>
+        <p class="mb-0">A link works once and for a week, and its sender can take it back. Ask for a new one.</p>
+        <p class="mb-0"><a href="inbox">To the inbox</a></p>
+    </div>
+}
+else if (_preview is { IsMember: true } joined)
+{
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <Icon Name="IconName.People" Size="40" />
+        <p class="mt-4 mb-0 fw-semibold fg-body">You are in "@joined.ProjectName" already</p>
+        <p class="mb-0"><a href="@($"projects/{joined.ProjectId}")">Open the project</a></p>
+    </div>
+}
+else if (_preview is { } preview)
+{
+    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+        <Icon Name="IconName.People" Size="40" />
+        <p class="mt-4 mb-0 fw-semibold fg-body">@preview.OwnerName shares the project "@preview.ProjectName" with you</p>
+        <p class="mb-0">@(preview.Role == ProjectRole.Editor ? "You will see its items and labels, and add and change them." : "You will see its items and labels, and change nothing.")</p>
+
+        <div class="d-flex gap-3 mt-5" title="@(IsReadOnly ? "The demo is read only: sign in with an account of your own to accept" : null)">
+            <button type="button" class="btn-solid theme-primary" disabled="@(IsReadOnly || _isAccepting)" @onclick="AcceptAsync">Accept</button>
+            <a class="btn-text theme-secondary" href="inbox">Not now</a>
+        </div>
+    </div>
+}

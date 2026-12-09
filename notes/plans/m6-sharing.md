@@ -23,22 +23,18 @@ How a project is shared with other users. Agreed with the maintainer on 2026-12-
 
 ## Steps
 
-- 🟡 **Step 1, membership and access** (built 2026-12-09, waits on review; `sql\005-sharing.sql`): `ProjectMembers`, `Items.CreatedById`, `Project.Role` as the signed-in user's role, and every query and change of the services by access and not by owner (`Access`). The pages show a shared project, leave the owner's actions out of its menu for a member, and disable adding and the done tick for a viewer. Nothing invites a member yet. To try it, sign in as a second user once, then, with the two ids from `Users` and the project's from `Projects`:
-
-    ```sql
-    INSERT dbo.ProjectMembers (ProjectId, UserId, Role, Position, AddedAt) VALUES (@projectId, @memberId, N'Editor', 0, SYSUTCDATETIME());
-    ```
-
-    The role is `Editor` or `Viewer`. Never add a row for an inbox.
-- ⬜ **Step 2, invitations and members**: the invitation link, the page that accepts it, the members of a project with their roles, leaving a project. With it, the controls a viewer cannot use are disabled, and a refused change says so.
+- ✅ **Step 1, membership and access** (2026-12-09, `sql\005-sharing.sql`): `ProjectMembers`, `Items.CreatedById`, `Project.Role` as the signed-in user's role, and every query and change of the services by access and not by owner (`Access`).
+- 🟡 **Step 2, invitations and members** (built 2026-12-09, waits on review; `sql\006-invitations.sql`): `ProjectInvitations` and `SharingService`. The owner makes a link for an editor or a viewer on the project's members page (`/projects/{id}/members`, "Share" in the project's menu) and sends it by any means; the token is 32 random bytes, shown once, and only its SHA-256 hash is stored. The link (`/invitations/{token}`) says who shares what and as what, and nothing happens until the visitor presses Accept, so a chat's preview of the link does not use it up. It works once and for a week, and the owner takes it back; an invitation that is used or taken back is deleted. Somebody already in the project uses nothing up. The owner changes a member's role and takes a member out; a member sees who is in the project and leaves it, and either way the project goes out of that member's views. What a viewer cannot use is disabled or left out: the star, the archive button, the label and project menus of a row, the label box, the drag of a label or of a card's item, and the item's dialog, which a viewer reads.
 - ⬜ **Step 3, personal stars and who added an item**: `ItemStars` in place of `Items.IsStarred`; the name of who added an item in its dialog.
 
 ## Open
 
 - Until step 3 a star is shared: an editor who stars an item stars it for everybody who sees it, and a viewer cannot star.
-- Until step 2 a viewer's change is ignored without a message, as a change to a row that is gone is. Adding and the done tick are disabled for a viewer; the star, the archive button, the label menus, the label box and the item's dialog are not yet.
+- A change the service does not allow is still ignored without a message, as a change to a row that is gone is; step 2 disables a viewer's controls and adds no message. Where it can still happen: the list's bar with a viewer's rows selected, a label dragged from the sidebar onto a viewer's item, and a page left open while the owner changes the role.
+- A member's page does not hear of a role change or of being taken out until it is loaded again: `ProjectService.Changed` reaches the circuit that made the change only.
+- A link is shown once. An owner who loses it takes the invitation back and makes another; the list of pending links cannot say which is which beyond the role and the date.
+- Anybody who has the link and an account can accept it: there is no check of who that is, by decision (no email).
 - A shared item cannot go into a project of the member's own (S8): a drag of one onto such a card, and the list's bar with rows of several owners selected, do nothing for it, without a message.
-- Nothing in the code refuses a member of an inbox; step 2, which adds members, must.
 - A member's sidebar counts and label names take in the shared projects, so a label name of a shared project appears among the member's own.
 - The demo shows nothing of sharing yet.
 - A shared item an owner moves to a private project stays visible to members while the shared project still holds it, and not after.

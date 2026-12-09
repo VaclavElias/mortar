@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ItemService>();
         services.AddScoped<LabelService>();
         services.AddScoped<ProjectService>();
+        services.AddScoped<SharingService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
         services.AddScoped<ViewService>();

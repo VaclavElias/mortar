@@ -10,7 +10,7 @@ namespace Mortar.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService)];
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService)];
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -45,7 +45,13 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Sky, token),
         ["UserSettingsService.SetCardLabelsAsync(CardLabelDisplay, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLabelsAsync(CardLabelDisplay.Dots, token),
         ["UserSettingsService.SetCardLayoutAsync(CardLayout, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLayoutAsync(CardLayout.Narrow, token),
-        ["UserSettingsService.SetCardsViewAsync(Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<UserSettingsService>().SetCardsViewAsync(seed.ViewId, token)
+        ["UserSettingsService.SetCardsViewAsync(Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<UserSettingsService>().SetCardsViewAsync(seed.ViewId, token),
+        ["SharingService.InviteAsync(Int32, ProjectRole, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().InviteAsync(seed.GardenId, ProjectRole.Editor, token),
+        ["SharingService.RevokeAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().RevokeAsync(seed.InvitationId, token),
+        ["SharingService.AcceptAsync(String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().AcceptAsync(seed.FriendToken, token),
+        ["SharingService.SetRoleAsync(Int32, Int32, ProjectRole, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().SetRoleAsync(seed.GardenId, seed.FriendId, ProjectRole.Editor, token),
+        ["SharingService.RemoveAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().RemoveAsync(seed.GardenId, seed.FriendId, token),
+        ["SharingService.LeaveAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().LeaveAsync(seed.SharedId, token)
     };
 
     public static TheoryData<string> Calls => [.. _calls.Keys];
@@ -75,7 +81,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var act = () => _calls[call](seed, services, token);
 
         // A method that returns what it creates cannot quietly do nothing, so it throws; every other one returns.
-        if (call.Contains(".CreateAsync(", StringComparison.Ordinal) || call.Contains(".CaptureAsync(", StringComparison.Ordinal))
+        if (call.Contains(".CreateAsync(", StringComparison.Ordinal) || call.Contains(".CaptureAsync(", StringComparison.Ordinal) || call.Contains(".InviteAsync(", StringComparison.Ordinal))
         {
             await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
         }
@@ -129,6 +135,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     // A user with two projects, an item in the inbox and one in a project, a label of that project and a view of it.
+    // A friend is a viewer of the first project, which has an invitation too, and shares one project of their own
+    // with the user and holds an invitation to another.
     private async Task<Seed> SeedAsync(CancellationToken token)
     {
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
@@ -146,10 +154,26 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var view = await viewService.CreateAsync("Outside", token);
         await viewService.SetProjectAsync(view.Id, garden.Id, true, token);
 
-        return new Seed(user, garden.Id, shed.Id, inboxItem.Id, gardenItem.Id, label.Id, view.Id);
+        var (friendServices, friend) = await database.CreateServicesForNewUserAsync(token);
+        await using var friendDisposal = friendServices;
+
+        var allotment = await friendServices.GetRequiredService<ProjectService>().CreateAsync("Allotment", token);
+        var orchard = await friendServices.GetRequiredService<ProjectService>().CreateAsync("Orchard", token);
+        var friendToken = await friendServices.GetRequiredService<SharingService>().InviteAsync(orchard.Id, ProjectRole.Viewer, token);
+        await services.GetRequiredService<SharingService>().InviteAsync(garden.Id, ProjectRole.Viewer, token);
+
+        await using var context = database.CreateContext();
+
+        context.ProjectMembers.Add(new ProjectMember { ProjectId = garden.Id, UserId = friend.Id, Role = ProjectRole.Viewer, AddedAt = DateTime.UtcNow });
+        context.ProjectMembers.Add(new ProjectMember { ProjectId = allotment.Id, UserId = user.Id, Role = ProjectRole.Viewer, AddedAt = DateTime.UtcNow });
+        await context.SaveChangesAsync(token);
+
+        var invitationId = await context.ProjectInvitations.Where(invitation => invitation.ProjectId == garden.Id).Select(invitation => invitation.Id).SingleAsync(token);
+
+        return new Seed(user, garden.Id, shed.Id, inboxItem.Id, gardenItem.Id, label.Id, view.Id, friend.Id, invitationId, friendToken, allotment.Id);
     }
 
-    // Everything the user owns, as text: two snapshots are equal only when no row of theirs differs.
+    // Everything the user owns, with who the user shares with, as text: two snapshots are equal only when no row of theirs differs.
     private async Task<string> SnapshotAsync(int userId, CancellationToken token)
     {
         await using var context = database.CreateContext();
@@ -158,6 +182,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == userId).OrderBy(project => project.Id).ToListAsync(token);
         var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
+        var members = await context.ProjectMembers.AsNoTracking().Where(member => member.UserId == userId || member.Project!.OwnerId == userId).OrderBy(member => member.ProjectId).ThenBy(member => member.UserId).ToListAsync(token);
+        var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
 
         var snapshot = new StringBuilder();
         snapshot.AppendLine($"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId}");
@@ -180,8 +206,15 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             snapshot.AppendLine($"view {view.Id} {view.Name} [{string.Join(", ", view.Projects.Select(project => project.Id).Order())}]");
         }
 
+        foreach (var member in members)
+        {
+            snapshot.AppendLine($"member {member.ProjectId} {member.UserId} {member.Role} {member.Position}");
+        }
+
+        snapshot.AppendLine($"invitations [{string.Join(", ", invitationIds)}]");
+
         return snapshot.ToString();
     }
 
-    private sealed record Seed(User User, int GardenId, int ShedId, int InboxItemId, int GardenItemId, int LabelId, int ViewId);
+    private sealed record Seed(User User, int GardenId, int ShedId, int InboxItemId, int GardenItemId, int LabelId, int ViewId, int FriendId, int InvitationId, string FriendToken, int SharedId);
 }

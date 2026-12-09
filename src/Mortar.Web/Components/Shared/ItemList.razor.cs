@@ -56,6 +56,9 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     // The labels of the project this list shows, or of the inbox.
     private List<Label> OwnLabels => _labels.Where(label => ProjectId is { } projectId ? label.ProjectId == projectId : label.Project is { IsInbox: true }).ToList();
 
+    // The labels of a project shared with the user only to look at are not the user's to edit.
+    private bool CanEditLabels => ProjectId is not { } projectId || _projects.Exists(project => project.Id == projectId && project.CanEdit);
+
     // A filter on a label that has since been deleted shows everything again.
     private List<Item> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
         ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()

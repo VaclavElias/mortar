@@ -13,6 +13,11 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     public event Action? Changed;
 
     /// <summary>
+    /// Raises <see cref="Changed"/> for <see cref="SharingService"/>, after the user joined a project or left one.
+    /// </summary>
+    internal void NotifyChanged() => Changed?.Invoke();
+
+    /// <summary>
     /// Returns the user's projects and those shared with the user, by name, without the inbox.
     /// </summary>
     public async Task<List<Project>> GetProjectsAsync(CancellationToken token = default)
@@ -97,15 +102,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var lastOwn = await context.Projects
-            .Where(project => project.OwnerId == userId && !project.IsInbox)
-            .MaxAsync(project => (int?)project.Position, token) ?? 0;
-
-        var lastShared = await context.ProjectMembers
-            .Where(member => member.UserId == userId)
-            .MaxAsync(member => (int?)member.Position, token) ?? 0;
-
-        var project = new Project { OwnerId = userId, Name = trimmedName, Position = Math.Max(lastOwn, lastShared) + 1, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
+        var position = await Access.NextPositionAsync(context, userId, token);
+        var project = new Project { OwnerId = userId, Name = trimmedName, Position = position, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
         project.Labels.AddRange(DefaultLabels.Create());
 
         context.Projects.Add(project);

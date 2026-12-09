@@ -27,6 +27,13 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
     public int? ProjectId { get; set; }
 
     /// <summary>
+    /// Whether the user may edit the labels and put one on an item: not in a project shared only to look at,
+    /// where the chips still filter.
+    /// </summary>
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
+
+    /// <summary>
     /// The label the list is filtered by, if any.
     /// </summary>
     [Parameter]
