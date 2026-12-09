@@ -13,7 +13,11 @@
     <LabelBar Labels="OwnLabels" ProjectId="ProjectId" CanEdit="CanEditLabels" @bind-Selected="_filterLabelId" OnDragStart="label => _draggedLabel = label" OnDragEnd="EndLabelDrag" />
 }
 
-@if (_items is { Count: 0 })
+@if (_items is null)
+{
+    <Loading />
+}
+else if (_items is { Count: 0 })
 {
     @Empty
 }

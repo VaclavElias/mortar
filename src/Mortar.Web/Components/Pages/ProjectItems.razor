@@ -29,3 +29,10 @@ else if (_project is not null)
         </Empty>
     </ItemList>
 }
+else
+{
+    @* The project is not known yet: the row keeps its height, so nothing moves when the name comes. *@
+    <PageHeader />
+
+    <Loading />
+}

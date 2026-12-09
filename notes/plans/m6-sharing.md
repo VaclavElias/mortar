@@ -1,6 +1,6 @@
 # M6, sharing
 
-How a project is shared with other users. Agreed with the maintainer on 2026-12-09, who took the proposal as it stood; built in steps, each left for review. The roadmap is [../now.md](../now.md).
+How a project is shared with other users. Agreed with the maintainer on 2026-12-09, who took the proposal as it stood; built in three steps and taken as done on 2026-12-09. What is under Open stays open. The roadmap is [../now.md](../now.md).
 
 ## Decisions
 
@@ -25,7 +25,7 @@ How a project is shared with other users. Agreed with the maintainer on 2026-12-
 
 - ✅ **Step 1, membership and access** (2026-12-09, `sql\005-sharing.sql`): `ProjectMembers`, `Items.CreatedById`, `Project.Role` as the signed-in user's role, and every query and change of the services by access and not by owner (`Access`).
 - ✅ **Step 2, invitations and members** (2026-12-09, `sql\006-invitations.sql`): `ProjectInvitations` and `SharingService`; the members page, the page that accepts a link, and a viewer's controls disabled or left out.
-- 🟡 **Step 3, personal stars and who added an item** (built 2026-12-09, waits on review; `sql\007-item-stars.sql`): `ItemStars`, a row for each user's star, in place of `Items.IsStarred`, which the script drops after giving each star that exists to its item's owner. Whoever sees an item stars it, a viewer too; nobody sees another's star, the Starred page and its count are each user's own, and a star does not count as a change to the item. A member who leaves or is taken out loses the stars on what they do not see any more. The item's dialog says who added it where that can be somebody else: on an item a member added, and on every item of a project shared with the user.
+- ✅ **Step 3, personal stars and who added an item** (2026-12-09, `sql\007-item-stars.sql`): `ItemStars`, a row for each user's star, in place of `Items.IsStarred`, which the script drops after giving each star that exists to its item's owner. Whoever sees an item stars it, a viewer too; nobody sees another's star, the Starred page and its count are each user's own, and a star does not count as a change to the item. A member who leaves or is taken out loses the stars on what they do not see any more. The item's dialog says who added it where that can be somebody else: on an item a member added, and on every item of a project shared with the user.
 
 ## Open
 

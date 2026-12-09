@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Run `sql\007-item-stars.sql`, then review: sharing, step 3 (0.1.11.0).** A star is each user's own, a viewer stars too, and an item's dialog says who added it where that can be somebody else → [plans/m6-sharing.md](plans/m6-sharing.md). To know: the script drops `Items.IsStarred`, so the application and the script go out together, where Mortar is hosted too; a star that exists becomes its item's owner's. With this step M6 is built: say whether it is done, or what it still needs from the plan's Open list.
+- **Review: a spinner while items load (0.1.11.1).** `Loading`, a new shared component, stands where a list's items will be, on every page that lists items (the inbox, Starred, the archive, a project, a label, search), and on a project's page while the project itself is loaded. It shows only after 0.4 seconds, so a quick load shows none. Say where else a page stays blank: the cards, a project's members and an invitation still do.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -53,10 +53,10 @@ The milestone in hand first, then the next ones in the order I think they should
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
-- 🟡 **M6, sharing** - brought forward by the maintainer (2026-12-09), the design agreed the same day → [plans/m6-sharing.md](plans/m6-sharing.md):
+- ✅ **M6, sharing** - brought forward by the maintainer (2026-12-09), the design agreed the same day, done 2026-12-09; what stayed open → [plans/m6-sharing.md](plans/m6-sharing.md):
     - ✅ Step 1, project members with a role (Owner, Editor, Viewer) and access checked per membership (2026-12-09; `sql\005-sharing.sql`).
     - ✅ Step 2, an invitation by a link the owner copies, the members of a project, leaving one (2026-12-09; `sql\006-invitations.sql`).
-    - 🟡 Step 3, personal stars and who added an item (2026-12-09, waits on review; `sql\007-item-stars.sql`).
+    - ✅ Step 3, personal stars and who added an item (2026-12-09; `sql\007-item-stars.sql`).
 - ✅ **The welcome page and the demo** - no milestone number (done 2026-12-07); what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
     - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
     - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
@@ -76,7 +76,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-09: M6, sharing, step 3 (0.1.11.0, waits on review; needs `sql\007-item-stars.sql`, which drops `Items.IsStarred`): `ItemStars`, a row for each user's star; `Item.IsStarred` reads the signed-in user's star, which the services load; whoever sees an item stars it, a viewer too, and a star changes nothing of the item; a member who leaves or is taken out loses the stars on what they do not see any more; the item's dialog says "Added by ..." on an item a member added and on every item of a project shared with the user. Validated: a build with no warnings, 189 tests (3 new in `SharingTests`), NDepend showing ND1407 alone, the script run on a version 6 database that held a starred and a plain item, where the star became the owner's, a second run is refused and deleting an item removes its stars, and on localhost with a second user seeded by SQL: the friend's star not shown to the viewer, the viewer's own star set in the list and shown in the dialog and on the Starred page, two rows stored for the one item, "Added by Friend" in a viewer's dialog and on an item the friend added to the developer's project, and no name on the developer's own item. Not checked: dark mode and a narrow screen, which this step changes nothing of.
+- 2026-12-09: a spinner while items load (0.1.11.1, waits on review): the `Loading` component, in `ItemList` until its items are there and on a project's page until the project is. Validated: a build with no warnings, 189 tests, NDepend showing ND1407 alone, and on localhost, by watching the page change while going from the inbox to Starred and to the archive: the spinner with its text is put on each page, with its delayed fade, and gone when the list is there. Not checked: how it looks on a slow load, which localhost does not give, a project's page, dark mode and a narrow screen.
+- 2026-12-09: M6, sharing, step 3 (0.1.11.0; `sql\007-item-stars.sql`, which drops `Items.IsStarred`): `ItemStars`, a row for each user's star, a viewer's too; the item's dialog says who added it where that can be somebody else. The maintainer took M6 as done.
 - 2026-12-09: M6, sharing, step 2 (0.1.10.0; `sql\006-invitations.sql`): `ProjectInvitations` and `SharingService`; the members page of a project, with links for an editor or a viewer, the members' roles, taking a member out and leaving; the page that accepts a link; a viewer's controls disabled.
 - 2026-12-09: M6, sharing, step 1 (0.1.9.0; `sql\005-sharing.sql`): `ProjectMembers` with a role and a member's own card position, `Items.CreatedById`, `Project.Role` for the signed-in user, and `Access`, the one place that says who sees and who changes what, behind every query of the services.
 - 2026-12-09: sign-in with a personal Microsoft account (0.1.8.0): `AddMicrosoftAccount` on the `consumers` endpoints, `/auth/sign-in?provider=...`, a button on the welcome page for each provider that is configured. The maintainer registered Mortar and signed in for real.
