@@ -49,7 +49,7 @@ else if (_view is { Projects.Count: 0 })
                     <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")" draggable="false" title="@project.Name">@project.Name</a>
                 }
 
-                <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "Add an item")" disabled="@IsReadOnly" @onclick="() => ToggleAdding(project)">
+                <button type="button" class="btn-subtle theme-primary btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : project.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !project.CanEdit)" @onclick="() => ToggleAdding(project)">
                     <Icon Name="IconName.Plus" />
                 </button>
                 <span class="badge theme-secondary">@project.Items.Count</span>
@@ -84,7 +84,7 @@ else if (_view is { Projects.Count: 0 })
                             @* An item takes a label dragged from the sidebar, of this card's project. The drop is cancelled in the browser too:
                            what is dragged is a link, and Firefox would open it. *@
                         <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_drag.IsLeaving(item, project) ? "card-item-dragged" : "")" draggable="true" @key="item.Id" @ondragstart="() => _drag.Start(item, project)" @ondragend="_drag.End" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
-                                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
+                                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!project.CanEdit)" aria-label="Done: @item.Title" title="@(project.CanEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
                                 @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                 {
                                     <div class="vstack gap-1 min-w-0 py-1">

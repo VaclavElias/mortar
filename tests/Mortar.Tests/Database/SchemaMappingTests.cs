@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(4);
+        version.Should().Be(5);
     }
 
     [Fact]
@@ -36,14 +36,17 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             home.Labels.Add(urgent);
             user.Projects.AddRange([inbox, home]);
 
-            var item = new Item { Owner = user, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = _now, UpdatedAt = _now };
+            var friend = NewUser("friend");
+            home.Members.Add(new ProjectMember { User = friend, Role = ProjectRole.Editor, Position = 2, AddedAt = _now });
+
+            var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", IsStarred = true, CreatedAt = _now, UpdatedAt = _now };
             item.Projects.AddRange([inbox, home]);
             item.Labels.Add(urgent);
 
             var personal = new View { Owner = user, Name = "Personal" };
             personal.Projects.Add(home);
 
-            context.AddRange(user, item, personal);
+            context.AddRange(user, friend, item, personal);
             await context.SaveChangesAsync(token);
 
             itemId = item.Id;
@@ -53,6 +56,8 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         {
             var item = await context.Items
                 .Include(i => i.Owner!).ThenInclude(u => u.Logins)
+                .Include(i => i.CreatedBy)
+                .Include(i => i.Projects).ThenInclude(p => p.Members).ThenInclude(m => m.User)
                 .Include(i => i.Projects).ThenInclude(p => p.Labels)
                 .Include(i => i.Projects).ThenInclude(p => p.Views)
                 .Include(i => i.Labels)
@@ -77,6 +82,14 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.Single(p => p.Name == "Inbox").Colour.Should().BeNull();
             item.Projects.Single(p => p.Name == "Home").Position.Should().Be(3);
             item.Projects.Single(p => p.Name == "Inbox").Position.Should().Be(0);
+            item.CreatedBy!.Email.Should().Be("friend@example.com");
+            item.Projects.Single(p => p.Name == "Inbox").Members.Should().BeEmpty();
+
+            var member = item.Projects.Single(p => p.Name == "Home").Members.Should().ContainSingle().Subject;
+            member.User!.Email.Should().Be("friend@example.com");
+            member.Role.Should().Be(ProjectRole.Editor);
+            member.Position.Should().Be(2);
+            member.AddedAt.Should().Be(_now);
         }
     }
 
@@ -128,9 +141,10 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var work = new Project { Name = "Work", CreatedAt = _now };
             var waiting = new Label { Name = "waiting", Colour = Colour.Plane };
             work.Labels.Add(waiting);
+            work.Members.Add(new ProjectMember { User = NewUser("colleague"), Role = ProjectRole.Viewer, AddedAt = _now });
             user.Projects.Add(work);
 
-            var item = new Item { Owner = user, Title = "Fix the login bug", CreatedAt = _now, UpdatedAt = _now };
+            var item = new Item { Owner = user, CreatedBy = user, Title = "Fix the login bug", CreatedAt = _now, UpdatedAt = _now };
             item.Projects.Add(work);
             item.Labels.Add(waiting);
 
@@ -152,6 +166,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Projects.Should().BeEmpty();
             item.Labels.Should().BeEmpty();
             (await context.Labels.AnyAsync(l => l.ProjectId == projectId, token)).Should().BeFalse();
+            (await context.ProjectMembers.AnyAsync(m => m.ProjectId == projectId, token)).Should().BeFalse();
         }
     }
 

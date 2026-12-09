@@ -3,7 +3,8 @@ using System.Linq.Expressions;
 namespace Mortar.Services;
 
 /// <summary>
-/// Captures, lists and changes the signed-in user's items. Every query filters on the owner.
+/// Captures, lists and changes the items the signed-in user has access to: the user's own and those of the
+/// projects shared with the user. Every query starts from <see cref="Access"/>.
 /// </summary>
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
 {
@@ -23,7 +24,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         CaptureAsync(title, project => project.IsInbox, token);
 
     /// <summary>
-    /// Adds an item with the given title straight to one of the user's projects.
+    /// Adds an item with the given title straight to a project the user owns or is an editor of.
+    /// The item is the project owner's, whoever adds it.
     /// </summary>
     public Task<Item> CaptureAsync(string title, int projectId, CancellationToken token = default) =>
         CaptureAsync(title, project => project.Id == projectId, token);
@@ -35,11 +37,11 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var project = await context.Projects.Where(project => project.OwnerId == userId).SingleOrDefaultAsync(isTarget, token)
-            ?? throw new InvalidOperationException("The project to add the item to does not exist any more. Reload the page.");
+        var project = await context.Projects.EditableBy(userId).SingleOrDefaultAsync(isTarget, token)
+            ?? throw new InvalidOperationException("The project to add the item to is gone, or you may only look at it. Reload the page.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var item = new Item { OwnerId = userId, Title = trimmedTitle, CreatedAt = now, UpdatedAt = now };
+        var item = new Item { OwnerId = project.OwnerId, CreatedById = userId, Title = trimmedTitle, CreatedAt = now, UpdatedAt = now };
         item.Projects.Add(project);
 
         context.Items.Add(item);
@@ -54,32 +56,32 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// Returns the items in the inbox that are not archived, newest first.
     /// </summary>
     public Task<List<Item>> GetInboxAsync(CancellationToken token = default) =>
-        ListAsync(items => items.Where(item => !item.IsArchived && item.Projects.Any(project => project.IsInbox)), token);
+        ListAsync((items, userId) => items.Where(item => !item.IsArchived && item.OwnerId == userId && item.Projects.Any(project => project.IsInbox)), token);
 
     /// <summary>
     /// Returns the items of one project that are not archived, newest first.
     /// </summary>
     public Task<List<Item>> GetProjectItemsAsync(int projectId, CancellationToken token = default) =>
-        ListAsync(items => items.Where(item => !item.IsArchived && item.Projects.Any(project => project.Id == projectId)), token);
+        ListAsync((items, userId) => items.Where(item => !item.IsArchived).InProject(projectId, userId), token);
 
     /// <summary>
     /// Returns the starred items of every project that are not archived, newest first.
     /// </summary>
     public Task<List<Item>> GetStarredAsync(CancellationToken token = default) =>
-        ListAsync(items => items.Where(item => item.IsStarred && !item.IsArchived), token);
+        ListAsync((items, _) => items.Where(item => item.IsStarred && !item.IsArchived), token);
 
     /// <summary>
     /// Returns the archived items of every project, newest first.
     /// </summary>
     public Task<List<Item>> GetArchiveAsync(CancellationToken token = default) =>
-        ListAsync(items => items.Where(item => item.IsArchived), token);
+        ListAsync((items, _) => items.Where(item => item.IsArchived), token);
 
     /// <summary>
     /// Returns the items that carry a label of the given name and are not archived, newest first.
     /// Labels belong to projects, so this gathers the items of every project that has a label of that name.
     /// </summary>
     public Task<List<Item>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
-        ListAsync(items => items.Where(item => !item.IsArchived && item.Labels.Any(label => label.Name == labelName)), token);
+        ListAsync((items, userId) => items.Where(item => !item.IsArchived).WithLabelNamed(labelName, userId), token);
 
     /// <summary>
     /// Returns the items whose title or body holds every word of the text, the archived ones too, newest first.
@@ -91,7 +93,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         if (patterns.Count == 0) return Task.FromResult(new List<Item>());
 
-        return ListAsync(items => patterns.Aggregate(items, (matching, pattern) =>
+        return ListAsync((items, _) => patterns.Aggregate(items, (matching, pattern) =>
             matching.Where(item => EF.Functions.Like(item.Title, pattern, LikeEscape) || EF.Functions.Like(item.Body, pattern, LikeEscape))), token);
     }
 
@@ -106,15 +108,15 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var projects = await context.Projects
-            .Where(project => project.OwnerId == userId)
+            .VisibleTo(userId)
             .Select(project => new { project.Id, project.IsInbox, Count = project.Items.Count(item => !item.IsDone && !item.IsArchived) })
             .ToListAsync(token);
 
-        var starred = await context.Items.CountAsync(item => item.OwnerId == userId && item.IsStarred && !item.IsDone && !item.IsArchived, token);
+        var starred = await context.Items.VisibleTo(userId).CountAsync(item => item.IsStarred && !item.IsDone && !item.IsArchived, token);
 
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
-            .Where(label => label.Project!.OwnerId == userId)
+            .VisibleTo(userId)
             .SelectMany(label => label.Items.Where(item => !item.IsDone && !item.IsArchived), (label, item) => new { label.Name, item.Id })
             .Distinct()
             .GroupBy(row => row.Name)
@@ -137,7 +139,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
-    /// Returns one of the user's items with its projects and labels, or null when it is gone or somebody else's.
+    /// Returns an item with its projects and labels, those the user has access to, or null when it is gone
+    /// or the user has no access to it.
     /// </summary>
     public async Task<Item?> GetAsync(int itemId, CancellationToken token = default)
     {
@@ -145,11 +148,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.Items.AsNoTracking()
-            .Include(item => item.Projects)
-            .Include(item => item.Labels)
-            .AsSplitQuery()
-            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+        var item = await context.Items.AsNoTracking()
+            .VisibleTo(userId)
+            .WithProjectsAndLabelsFor(userId)
+            .SingleOrDefaultAsync(item => item.Id == itemId, token);
+
+        if (item is not null) Access.SetRoles(item.Projects, userId);
+
+        return item;
     }
 
     /// <summary>
@@ -195,13 +201,13 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ChangeAsync(itemIds, item => item.IsArchived = isArchived, token);
 
     /// <summary>
-    /// Adds an item to another of the user's projects, which takes it out of the inbox.
+    /// Adds an item to another project of its owner's that the user may change, which takes it out of the inbox.
     /// </summary>
     public Task AddToProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
         AddToProjectAsync([itemId], projectId, token);
 
     /// <summary>
-    /// Adds several items to another of the user's projects at once.
+    /// Adds several items to another project at once. An item of another owner than the project's is left alone.
     /// </summary>
     public Task AddToProjectAsync(IReadOnlyCollection<int> itemIds, int projectId, CancellationToken token = default) =>
         ChangeProjectsAsync(itemIds, (item, projects) =>
@@ -211,10 +217,10 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         }, token);
 
     /// <summary>
-    /// Takes an item out of a project. An item left with no project goes back to the inbox.
+    /// Takes an item out of a project. An item left with no project goes back to its owner's inbox.
     /// </summary>
     public Task RemoveFromProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
-        ChangeProjectsAsync([itemId], (item, _) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox), token);
+        ChangeProjectsAsync([itemId], (item, projects) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox && projects.Contains(project)), token);
 
     /// <summary>
     /// Moves an item from one project to another. Moving it to the inbox only takes it out of the first project:
@@ -225,14 +231,17 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         {
             var target = projects.SingleOrDefault(project => project.Id == toProjectId);
 
-            if (target is null || fromProjectId == toProjectId || item.Projects.All(project => project.Id != fromProjectId)) return;
+            var source = projects.SingleOrDefault(project => project.Id == fromProjectId);
 
-            item.Projects.RemoveAll(project => project.Id == fromProjectId);
+            if (target is null || source is null || source == target || !item.Projects.Contains(source)) return;
+
+            item.Projects.Remove(source);
             if (!target.IsInbox && !item.Projects.Contains(target)) item.Projects.Add(target);
         }, token);
 
     /// <summary>
-    /// Puts a label on an item or takes it off. Only a label of one of the item's own projects goes on.
+    /// Puts a label on an item or takes it off. Only a label of one of the item's own projects goes on,
+    /// and only in a project the user may change.
     /// </summary>
     public async Task SetLabelAsync(int itemId, int labelId, bool isOn, CancellationToken token = default)
     {
@@ -241,19 +250,20 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var item = await context.Items
-            .Include(item => item.Projects)
-            .Include(item => item.Labels)
-            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+            .EditableBy(userId)
+            .WithProjectsAndLabelsFor(userId)
+            .SingleOrDefaultAsync(item => item.Id == itemId, token);
 
         if (item is null) return;
 
+        var projectIds = EditableProjectIds(item, userId);
+
         if (!isOn)
         {
-            item.Labels.RemoveAll(label => label.Id == labelId);
+            item.Labels.RemoveAll(label => label.Id == labelId && projectIds.Contains(label.ProjectId));
         }
         else if (item.Labels.All(label => label.Id != labelId))
         {
-            var projectIds = item.Projects.ConvertAll(project => project.Id);
             var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && projectIds.Contains(label.ProjectId), token);
 
             if (label is null) return;
@@ -280,14 +290,13 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var item = await context.Items
-            .Include(item => item.Projects)
-            .Include(item => item.Labels)
-            .AsSplitQuery()
-            .SingleOrDefaultAsync(item => item.Id == itemId && item.OwnerId == userId, token);
+            .EditableBy(userId)
+            .WithProjectsAndLabelsFor(userId)
+            .SingleOrDefaultAsync(item => item.Id == itemId, token);
 
         if (item is null) return;
 
-        var projectIds = item.Projects.Select(project => project.Id).Where(id => projectId is null || id == projectId).Order().ToList();
+        var projectIds = EditableProjectIds(item, userId).FindAll(id => projectId is null || id == projectId);
 
         if (projectIds.Count == 0) return;
 
@@ -309,23 +318,31 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     // Every list has its open items first and the done ones below them, each group newest first.
-    private async Task<List<Item>> ListAsync(Func<IQueryable<Item>, IQueryable<Item>> filter, CancellationToken token)
+    // The filter gets the items the user has access to, and the user's id for what it must check itself.
+    private async Task<List<Item>> ListAsync(Func<IQueryable<Item>, int, IQueryable<Item>> filter, CancellationToken token)
     {
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var ownItems = context.Items.AsNoTracking()
-            .Include(item => item.Projects)
-            .Include(item => item.Labels)
-            .AsSplitQuery()
-            .Where(item => item.OwnerId == userId);
-
-        return await filter(ownItems)
+        var items = await filter(context.Items.AsNoTracking().VisibleTo(userId), userId)
+            .WithProjectsAndLabelsFor(userId)
             .OrderBy(item => item.IsDone)
             .ThenByDescending(item => item.CreatedAt)
             .ThenByDescending(item => item.Id)
             .ToListAsync(token);
+
+        Access.SetRoles(items, userId);
+
+        return items;
+    }
+
+    // The item's projects the user may change, lowest id first. The item must have been loaded with WithProjectsAndLabelsFor.
+    private static List<int> EditableProjectIds(Item item, int userId)
+    {
+        Access.SetRoles(item.Projects, userId);
+
+        return [.. item.Projects.Where(project => project.CanEdit).Select(project => project.Id).Order()];
     }
 
     // A word is looked for as it is written: what LIKE reads as a wildcard is escaped.
@@ -350,14 +367,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         return trimmedTitle;
     }
 
-    // An item that is gone, or is somebody else's, is left alone without an error: the list is simply out of date.
+    // An item that is gone, or that the user may not change, is left alone without an error: the list is simply out of date.
     private async Task ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)
     {
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var items = await context.Items.Where(item => itemIds.Contains(item.Id) && item.OwnerId == userId).ToListAsync(token);
+        var items = await context.Items.EditableBy(userId).Where(item => itemIds.Contains(item.Id)).ToListAsync(token);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         foreach (var item in items)
@@ -369,8 +386,11 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await context.SaveChangesAsync(token);
     }
 
-    // Changes which of the user's projects hold each item, then applies the inbox rule: an item in any other
-    // project is not in the inbox, and an item in no project is. A label of a project the item has left comes off.
+    // Changes which projects hold each item, then applies the inbox rule: an item in any other project is not
+    // in the inbox, and an item in no project is. A label of a project the item has left comes off.
+    // The change gets the projects it may work with: those of the item's owner that the user may change,
+    // so an item never leaves its owner's projects. The inbox is the owner's, whoever makes the change, and
+    // every project and label of the item is loaded, since the rule counts those the user does not see too.
     private async Task ChangeProjectsAsync(IReadOnlyCollection<int> itemIds, Action<Item, List<Project>> change, CancellationToken token)
     {
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
@@ -378,21 +398,24 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var items = await context.Items
+            .EditableBy(userId)
             .Include(item => item.Projects)
             .Include(item => item.Labels)
             .AsSplitQuery()
-            .Where(item => itemIds.Contains(item.Id) && item.OwnerId == userId)
+            .Where(item => itemIds.Contains(item.Id))
             .ToListAsync(token);
 
         if (items.Count == 0) return;
 
-        var projects = await context.Projects.Where(project => project.OwnerId == userId).ToListAsync(token);
-        var inbox = projects.Single(project => project.IsInbox);
+        var ownerIds = items.Select(item => item.OwnerId).Distinct().ToList();
+        var projects = await context.Projects.EditableBy(userId).Where(project => ownerIds.Contains(project.OwnerId)).ToListAsync(token);
+        var inboxes = await context.Projects.Where(project => project.IsInbox && ownerIds.Contains(project.OwnerId)).ToDictionaryAsync(project => project.OwnerId, token);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         foreach (var item in items)
         {
-            change(item, projects);
+            var inbox = inboxes[item.OwnerId];
+            change(item, projects.FindAll(project => project.OwnerId == item.OwnerId));
 
             if (item.Projects.Any(project => !project.IsInbox))
             {

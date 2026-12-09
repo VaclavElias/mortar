@@ -1,10 +1,18 @@
-@* What can be done with a project. The menu follows its toggle button, so place this right after one. *@
+@* What can be done with a project. The menu follows its toggle button, so place this right after one.
+   Its colour, its name and deleting it are its owner's; a member puts it in views of their own. *@
 @inherits CancellableComponent
 <div class="menu">
-    <div class="menu-header">Colour</div>
-    <div class="menu-text pt-0">
-        <ColourPicker Value="Project.Colour" ValueChanged="SetColourAsync" AllowNone="true" Label="@($"Colour of {Project.Name}")" />
-    </div>
+    @if (IsOwner)
+    {
+        <div class="menu-header">Colour</div>
+        <div class="menu-text pt-0">
+            <ColourPicker Value="Project.Colour" ValueChanged="SetColourAsync" AllowNone="true" Label="@($"Colour of {Project.Name}")" />
+        </div>
+    }
+    else
+    {
+        <div class="menu-text fs-sm fg-3">Shared with you to @(Project.CanEdit ? "edit" : "look at")</div>
+    }
     @if (Views.Count > 0)
     {
         <div class="menu-header">In views</div>
@@ -15,7 +23,10 @@
             <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="view.Id" @onclick="() => ToggleViewAsync(view, isIn)">@view.Name</button>
         }
     }
-    <hr class="menu-divider" />
-    <button type="button" class="menu-item" @onclick="OnRename"><Icon Name="IconName.Pencil" /> Rename</button>
-    <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+    @if (IsOwner)
+    {
+        <hr class="menu-divider" />
+        <button type="button" class="menu-item" @onclick="OnRename"><Icon Name="IconName.Pencil" /> Rename</button>
+        <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+    }
 </div>

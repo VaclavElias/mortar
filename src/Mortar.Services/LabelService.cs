@@ -1,7 +1,8 @@
 namespace Mortar.Services;
 
 /// <summary>
-/// Lists, creates, renames, recolours and deletes the labels of the signed-in user's projects, the inbox included.
+/// Lists the labels of the projects the signed-in user has access to, the inbox included, and creates, renames,
+/// recolours and deletes those of the projects the user owns or is an editor of.
 /// Putting a label on an item is <see cref="ItemService.SetLabelAsync"/>.
 /// </summary>
 public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
@@ -21,8 +22,8 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         return await context.Labels.AsNoTracking()
+            .VisibleTo(userId)
             .Include(label => label.Project)
-            .Where(label => label.Project!.OwnerId == userId)
             .OrderBy(label => label.Name)
             .ThenBy(label => label.Id)
             .ToListAsync(token);
@@ -40,7 +41,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         // Grouped by the database, so two names it holds equal are one row here, as they are on the label's page.
         var names = await context.Labels
-            .Where(label => label.Project!.OwnerId == userId)
+            .VisibleTo(userId)
             .GroupBy(label => label.Name)
             .Select(group => new { Name = group.Key, First = group.Min(label => label.Colour), Last = group.Max(label => label.Colour) })
             .OrderBy(group => group.Name)
@@ -50,7 +51,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     }
 
     /// <summary>
-    /// Creates a label in one of the user's projects, or in the inbox when no project is given.
+    /// Creates a label in a project the user owns or is an editor of, or in the inbox when no project is given.
     /// A project that already has a label of that name keeps it, and that one is returned.
     /// </summary>
     public async Task<Label> CreateAsync(int? projectId, string name, Colour colour, CancellationToken token = default)
@@ -61,8 +62,9 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var project = await context.Projects
-            .SingleOrDefaultAsync(project => project.OwnerId == userId && (projectId == null ? project.IsInbox : project.Id == projectId), token)
-            ?? throw new InvalidOperationException("The project to add the label to does not exist any more. Reload the page.");
+            .EditableBy(userId)
+            .SingleOrDefaultAsync(project => projectId == null ? project.IsInbox && project.OwnerId == userId : project.Id == projectId, token)
+            ?? throw new InvalidOperationException("The project to add the label to is gone, or you may only look at it. Reload the page.");
 
         var existing = await context.Labels.SingleOrDefaultAsync(label => label.ProjectId == project.Id && label.Name == trimmedName, token);
 
@@ -90,7 +92,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+        var label = await context.Labels.EditableBy(userId).SingleOrDefaultAsync(label => label.Id == labelId, token);
 
         if (label is null) return true;
 
@@ -115,7 +117,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var label = await context.Labels.SingleOrDefaultAsync(label => label.Id == labelId && label.Project!.OwnerId == userId, token);
+        var label = await context.Labels.EditableBy(userId).SingleOrDefaultAsync(label => label.Id == labelId, token);
 
         if (label is null) return;
 
@@ -134,7 +136,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        await context.Labels.Where(label => label.Id == labelId && label.Project!.OwnerId == userId).ExecuteDeleteAsync(token);
+        await context.Labels.EditableBy(userId).Where(label => label.Id == labelId).ExecuteDeleteAsync(token);
 
         Changed?.Invoke();
     }

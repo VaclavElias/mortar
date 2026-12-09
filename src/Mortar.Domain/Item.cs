@@ -10,9 +10,19 @@ public class Item
 
     public int Id { get; set; }
 
+    /// <summary>
+    /// The owner of every project that holds the item, whose inbox it goes back to when no other project does.
+    /// </summary>
     public int OwnerId { get; set; }
 
     public User? Owner { get; set; }
+
+    /// <summary>
+    /// Who added the item: its owner, or a member of a shared project.
+    /// </summary>
+    public int CreatedById { get; set; }
+
+    public User? CreatedBy { get; set; }
 
     public required string Title { get; set; }
 

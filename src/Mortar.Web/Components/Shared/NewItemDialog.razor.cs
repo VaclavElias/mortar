@@ -21,9 +21,10 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
     public EventCallback OnClosed { get; set; }
 
     // The project whose page is shown is where a new item most likely goes; on any other page that is the inbox.
+    // A project shared with the user only to look at is no place for one.
     protected override async Task OnInitializedAsync()
     {
-        _projects = await projectService.GetProjectsAsync(DisposalToken);
+        _projects = (await projectService.GetProjectsAsync(DisposalToken)).FindAll(project => project.CanEdit);
 
         var page = navigation.ToBaseRelativePath(navigation.Uri);
 

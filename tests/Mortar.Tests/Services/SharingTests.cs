@@ -1,0 +1,285 @@
+namespace Mortar.Tests.Services;
+
+/// <summary>
+/// A project shared with a second user: what a member sees, what an editor may change and a viewer may not,
+/// and what stays the owner's. The member is added in the database, as nothing invites one yet.
+/// </summary>
+public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    [Fact]
+    public async Task AMember_SeesTheSharedProject_AndNotTheOwnersOthers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var projectService = sharing.Member.GetRequiredService<ProjectService>();
+
+        var projects = await projectService.GetProjectsAsync(token);
+        var board = await projectService.GetBoardAsync(null, token);
+
+        projects.Should().ContainSingle().Which.Should().Match<Project>(project => project.Id == sharing.SharedId && project.Role == ProjectRole.Viewer && !project.CanEdit);
+        board.Select(project => project.Id).Should().Contain(sharing.SharedId).And.NotContain(sharing.PrivateId);
+        (await projectService.GetAsync(sharing.SharedId, token)).Should().NotBeNull();
+        (await projectService.GetAsync(sharing.PrivateId, token)).Should().BeNull();
+        (await sharing.Owner.GetRequiredService<ProjectService>().GetAsync(sharing.SharedId, token))!.Role.Should().Be(ProjectRole.Owner);
+    }
+
+    [Fact]
+    public async Task AMember_SeesASharedItem_WithoutTheOwnersOtherProjectsAndLabels()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+
+        var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        var open = await ownerLabels.CreateAsync(sharing.SharedId, "open-secret", Colour.Sky, token);
+        var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
+        await ownerItems.SetLabelAsync(item.Id, open.Id, true, token);
+        await ownerItems.SetLabelAsync(item.Id, secret.Id, true, token);
+        var inInbox = await ownerItems.CaptureAsync("The owner's own", token);
+
+        var listed = (await memberItems.GetProjectItemsAsync(sharing.SharedId, token)).Should().ContainSingle().Subject;
+        var opened = await memberItems.GetAsync(item.Id, token);
+        var board = await sharing.Member.GetRequiredService<ProjectService>().GetBoardAsync(null, token);
+
+        listed.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
+        listed.Labels.Select(label => label.Id).Should().Equal(open.Id);
+        opened!.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
+        opened.Labels.Select(label => label.Id).Should().Equal(open.Id);
+        board.Single(project => project.Id == sharing.SharedId).Items.Should().ContainSingle().Which.Labels.Select(label => label.Id).Should().Equal(open.Id);
+
+        (await memberItems.GetProjectItemsAsync(sharing.PrivateId, token)).Should().BeEmpty();
+        (await memberItems.GetByLabelAsync("secret", token)).Should().BeEmpty();
+        (await memberItems.GetByLabelAsync("open-secret", token)).Should().ContainSingle();
+        (await memberItems.GetMatchingAsync("paint", token)).Should().ContainSingle();
+        (await memberItems.GetAsync(inInbox.Id, token)).Should().BeNull();
+        (await memberItems.GetInboxAsync(token)).Should().BeEmpty();
+        (await memberItems.GetOpenCountsAsync(token)).ByProject.Should().Contain(sharing.SharedId, 1).And.NotContainKey(sharing.PrivateId);
+        (await sharing.Member.GetRequiredService<LabelService>().GetLabelsAsync(token)).Should().Contain(label => label.Id == open.Id).And.NotContain(label => label.Id == secret.Id);
+        (await ownerItems.GetAsync(item.Id, token))!.Projects.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task SomebodyWhoIsNoMember_SeesNothing_AndChangesNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var (stranger, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = stranger;
+        var item = await sharing.Owner.GetRequiredService<ItemService>().CaptureAsync("Order the paint", sharing.SharedId, token);
+        var itemService = stranger.GetRequiredService<ItemService>();
+
+        await itemService.SetDoneAsync(item.Id, true, token);
+        var capture = () => itemService.CaptureAsync("Not mine to add", sharing.SharedId, token);
+
+        await capture.Should().ThrowAsync<InvalidOperationException>();
+        (await itemService.GetAsync(item.Id, token)).Should().BeNull();
+        (await itemService.GetProjectItemsAsync(sharing.SharedId, token)).Should().BeEmpty();
+        (await stranger.GetRequiredService<ProjectService>().GetAsync(sharing.SharedId, token)).Should().BeNull();
+        (await sharing.Owner.GetRequiredService<ItemService>().GetAsync(item.Id, token))!.IsDone.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AnEditor_AddsAndChangesItems_WhichAreTheOwners()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+
+        var added = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
+        var existing = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        await memberItems.UpdateAsync(existing.Id, "Order the white paint", "Two tins.", token);
+        await memberItems.SetDoneAsync([existing.Id], true, token);
+
+        await using var context = database.CreateContext();
+        var stored = await context.Items.SingleAsync(item => item.Id == added.Id, token);
+
+        stored.OwnerId.Should().Be(sharing.OwnerUser.Id);
+        stored.CreatedById.Should().Be(sharing.MemberUser.Id);
+        (await ownerItems.GetProjectItemsAsync(sharing.SharedId, token)).Select(item => item.Id).Should().BeEquivalentTo([added.Id, existing.Id]);
+        (await ownerItems.GetAsync(existing.Id, token)).Should().Match<Item>(item => item.Title == "Order the white paint" && item.Body == "Two tins." && item.IsDone);
+    }
+
+    [Fact]
+    public async Task AViewer_ChangesNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberLabels = sharing.Member.GetRequiredService<LabelService>();
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        var label = await sharing.Owner.GetRequiredService<LabelService>().CreateAsync(sharing.SharedId, "soon", Colour.Sky, token);
+
+        await memberItems.UpdateAsync(item.Id, "Changed", "Changed", token);
+        await memberItems.SetDoneAsync(item.Id, true, token);
+        await memberItems.SetStarredAsync(item.Id, true, token);
+        await memberItems.SetArchivedAsync(item.Id, true, token);
+        await memberItems.SetLabelAsync(item.Id, label.Id, true, token);
+        await memberItems.AddLabelByNameAsync(item.Id, "new", Colour.Sky, sharing.SharedId, token);
+        await memberItems.RemoveFromProjectAsync(item.Id, sharing.SharedId, token);
+        await memberLabels.RenameAsync(label.Id, "changed", token);
+        await memberLabels.SetColourAsync(label.Id, Colour.Ivy, token);
+        await memberLabels.DeleteAsync(label.Id, token);
+        var capture = () => memberItems.CaptureAsync("Not mine to add", sharing.SharedId, token);
+        var createLabel = () => memberLabels.CreateAsync(sharing.SharedId, "new", Colour.Sky, token);
+
+        await capture.Should().ThrowAsync<InvalidOperationException>();
+        await createLabel.Should().ThrowAsync<InvalidOperationException>();
+
+        var stored = await ownerItems.GetAsync(item.Id, token);
+
+        stored.Should().Match<Item>(unchanged => unchanged.Title == "Order the paint" && unchanged.Body == "" && !unchanged.IsDone && !unchanged.IsStarred && !unchanged.IsArchived);
+        stored!.Labels.Should().BeEmpty();
+        stored.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
+        (await sharing.Owner.GetRequiredService<LabelService>().GetLabelsAsync(token)).Should().Contain(unchanged => unchanged.Id == label.Id && unchanged.Name == "soon" && unchanged.Colour == Colour.Sky);
+    }
+
+    [Fact]
+    public async Task AnEditor_LabelsWithTheSharedProjectsLabels_AndEditsThem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberLabels = sharing.Member.GetRequiredService<LabelService>();
+        var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
+        await ownerItems.SetLabelAsync(item.Id, secret.Id, true, token);
+
+        var soon = await memberLabels.CreateAsync(sharing.SharedId, "soon", Colour.Sky, token);
+        await memberItems.SetLabelAsync(item.Id, soon.Id, true, token);
+        await memberItems.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, null, token);
+        await memberLabels.RenameAsync(soon.Id, "sooner", token);
+
+        // Somebody else's label, which the editor cannot see, stays as it is.
+        await memberItems.SetLabelAsync(item.Id, secret.Id, false, token);
+        await memberLabels.RenameAsync(secret.Id, "found", token);
+        await memberLabels.DeleteAsync(secret.Id, token);
+
+        var stored = await ownerItems.GetAsync(item.Id, token);
+
+        stored!.Labels.Select(label => label.Name).Should().BeEquivalentTo("sooner", "autumn", "secret");
+        stored.Labels.Single(label => label.Name == "autumn").ProjectId.Should().Be(sharing.SharedId);
+    }
+
+    [Fact]
+    public async Task ASharedItem_StaysAmongItsOwnersProjects()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var ownProject = await sharing.Member.GetRequiredService<ProjectService>().CreateAsync("The member's own", token);
+        var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        var own = await memberItems.CaptureAsync("The member's own item", token);
+
+        await memberItems.AddToProjectAsync(item.Id, ownProject.Id, token);
+        await memberItems.MoveToProjectAsync(item.Id, sharing.SharedId, ownProject.Id, token);
+        await memberItems.RemoveFromProjectAsync(item.Id, sharing.PrivateId, token);
+        await memberItems.AddToProjectAsync(own.Id, sharing.SharedId, token);
+
+        (await ownerItems.GetAsync(item.Id, token))!.Projects.Select(project => project.Id).Should().BeEquivalentTo([sharing.SharedId, sharing.PrivateId]);
+        (await memberItems.GetAsync(own.Id, token))!.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AnItemTakenOutOfItsLastProject_GoesToItsOwnersInbox()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var item = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
+
+        await memberItems.RemoveFromProjectAsync(item.Id, sharing.SharedId, token);
+
+        (await ownerItems.GetInboxAsync(token)).Should().ContainSingle(inInbox => inInbox.Id == item.Id);
+        (await memberItems.GetAsync(item.Id, token)).Should().BeNull();
+        (await memberItems.GetInboxAsync(token)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(ProjectRole.Editor)]
+    [InlineData(ProjectRole.Viewer)]
+    public async Task OnlyTheOwner_RenamesColoursAndDeletesTheProject(ProjectRole role)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(role, token);
+        var memberProjects = sharing.Member.GetRequiredService<ProjectService>();
+
+        await memberProjects.RenameAsync(sharing.SharedId, "Taken over", token);
+        await memberProjects.SetColourAsync(sharing.SharedId, Colour.Ivy, token);
+        await memberProjects.DeleteAsync(sharing.SharedId, token);
+
+        (await sharing.Owner.GetRequiredService<ProjectService>().GetAsync(sharing.SharedId, token)).Should().Match<Project>(project => project.Name == "Shared" && project.Colour == null);
+    }
+
+    [Fact]
+    public async Task AMembersOrderOfTheCards_IsTheMembersOwn()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var memberProjects = sharing.Member.GetRequiredService<ProjectService>();
+        var ownerProjects = sharing.Owner.GetRequiredService<ProjectService>();
+        var first = await memberProjects.CreateAsync("First", token);
+        var second = await memberProjects.CreateAsync("Second", token);
+        var ownerBefore = (await ownerProjects.GetBoardAsync(null, token)).ConvertAll(project => project.Id);
+
+        await memberProjects.MoveAsync(sharing.SharedId, second.Id, token);
+
+        (await memberProjects.GetBoardAsync(null, token)).Where(project => !project.IsInbox).Select(project => project.Id).Should().Equal(first.Id, second.Id, sharing.SharedId);
+        (await ownerProjects.GetBoardAsync(null, token)).ConvertAll(project => project.Id).Should().Equal(ownerBefore);
+
+        var third = await memberProjects.CreateAsync("Third", token);
+
+        (await memberProjects.GetBoardAsync(null, token))[^1].Id.Should().Be(third.Id);
+    }
+
+    [Fact]
+    public async Task AMember_PutsTheSharedProjectInAViewOfTheirOwn()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var viewService = sharing.Member.GetRequiredService<ViewService>();
+        var view = await viewService.CreateAsync("Together", token);
+
+        await viewService.SetProjectAsync(view.Id, sharing.SharedId, true, token);
+        await viewService.SetProjectAsync(view.Id, sharing.PrivateId, true, token);
+
+        (await viewService.GetViewsAsync(token)).Should().ContainSingle().Which.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
+        (await sharing.Member.GetRequiredService<ProjectService>().GetBoardAsync(view.Id, token)).Should().Contain(project => project.Id == sharing.SharedId);
+    }
+
+    // An owner with a project that is shared with a second user in the given role, and one that is not.
+    private async Task<Sharing> ShareAsync(ProjectRole role, CancellationToken token)
+    {
+        var (owner, ownerUser) = await database.CreateServicesForNewUserAsync(token);
+        var (member, memberUser) = await database.CreateServicesForNewUserAsync(token);
+        var projectService = owner.GetRequiredService<ProjectService>();
+        var shared = await projectService.CreateAsync("Shared", token);
+        var notShared = await projectService.CreateAsync("Private", token);
+
+        await using var context = database.CreateContext();
+
+        context.ProjectMembers.Add(new ProjectMember { ProjectId = shared.Id, UserId = memberUser.Id, Role = role, AddedAt = DateTime.UtcNow });
+        await context.SaveChangesAsync(token);
+
+        return new Sharing(owner, member, ownerUser, memberUser, shared.Id, notShared.Id);
+    }
+
+    private sealed record Sharing(ServiceProvider Owner, ServiceProvider Member, User OwnerUser, User MemberUser, int SharedId, int PrivateId) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await Owner.DisposeAsync();
+            await Member.DisposeAsync();
+        }
+    }
+}

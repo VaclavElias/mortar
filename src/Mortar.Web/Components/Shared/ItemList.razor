@@ -31,13 +31,17 @@ else if (_items is not null)
             var labelGroups = LabelGroups.Of(item, _labels);
             var isSelected = _selectedIds.Contains(item.Id);
 
+            // An item stays among its owner's projects: a shared one is offered those the user may change, and no others.
+            var places = _projects.FindAll(project => project.CanHold(item));
+            var canEdit = item.Projects.Exists(project => project.CanEdit);
+
             @* A row takes a label dragged from the chips above or from the sidebar: dragover must be cancelled in the browser
                for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
                The square box selects the row and the round one marks the item done. *@
             <li class="list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(_dropItemId == item.Id || isSelected ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="() => EnterRow(item)" @ondrop="() => DropLabelAsync(item)" @ondrop:preventDefault="true" @key="item.Id">
                 <input type="checkbox" class="check" checked="@isSelected" aria-label="Select: @item.Title" @onchange="() => ToggleSelected(item)" />
 
-                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" aria-label="Done: @item.Title" title="Done" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
+                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!canEdit)" aria-label="Done: @item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
 
                 <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star: @item.Title" @onclick="() => ToggleStarredAsync(item)">
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
@@ -60,14 +64,14 @@ else if (_items is not null)
                 @* On a narrow screen the row keeps its ticks, star, title and archive button: the date and the two menus are in the item's dialog. *@
                 <time class="fs-sm fg-3 text-nowrap d-none md:d-inline" datetime="@item.CreatedAt.ToString("o")">@item.CreatedAt.ToString("d MMM")</time>
 
-                @if (_projects.Count > 0)
+                @if (places.Count > 0)
                 {
                     <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Projects of: @item.Title" title="Projects: an item can be in several">
                         <Icon Name="IconName.Folder" />
                     </button>
                     <div class="menu">
                         <div class="menu-header">In projects, one or several</div>
-                        @foreach (var project in _projects)
+                        @foreach (var project in places)
                         {
                             var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);
 

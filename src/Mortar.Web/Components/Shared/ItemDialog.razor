@@ -46,14 +46,17 @@
             <section class="vstack gap-2">
                 <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>
 
-                @if (_projects.Count == 0)
+                @* An item stays among its owner's projects, so a shared item is offered those the user may change, and no others. *@
+                @{ var places = _projects.FindAll(project => project.CanHold(item)); }
+
+                @if (places.Count == 0)
                 {
-                    <p class="mb-0 fs-sm fg-3">In the inbox. A project made in the sidebar shows up here.</p>
+                    <p class="mb-0 fs-sm fg-3">@(item.Projects.All(project => project.IsInbox) ? "In the inbox. A project made in the sidebar shows up here." : string.Join(", ", item.Projects.Select(project => project.Name)))</p>
                 }
                 else
                 {
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        @foreach (var project in _projects)
+                        @foreach (var project in places)
                         {
                             var isIn = item.Projects.Any(itemProject => itemProject.Id == project.Id);
 

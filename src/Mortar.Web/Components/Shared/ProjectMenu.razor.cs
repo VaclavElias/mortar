@@ -21,6 +21,8 @@ public partial class ProjectMenu(ProjectService projectService, ViewService view
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
+    private bool IsOwner => Project.Role == ProjectRole.Owner;
+
     // Both services raise Changed, and whoever shows the menu reloads the project and the views from that.
     private Task SetColourAsync(Colour? colour) => projectService.SetColourAsync(Project.Id, colour, DisposalToken);
 

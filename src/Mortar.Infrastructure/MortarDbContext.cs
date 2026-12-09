@@ -15,6 +15,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
     public DbSet<Project> Projects => Set<Project>();
 
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+
     public DbSet<Label> Labels => Set<Label>();
 
     public DbSet<View> Views => Set<View>();
@@ -61,6 +63,17 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
             project.Property(p => p.Name).HasMaxLength(Project.NameMaxLength);
             project.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
             project.HasOne(p => p.Owner).WithMany(u => u.Projects).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
+
+            // The signed-in user's role is worked out by the service that loads the project.
+            project.Ignore(p => p.Role);
+        });
+
+        modelBuilder.Entity<ProjectMember>(member =>
+        {
+            member.HasKey(m => new { m.ProjectId, m.UserId });
+            member.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
+            member.HasOne(m => m.Project).WithMany(p => p.Members).HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<View>(view =>
@@ -86,6 +99,7 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
         {
             item.Property(i => i.Title).HasMaxLength(Item.TitleMaxLength);
             item.HasOne(i => i.Owner).WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.NoAction);
+            item.HasOne(i => i.CreatedBy).WithMany().HasForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.NoAction);
 
             item.HasMany(i => i.Projects).WithMany(p => p.Items).UsingEntity(
                 "ItemProjects",

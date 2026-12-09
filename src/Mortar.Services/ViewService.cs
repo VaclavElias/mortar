@@ -83,7 +83,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
-    /// Puts one of the user's projects in a view or takes it out. The inbox is in every view and is never put in one.
+    /// Puts a project the user owns or is a member of in a view, or takes it out. The inbox is in every view and is never put in one.
     /// </summary>
     public async Task SetProjectAsync(int viewId, int projectId, bool isIn, CancellationToken token = default)
     {
@@ -102,7 +102,8 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         else if (view.Projects.All(project => project.Id != projectId))
         {
             var project = await context.Projects
-                .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+                .VisibleTo(userId)
+                .SingleOrDefaultAsync(project => project.Id == projectId && !project.IsInbox, token);
 
             if (project is null) return;
 
