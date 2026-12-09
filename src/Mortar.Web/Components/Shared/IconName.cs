@@ -26,6 +26,7 @@ public enum IconName
     ArrowLeft,
     ArrowRight,
     People,
+    Notes,
     LabelsHidden,
     LabelsBelow,
     LabelsInline,

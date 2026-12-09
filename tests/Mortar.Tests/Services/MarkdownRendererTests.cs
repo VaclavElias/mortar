@@ -70,4 +70,28 @@ public class MarkdownRendererTests
     {
         MarkdownRenderer.ToHtml("").Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("Before **March**, ask [the agent](https://example.com/a).\n\nThen pay.", "Before March, ask the agent.")]
+    [InlineData("\r\n\r\n# Roof\r\n\r\nCall two roofers.", "Roof")]
+    [InlineData("- Friday out\n- Sunday back", "Friday out")]
+    [InlineData("---\n\n> Quoted `code` here", "Quoted code here")]
+    [InlineData("One line\nand the next of the paragraph", "One line")]
+    [InlineData("<b>bold</b> & <script>alert(1)</script>", "<b>bold</b> & <script>alert(1)</script>")]
+    [InlineData("", "")]
+    [InlineData("  \n\n ", "")]
+    [InlineData("---\n\n***", "")]
+    public void TheFirstLine_IsPlainText_WithoutTheMarksOfMarkdown(string markdown, string expected)
+    {
+        MarkdownRenderer.ToFirstLine(markdown).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ALongFirstLine_IsCut()
+    {
+        var line = MarkdownRenderer.ToFirstLine(string.Join(' ', Enumerable.Repeat("word", 1000)));
+
+        line.Should().StartWith("word word").And.EndWith("word...");
+        line.Length.Should().BeInRange(190, 203);
+    }
 }

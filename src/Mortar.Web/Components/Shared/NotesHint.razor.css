@@ -1,0 +1,4 @@
+/* The icon opens the item, as the title beside it does: Bootstrap has no cursor utility to say so. */
+.notes-hint {
+    cursor: pointer;
+}

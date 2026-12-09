@@ -21,6 +21,10 @@ public static class MarkdownRenderer
 
     private static readonly string[] _safeSchemes = [Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto];
 
+    // A first line is found near the start, so a long text is not read to its end; a hint is cut where a row has no more room anyway.
+    private const int FirstLineSourceLength = 2000;
+    private const int FirstLineMaxLength = 200;
+
     public static string ToHtml(string markdown)
     {
         ArgumentNullException.ThrowIfNull(markdown);
@@ -53,6 +57,26 @@ public static class MarkdownRenderer
         }
 
         return document.ToHtml(_pipeline);
+    }
+
+    /// <summary>
+    /// Returns the first line of the Markdown that says something, as plain text with the marks of Markdown taken off,
+    /// for a hint of what an item's notes hold. It is text and not HTML: a page writes it as it writes a title.
+    /// Notes with nothing to read give an empty string.
+    /// </summary>
+    public static string ToFirstLine(string markdown)
+    {
+        ArgumentNullException.ThrowIfNull(markdown);
+
+        if (string.IsNullOrWhiteSpace(markdown)) return "";
+
+        var source = markdown.Length > FirstLineSourceLength ? markdown[..FirstLineSourceLength] : markdown;
+
+        var line = Markdown.ToPlainText(source, _pipeline)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault(text => text.Any(char.IsLetterOrDigit)) ?? "";
+
+        return line.Length > FirstLineMaxLength ? $"{line[..FirstLineMaxLength].TrimEnd()}..." : line;
     }
 
     // An address with no scheme stays on this site. A browser ignores white space inside a scheme, so a colon

@@ -92,7 +92,10 @@ else
                                 @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
                                 {
                                     <div class="vstack gap-1 min-w-0 py-1">
-                                        <span role="button" tabindex="0" class="card-item-title text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
+                                            <NotesHint Body="@item.Body" OnClick="() => _openItemId = item.Id" />
+                                        </div>
 
                                         <div class="d-flex flex-wrap gap-1">
                                             @foreach (var label in item.Labels.OrderBy(label => label.Name))
@@ -105,6 +108,7 @@ else
                                 else
                                 {
                                     <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
+                                    <NotesHint Body="@item.Body" OnClick="() => _openItemId = item.Id" />
                                 }
 
                                 @if (_labelDisplay == CardLabelDisplay.Inline)

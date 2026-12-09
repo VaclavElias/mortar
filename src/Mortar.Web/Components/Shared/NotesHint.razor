@@ -1,0 +1,54 @@
+@* Says that an item has notes, without a column of its own. Where there is room, in a list's row, it is the first
+   line of the notes in grey after the title (IsSnippet); where there is none, on a card and on a narrow screen,
+   a small icon whose tooltip is that line. An item with no notes gets nothing. *@
+@if (_firstLine.Length == 0)
+{
+}
+else if (IsSnippet)
+{
+    <span class="fg-3 fw-normal ms-3 @Class">@_firstLine</span>
+}
+else
+{
+    <span class="notes-hint d-inline-flex flex-shrink-0 fg-3 @Class" role="img" aria-label="Has notes" title="@_firstLine" @onclick="OnClick">
+        <Icon Name="IconName.Notes" Size="14" />
+    </span>
+}
+
+@code {
+    private string? _body;
+    private string _firstLine = "";
+
+    /// <summary>
+    /// The item's notes, as Markdown.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Body { get; set; } = "";
+
+    /// <summary>
+    /// The first line as text and not the icon. It goes inside the title, so a click on it is a click on the title.
+    /// </summary>
+    [Parameter]
+    public bool IsSnippet { get; set; }
+
+    /// <summary>
+    /// Where the hint shows, as responsive classes.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// A click on the icon, which opens the item as its title does.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    // The notes are read as Markdown once, and again only when they change: a list renders its rows often.
+    protected override void OnParametersSet()
+    {
+        if (_body == Body) return;
+
+        _body = Body;
+        _firstLine = MarkdownRenderer.ToFirstLine(Body);
+    }
+}

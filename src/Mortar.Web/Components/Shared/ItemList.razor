@@ -52,8 +52,17 @@ else if (_items is not null)
                     <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
                 </button>
 
-                @* The title opens the item. A button with nothing of a button's look: Bootstrap has no class for that as a whole. *@
-                <button type="button" class="item-title flex-fill min-w-0 p-0 border-0 bg-transparent text-start text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "fg-body")" title="Open" @onclick="() => _openItemId = item.Id">@item.Title</button>
+                @* The title opens the item. A button with nothing of a button's look: Bootstrap has no class for that as a whole.
+                   Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;
+                   on a narrow screen an icon after the button says that there are notes. *@
+                <div class="d-flex align-items-center gap-2 flex-fill min-w-0">
+                    <button type="button" class="item-title min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open" @onclick="() => _openItemId = item.Id">
+                        <span class="@(item.IsDone ? "text-decoration-line-through fg-3" : "")">@item.Title</span>
+                        <NotesHint Body="@item.Body" IsSnippet="true" Class="d-none md:d-inline" />
+                    </button>
+
+                    <NotesHint Body="@item.Body" Class="md:d-none" OnClick="() => _openItemId = item.Id" />
+                </div>
 
                 @foreach (var label in item.Labels.OrderBy(label => label.Name))
                 {
