@@ -49,7 +49,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
         var changes = 0;
-        labelService.Changed += () => changes++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Labels ? 1 : 0;
 
         var label = await labelService.CreateAsync(null, "later", Colour.Slate, token);
         var item = await itemService.CaptureAsync("Renew the car insurance", token);
@@ -138,7 +138,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         (await itemService.GetInboxAsync(token)).Single().Labels.Select(label => label.Id).Should().Equal(inboxIdea.Id);
 
         // Into the house: the inbox's label stays behind, and the house's can go on.
-        await itemService.AddToProjectAsync(item.Id, house.Id, token);
+        await itemService.SetInProjectAsync(item.Id, house.Id, true, token);
         await itemService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
         await itemService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
 

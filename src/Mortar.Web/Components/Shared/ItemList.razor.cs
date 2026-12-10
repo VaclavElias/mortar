@@ -1,11 +1,11 @@
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// A list of items with their done, star, project, label and archive actions, and optionally a box to add one
+/// A list of items, each an <see cref="ItemRow"/>, and optionally a box to add one
 /// and the labels to filter by. The page says which items to show; the list reloads them after every change.
 /// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
-public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService, LabelDrag labelDrag) : CancellableComponent
+public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService, ChangeNotifier changes, LabelDrag labelDrag) : CancellableComponent
 {
     private readonly HashSet<int> _selectedIds = [];
 
@@ -17,7 +17,6 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private Label? _draggedLabel;
     private int? _dropItemId;
     private string _newTitle = "";
-    private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -66,8 +65,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     protected override async Task OnInitializedAsync()
     {
-        labelService.Changed += OnChanged;
-        itemService.Captured += OnChanged;
+        changes.Changed += OnChanged;
         labelDrag.Ended += OnSidebarDragEnded;
 
         await ReloadAsync();
@@ -77,8 +75,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     {
         if (isDisposing)
         {
-            labelService.Changed -= OnChanged;
-            itemService.Captured -= OnChanged;
+            changes.Changed -= OnChanged;
             labelDrag.Ended -= OnSidebarDragEnded;
         }
 
@@ -100,53 +97,6 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         }
 
         _newTitle = "";
-    }
-
-    // A ticked item stays where it is until the list is next loaded, so a wrong tick is easy to undo.
-    private async Task ToggleDoneAsync(Item item)
-    {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
-
-        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
-        if (IsReadOnly)
-        {
-            _refusedTicks++;
-            return;
-        }
-
-        item.IsDone = !item.IsDone;
-    }
-
-    private async Task ToggleStarredAsync(Item item)
-    {
-        await itemService.SetStarredAsync(item.Id, !item.IsStarred, DisposalToken);
-        await ReloadAsync();
-    }
-
-    private async Task ToggleArchivedAsync(Item item)
-    {
-        await itemService.SetArchivedAsync(item.Id, !item.IsArchived, DisposalToken);
-        await ReloadAsync();
-    }
-
-    private async Task ToggleProjectAsync(Item item, Project project, bool isIn)
-    {
-        if (isIn)
-        {
-            await itemService.RemoveFromProjectAsync(item.Id, project.Id, DisposalToken);
-        }
-        else
-        {
-            await itemService.AddToProjectAsync(item.Id, project.Id, DisposalToken);
-        }
-
-        await ReloadAsync();
-    }
-
-    private async Task ToggleLabelAsync(Item item, Label label, bool isOn)
-    {
-        await itemService.SetLabelAsync(item.Id, label.Id, !isOn, DisposalToken);
-        await ReloadAsync();
     }
 
     private void ToggleSelected(Item item)
@@ -198,13 +148,19 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         StateHasChanged();
     });
 
-    // A label changed in the bar above the list, or an item was added, here or from the sidebar:
-    // the event comes from that code, so go back through the renderer.
-    private void OnChanged() => _ = InvokeAsync(async () =>
+    // A label changed in the bar above the list, or an item was added, here or from the sidebar: the event comes
+    // from that code, so go back through the renderer. A change to an item that exists is not a reason to load:
+    // the row that made it says so itself, and a ticked item keeps its place.
+    private void OnChanged(DataChange change)
     {
-        await ReloadAsync();
-        StateHasChanged();
-    });
+        if (change is not (DataChange.Labels or DataChange.ItemCaptured)) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        });
+    }
 
     private async Task ReloadAsync()
     {

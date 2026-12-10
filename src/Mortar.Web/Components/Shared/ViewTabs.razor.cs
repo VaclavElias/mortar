@@ -2,7 +2,7 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// The top row of the cards page, with everything that is done to a view there. It changes views through
-/// <see cref="ViewService"/> only: the page hears <see cref="ViewService.Changed"/> and hands over the new ones.
+/// <see cref="ViewService"/> only: the page hears of the change from <see cref="ChangeNotifier"/> and hands over the new ones.
 /// The page gives it the shown view's id as its key, so a box left open does not follow to another view.
 /// </summary>
 public partial class ViewTabs(ViewService viewService, NavigationManager navigation) : CancellableComponent

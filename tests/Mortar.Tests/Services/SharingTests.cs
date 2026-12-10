@@ -33,7 +33,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
 
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var open = await ownerLabels.CreateAsync(sharing.SharedId, "open-secret", Colour.Sky, token);
         var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
         await ownerItems.SetLabelAsync(item.Id, open.Id, true, token);
@@ -92,7 +92,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var added = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
         var existing = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
         await memberItems.UpdateAsync(existing.Id, "Order the white paint", "Two tins.", token);
-        await memberItems.SetDoneAsync([existing.Id], true, token);
+        await memberItems.SetDoneAsync(existing.Id, true, token);
 
         await using var context = database.CreateContext();
         var stored = await context.Items.SingleAsync(item => item.Id == added.Id, token);
@@ -120,7 +120,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         await memberItems.SetArchivedAsync(item.Id, true, token);
         await memberItems.SetLabelAsync(item.Id, label.Id, true, token);
         await memberItems.AddLabelByNameAsync(item.Id, "new", Colour.Sky, sharing.SharedId, token);
-        await memberItems.RemoveFromProjectAsync(item.Id, sharing.SharedId, token);
+        await memberItems.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
         await memberLabels.RenameAsync(label.Id, "changed", token);
         await memberLabels.SetColourAsync(label.Id, Colour.Ivy, token);
         await memberLabels.DeleteAsync(label.Id, token);
@@ -148,7 +148,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
         var memberLabels = sharing.Member.GetRequiredService<LabelService>();
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
         await ownerItems.SetLabelAsync(item.Id, secret.Id, true, token);
 
@@ -177,13 +177,13 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
         var ownProject = await sharing.Member.GetRequiredService<ProjectService>().CreateAsync("The member's own", token);
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.AddToProjectAsync(item.Id, sharing.PrivateId, token);
+        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var own = await memberItems.CaptureAsync("The member's own item", token);
 
-        await memberItems.AddToProjectAsync(item.Id, ownProject.Id, token);
+        await memberItems.SetInProjectAsync(item.Id, ownProject.Id, true, token);
         await memberItems.MoveToProjectAsync(item.Id, sharing.SharedId, ownProject.Id, token);
-        await memberItems.RemoveFromProjectAsync(item.Id, sharing.PrivateId, token);
-        await memberItems.AddToProjectAsync(own.Id, sharing.SharedId, token);
+        await memberItems.SetInProjectAsync(item.Id, sharing.PrivateId, false, token);
+        await memberItems.SetInProjectAsync(own.Id, sharing.SharedId, true, token);
 
         (await ownerItems.GetAsync(item.Id, token))!.Projects.Select(project => project.Id).Should().BeEquivalentTo([sharing.SharedId, sharing.PrivateId]);
         (await memberItems.GetAsync(own.Id, token))!.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
@@ -198,7 +198,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
         var item = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
 
-        await memberItems.RemoveFromProjectAsync(item.Id, sharing.SharedId, token);
+        await memberItems.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
 
         (await ownerItems.GetInboxAsync(token)).Should().ContainSingle(inInbox => inInbox.Id == item.Id);
         (await memberItems.GetAsync(item.Id, token)).Should().BeNull();

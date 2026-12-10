@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<DemoOptions>();
+        services.AddScoped<ChangeNotifier>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<DemoService>();
         services.AddScoped<ItemService>();

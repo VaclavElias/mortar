@@ -5,13 +5,8 @@ namespace Mortar.Services;
 /// recolours and deletes those of the projects the user owns or is an editor of.
 /// Putting a label on an item is <see cref="ItemService.SetLabelAsync"/>.
 /// </summary>
-public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
+public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
-    /// <summary>
-    /// Raised after a label is created, renamed, recoloured or deleted, so a component that shows labels can reload them.
-    /// </summary>
-    public event Action? Changed;
-
     /// <summary>
     /// Returns every label of the user's projects, each with its project, by name.
     /// </summary>
@@ -56,7 +51,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task<Label> CreateAsync(int? projectId, string name, Colour colour, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, Label.NameMaxLength, "label name");
         var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -75,7 +70,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         context.Labels.Add(label);
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Labels);
 
         return label;
     }
@@ -86,7 +81,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task<bool> RenameAsync(int labelId, string name, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, Label.NameMaxLength, "label name");
 
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return true;
 
@@ -103,7 +98,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         label.Name = trimmedName;
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Labels);
 
         return true;
     }
@@ -124,7 +119,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
         label.Colour = colour;
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Labels);
     }
 
     /// <summary>
@@ -138,20 +133,6 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await context.Labels.EditableBy(userId).Where(label => label.Id == labelId).ExecuteDeleteAsync(token);
 
-        Changed?.Invoke();
-    }
-
-    private static string TrimAndValidate(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-
-        var trimmedName = name.Trim();
-
-        if (trimmedName.Length is 0 or > Label.NameMaxLength)
-        {
-            throw new ArgumentException($"A label name has between 1 and {Label.NameMaxLength} characters.", nameof(name));
-        }
-
-        return trimmedName;
+        changes.Notify(DataChange.Labels);
     }
 }

@@ -10,21 +10,17 @@
 {
     <ItemList Load="token => ItemService.GetMatchingAsync(Text, token)" @key="Text">
         <Empty>
-            <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
-                <Icon Name="IconName.Search" Size="40" />
-                <p class="mt-4 mb-0 fw-semibold fg-body">Nothing found</p>
+            <EmptyState Icon="IconName.Search" Title="Nothing found">
                 <p class="mb-0">Every word has to be in an item's title or its notes. Try fewer words.</p>
-            </div>
+            </EmptyState>
         </Empty>
     </ItemList>
 }
 else
 {
-    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
-        <Icon Name="IconName.Search" Size="40" />
-        <p class="mt-4 mb-0 fw-semibold fg-body">Search your items</p>
+    <EmptyState Icon="IconName.Search" Title="Search your items">
         <p class="mb-0">Type in the box at the top and press Enter. Titles and notes are searched, the archive too.</p>
-    </div>
+    </EmptyState>
 }
 
 @code {

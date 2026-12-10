@@ -3,14 +3,8 @@ namespace Mortar.Services;
 /// <summary>
 /// Lists, creates, renames and deletes the signed-in user's views, and says which projects each one shows.
 /// </summary>
-public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
+public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
-    /// <summary>
-    /// Raised after a view is created, renamed or deleted, or a project is put in one or taken out,
-    /// so a component that shows the views can reload them.
-    /// </summary>
-    public event Action? Changed;
-
     /// <summary>
     /// Returns the user's views with their projects, in the order they were created.
     /// </summary>
@@ -32,7 +26,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task<View> CreateAsync(string name, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, View.NameMaxLength, "view name");
         var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -42,7 +36,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         context.Views.Add(view);
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Views);
 
         return view;
     }
@@ -52,7 +46,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task RenameAsync(int viewId, string name, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, View.NameMaxLength, "view name");
 
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
@@ -65,7 +59,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         view.Name = trimmedName;
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Views);
     }
 
     /// <summary>
@@ -79,7 +73,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await context.Views.Where(view => view.Id == viewId && view.OwnerId == userId).ExecuteDeleteAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Views);
     }
 
     /// <summary>
@@ -112,20 +106,6 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
-    }
-
-    private static string TrimAndValidate(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-
-        var trimmedName = name.Trim();
-
-        if (trimmedName.Length is 0 or > View.NameMaxLength)
-        {
-            throw new ArgumentException($"A view name has between 1 and {View.NameMaxLength} characters.", nameof(name));
-        }
-
-        return trimmedName;
+        changes.Notify(DataChange.Views);
     }
 }

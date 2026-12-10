@@ -1,24 +1,19 @@
-using Microsoft.AspNetCore.Components.Web;
 using Mortar.Web.Components.Shared;
 
 namespace Mortar.Web.Components.Pages;
 
 /// <summary>
-/// The projects as cards with their items: all of them, or those of one view. An item is dragged from one card
-/// to another to move it, a card is dragged by its header onto another to take its place (<see cref="CardDrag"/>),
-/// and a card's add button opens a box that captures straight into that project.
+/// The projects as cards with their items: all of them, or those of one view. A card is <see cref="ProjectCard"/>;
+/// what crosses cards is here: an item dragged from one card to another moves, and a card dragged by its header
+/// onto another takes its place (<see cref="CardDrag"/>).
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
 /// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
 /// </summary>
-public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
+public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
-    // The cards whose add box is open, by project id, each with what is typed in it. Several can be open at once.
-    private readonly Dictionary<int, string> _newTitles = [];
-    private readonly Dictionary<int, ElementReference> _titleInputs = [];
     private readonly CardDrag _drag = new();
 
     private List<Project>? _projects;
-    private int? _focusProjectId;
     private int? _openItemId;
 
     private List<View> _views = [];
@@ -28,7 +23,6 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     private int? _loadedViewId;
     private CardLabelDisplay _labelDisplay;
     private CardLayout _cardLayout;
-    private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -44,9 +38,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
     protected override void OnInitialized()
     {
-        projectService.Changed += OnChanged;
-        viewService.Changed += OnChanged;
-        itemService.Captured += OnChanged;
+        changes.Changed += OnDataChanged;
         labelDrag.Ended += OnChanged;
     }
 
@@ -67,34 +59,26 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         await RememberViewAsync();
     }
 
-    // A card's add box exists only after the render that follows its button, so it is focused here.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_focusProjectId is not { } projectId) return;
-
-        _focusProjectId = null;
-
-        if (_titleInputs.TryGetValue(projectId, out var input))
-        {
-            await input.FocusAsync();
-        }
-    }
-
     protected override void Dispose(bool isDisposing)
     {
         if (isDisposing)
         {
-            projectService.Changed -= OnChanged;
-            viewService.Changed -= OnChanged;
-            itemService.Captured -= OnChanged;
+            changes.Changed -= OnDataChanged;
             labelDrag.Ended -= OnChanged;
         }
 
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar, an item was added, or a label dragged from the sidebar
-    // was dropped or let go: the event comes from that code, so go back through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
+    // A project or a view changed, here, in the row of tabs or in the sidebar, or an item was added. A change to an item
+    // that exists is drawn by the card that made it, and a label has no change the cards show.
+    private void OnDataChanged(DataChange change)
+    {
+        if (change is DataChange.Projects or DataChange.Views or DataChange.ItemCaptured) OnChanged();
+    }
+
+    // Also when a label dragged from the sidebar was dropped or let go. The event comes from other code, so go back
+    // through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
         if (_view is { } shown)
@@ -112,7 +96,8 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         StateHasChanged();
     });
 
-    // A dropped card takes the place of the card it lands on, and a dropped item moves to that card.
+    // A dropped card takes the place of the card it lands on, and the cards load again when they hear of the move
+    // from the service. A dropped item moves to that card.
     private async Task DropAsync(Project target)
     {
         var (dragged, card) = (_drag.Item, _drag.Card);
@@ -120,7 +105,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
         if (card is not null)
         {
-            await MoveAsync(card, target);
+            await projectService.MoveAsync(card.Id, target.Id, DisposalToken);
             return;
         }
 
@@ -128,62 +113,6 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
         await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id, DisposalToken);
         await ReloadAsync();
-    }
-
-    // The cards load again when they hear of the move from the service. The first and the last card have no place to go to on one side.
-    private Task MoveAsync(Project project, Project? target) => target is null ? Task.CompletedTask : projectService.MoveAsync(project.Id, target.Id, DisposalToken);
-
-    private void ToggleAdding(Project project)
-    {
-        if (_newTitles.Remove(project.Id))
-        {
-            _titleInputs.Remove(project.Id);
-            return;
-        }
-
-        _newTitles[project.Id] = "";
-        _focusProjectId = project.Id;
-    }
-
-    private void CloseOnEscape(string key, Project project)
-    {
-        if (key == "Escape" && _newTitles.ContainsKey(project.Id)) ToggleAdding(project);
-    }
-
-    // The box stays open after an item is added, ready for the next one. The cards load the new item when they hear of it.
-    private async Task AddAsync(Project project)
-    {
-        if (!_newTitles.TryGetValue(project.Id, out var title) || string.IsNullOrWhiteSpace(title)) return;
-
-        await itemService.CaptureAsync(title, project.Id, DisposalToken);
-        _newTitles[project.Id] = "";
-    }
-
-    // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.
-    private async Task ToggleDoneAsync(Item item)
-    {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
-
-        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
-        if (IsReadOnly)
-        {
-            _refusedTicks++;
-            return;
-        }
-
-        item.IsDone = !item.IsDone;
-    }
-
-    private async Task ArchiveAsync(Item item)
-    {
-        await itemService.SetArchivedAsync(item.Id, true, DisposalToken);
-        await ReloadAsync();
-    }
-
-    // A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys.
-    private void OpenOnKey(KeyboardEventArgs args, Item item)
-    {
-        if (args.Key is "Enter" or " ") _openItemId = item.Id;
     }
 
     private async Task CloseItemAsync()

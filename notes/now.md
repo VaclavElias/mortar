@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Review: the add button of a card (0.1.12.1).** It has no theme of its own any more, so it takes the colour of its card's header, the project's, and is plain on a card without one.
+- **Review: the refactoring (0.1.13.0).** Four pieces in one change, nothing new to see except the last: `EmptyState` for the fourteen empty states; `ProjectCard`, the card out of `Cards`; `ItemRow`, the row out of `ItemList`, with `ItemService.SetInProjectAsync` in place of the add and remove for one item; `ChangeNotifier` in place of the four events of the services, which is breaking for anything that listened to them. With it the sidebar's counts follow a change to an item, the open step of M2. One thing behaves differently: a card's open add box closes when the card changes column, on a move or when the window crosses a breakpoint. Two things I proposed and did not do: the overloads of `SetDoneAsync` and `SetArchivedAsync` for one id stay, since `[item.Id]` in `Mortar.Web` gave NDepend a cycle of namespaces, and no C# was changed for its version's sake.
 - Hosting is yours (D14): Mortar is deployed. The demo is off outside Development; `Demo:Enabled` switches it on where Mortar is hosted.
 
 ## 1. Roadmap
@@ -44,7 +44,7 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ "New item" in the sidebar: capture from any page, with the project chosen (2026-12-07).
     - ✅ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (2026-12-07; `sql\004-project-positions.sql`).
     - ✅ A hint that an item has notes: the first line in a list, an icon on a card (2026-12-09).
-    - ⬜ The sidebar's counts follow a change to an item (`ItemService.Changed`). They follow a new item already, through `ItemService.Captured`.
+    - 🟡 The sidebar's counts follow a change to an item, through `ChangeNotifier` (2026-12-09, waits on review with the refactoring).
     - ⬜ Keyboard shortcuts in the list.
     - ⬜ A project's colour in the sidebar.
 - ⬜ **M3, the card wall and saved views**:
@@ -77,7 +77,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-09: the add button of a card (0.1.12.1, waits on review): `theme-primary` taken off it in `Cards.razor`, so it follows the header's colour. Validated: a build with no warnings, and on localhost the cards of five projects, one of them without a colour, in light and in dark.
+- 2026-12-09: the refactoring (0.1.13.0, waits on review): `EmptyState`, `ProjectCard`, `ItemRow`, `ChangeNotifier` with `DataChange`, `RequiredText` for the one rule of a name and a title, `ItemService.SetInProjectAsync`; `Cards.razor.css` and `ItemList.razor.css` moved to the components that hold their markup now. Validated: a build with no warnings, 198 tests (one new, that every change to an item is announced), NDepend showing ND1407 alone, and on localhost: a project's list with a tick, a star, a selected row, the projects menu and the archive button, the sidebar's counts after each; the cards with the add box, an item dragged to another card, a card dragged and moved by its menu, a tick, an item opened and taken out of a project in its dialog; the empty state of Starred and a project that is not found. The drags were made by script, not by hand. Not checked: dark mode, a narrow screen, a label dragged from the sidebar or from the chips, a shared project as a viewer, the demo's read-only user, the members and invitation pages.
+- 2026-12-09: the add button of a card (0.1.12.1): `theme-primary` taken off it, so it follows the header's colour.
 - 2026-12-09: a hint that an item has notes (0.1.12.0): `MarkdownRenderer.ToFirstLine` and `NotesHint`, the first line of the notes after the title in a list, an icon on a card and on a narrow screen.
 - 2026-12-09: a spinner on a project's members and on an invitation (0.1.11.3): `Loading` in `Members.razor` and in `Invitation.razor`.
 - 2026-12-09: the cards while a view loads (0.1.11.2): `Cards.IsViewMissing` counts only what was loaded for the address shown, so the way from all the cards to a view does not say the view is gone; `Loading` until the first cards are there.

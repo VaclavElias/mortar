@@ -5,9 +5,9 @@ namespace Mortar.Web.Components.Layout;
 /// <summary>
 /// The sidebar: the lists, then the user's projects and views, each with a box that creates one
 /// and a menu on every row, and the names of the labels between them. The inbox, the starred items, a project
-/// and a label name each show how many open items they hold, counted when the sidebar loads.
+/// and a label name each show how many open items they hold, counted again whenever <see cref="ChangeNotifier"/> says something changed.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
     private List<Project> _projects = [];
     private List<View> _views = [];
@@ -42,23 +42,14 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     protected override async Task OnInitializedAsync()
     {
-        projectService.Changed += OnChanged;
-        viewService.Changed += OnChanged;
-        labelService.Changed += OnChanged;
-        itemService.Captured += OnChanged;
+        changes.Changed += OnChanged;
 
         await LoadAsync();
     }
 
     protected override void Dispose(bool isDisposing)
     {
-        if (isDisposing)
-        {
-            projectService.Changed -= OnChanged;
-            viewService.Changed -= OnChanged;
-            labelService.Changed -= OnChanged;
-            itemService.Captured -= OnChanged;
-        }
+        if (isDisposing) changes.Changed -= OnChanged;
 
         base.Dispose(isDisposing);
     }
@@ -113,10 +104,19 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         CloseRow();
     }
 
-    // A project, a view or a label changed or an item was added, here or on a page: the event comes from that code, so go back through the renderer.
-    private void OnChanged() => _ = InvokeAsync(async () =>
+    // Something of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
+    // An item that was ticked, starred, archived, moved or labelled changes the counts and nothing else of the sidebar.
+    private void OnChanged(DataChange change) => _ = InvokeAsync(async () =>
     {
-        await LoadAsync();
+        if (change == DataChange.Items)
+        {
+            _openCounts = await itemService.GetOpenCountsAsync(DisposalToken);
+        }
+        else
+        {
+            await LoadAsync();
+        }
+
         StateHasChanged();
     });
 

@@ -5,18 +5,8 @@ namespace Mortar.Services;
 /// and creates, renames and deletes the user's own. The inbox is a project too, but it is never renamed,
 /// deleted or shared.
 /// </summary>
-public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
+public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
-    /// <summary>
-    /// Raised after a project is created, renamed, coloured, moved or deleted, so a component that shows the projects can reload them.
-    /// </summary>
-    public event Action? Changed;
-
-    /// <summary>
-    /// Raises <see cref="Changed"/> for <see cref="SharingService"/>, after the user joined a project or left one.
-    /// </summary>
-    internal void NotifyChanged() => Changed?.Invoke();
-
     /// <summary>
     /// Returns the user's projects and those shared with the user, by name, without the inbox.
     /// </summary>
@@ -97,7 +87,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task<Project> CreateAsync(string name, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, Project.NameMaxLength, "project name");
         var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -109,7 +99,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         context.Projects.Add(project);
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Projects);
 
         return project;
     }
@@ -119,7 +109,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task RenameAsync(int projectId, string name, CancellationToken token = default)
     {
-        var trimmedName = TrimAndValidate(name);
+        var trimmedName = RequiredText.Trim(name, Project.NameMaxLength, "project name");
 
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
@@ -133,7 +123,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         project.Name = trimmedName;
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Projects);
     }
 
     /// <summary>
@@ -154,7 +144,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         project.Colour = colour;
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Projects);
     }
 
     /// <summary>
@@ -193,7 +183,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
+        changes.Notify(DataChange.Projects);
     }
 
     /// <summary>
@@ -223,20 +213,6 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         context.Projects.Remove(project);
         await context.SaveChangesAsync(token);
 
-        Changed?.Invoke();
-    }
-
-    private static string TrimAndValidate(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-
-        var trimmedName = name.Trim();
-
-        if (trimmedName.Length is 0 or > Project.NameMaxLength)
-        {
-            throw new ArgumentException($"A project name has between 1 and {Project.NameMaxLength} characters.", nameof(name));
-        }
-
-        return trimmedName;
+        changes.Notify(DataChange.Projects);
     }
 }

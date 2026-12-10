@@ -4,18 +4,13 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Captures, lists and changes the items the signed-in user has access to: the user's own and those of the
-/// projects shared with the user. Every query starts from <see cref="Access"/>.
+/// projects shared with the user. Every query starts from <see cref="Access"/>. A captured item is announced
+/// as <see cref="DataChange.ItemCaptured"/> and a change to one that exists as <see cref="DataChange.Items"/>.
 /// </summary>
-public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, TimeProvider timeProvider)
+public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     private const int MaxSearchWords = 8;
     private const string LikeEscape = "\\";
-
-    /// <summary>
-    /// Raised after an item is captured, so a component that lists items or counts them can load them again.
-    /// A change to an item that exists does not raise it: whoever makes one reloads what it shows.
-    /// </summary>
-    public event Action? Captured;
 
     /// <summary>
     /// Adds an item with the given title to the user's inbox.
@@ -32,7 +27,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
     private async Task<Item> CaptureAsync(string title, Expression<Func<Project, bool>> isTarget, CancellationToken token)
     {
-        var trimmedTitle = TrimTitle(title);
+        var trimmedTitle = RequiredText.Trim(title, Item.TitleMaxLength, "title");
         var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -47,7 +42,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         context.Items.Add(item);
         await context.SaveChangesAsync(token);
 
-        Captured?.Invoke();
+        changes.Notify(DataChange.ItemCaptured);
 
         return item;
     }
@@ -166,7 +161,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     {
         ArgumentNullException.ThrowIfNull(body);
 
-        var trimmedTitle = TrimTitle(title);
+        var trimmedTitle = RequiredText.Trim(title, Item.TitleMaxLength, "title");
 
         if (body.Length > Item.BodyMaxLength)
         {
@@ -202,6 +197,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         if (!isStarred)
         {
             await context.ItemStars.Where(star => star.ItemId == itemId && star.UserId == userId).ExecuteDeleteAsync(token);
+            changes.Notify(DataChange.Items);
+
             return;
         }
 
@@ -218,7 +215,10 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         catch (DbUpdateException)
         {
             // The star was given in another window at the same moment, or the item was deleted: there is nothing left to do.
+            return;
         }
+
+        changes.Notify(DataChange.Items);
     }
 
     public Task SetArchivedAsync(int itemId, bool isArchived, CancellationToken token = default) =>
@@ -231,13 +231,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ChangeAsync(itemIds, item => item.IsArchived = isArchived, token);
 
     /// <summary>
-    /// Adds an item to another project of its owner's that the user may change, which takes it out of the inbox.
-    /// </summary>
-    public Task AddToProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
-        AddToProjectAsync([itemId], projectId, token);
-
-    /// <summary>
-    /// Adds several items to another project at once. An item of another owner than the project's is left alone.
+    /// Adds items to another project of their owner's that the user may change, which takes them out of the inbox.
+    /// An item of another owner than the project's is left alone.
     /// </summary>
     public Task AddToProjectAsync(IReadOnlyCollection<int> itemIds, int projectId, CancellationToken token = default) =>
         ChangeProjectsAsync(itemIds, (item, projects) =>
@@ -247,10 +242,11 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         }, token);
 
     /// <summary>
-    /// Takes an item out of a project. An item left with no project goes back to its owner's inbox.
+    /// Puts an item in a project, as <see cref="AddToProjectAsync"/> does, or takes it out of one.
+    /// An item left with no project goes back to its owner's inbox.
     /// </summary>
-    public Task RemoveFromProjectAsync(int itemId, int projectId, CancellationToken token = default) =>
-        ChangeProjectsAsync([itemId], (item, projects) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox && projects.Contains(project)), token);
+    public Task SetInProjectAsync(int itemId, int projectId, bool isIn, CancellationToken token = default) =>
+        isIn ? AddToProjectAsync([itemId], projectId, token) : ChangeProjectsAsync([itemId], (item, projects) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox && projects.Contains(project)), token);
 
     /// <summary>
     /// Moves an item from one project to another. Moving it to the inbox only takes it out of the first project:
@@ -303,6 +299,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Items);
     }
 
     /// <summary>
@@ -345,6 +343,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         item.Labels.AddRange(newLabels);
         item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Items);
     }
 
     // Every list has its open items first and the done ones below them, each group newest first.
@@ -383,20 +383,6 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .Select(word => $"%{word.Replace(LikeEscape, LikeEscape + LikeEscape).Replace("%", LikeEscape + "%").Replace("_", LikeEscape + "_").Replace("[", LikeEscape + "[")}%")
             .ToList();
 
-    private static string TrimTitle(string title)
-    {
-        ArgumentNullException.ThrowIfNull(title);
-
-        var trimmedTitle = title.Trim();
-
-        if (trimmedTitle.Length is 0 or > Item.TitleMaxLength)
-        {
-            throw new ArgumentException($"A title has between 1 and {Item.TitleMaxLength} characters.", nameof(title));
-        }
-
-        return trimmedTitle;
-    }
-
     // An item that is gone, or that the user may not change, is left alone without an error: the list is simply out of date.
     private async Task ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)
     {
@@ -414,6 +400,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         }
 
         await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Items);
     }
 
     // Changes which projects hold each item, then applies the inbox rule: an item in any other project is not
@@ -437,6 +425,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         if (items.Count == 0) return;
 
+        // In a shared project the items are its owner's, so the projects and the inbox are looked up per owner.
         var ownerIds = items.Select(item => item.OwnerId).Distinct().ToList();
         var projects = await context.Projects.EditableBy(userId).Where(project => ownerIds.Contains(project.OwnerId)).ToListAsync(token);
         var inboxes = await context.Projects.Where(project => project.IsInbox && ownerIds.Contains(project.OwnerId)).ToDictionaryAsync(project => project.OwnerId, token);
@@ -447,6 +436,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             var inbox = inboxes[item.OwnerId];
             change(item, projects.FindAll(project => project.OwnerId == item.OwnerId));
 
+            // The inbox rule.
             if (item.Projects.Any(project => !project.IsInbox))
             {
                 item.Projects.Remove(inbox);
@@ -456,10 +446,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
                 item.Projects.Add(inbox);
             }
 
+            // A label belongs to one project and leaves the item with it.
             item.Labels.RemoveAll(label => item.Projects.All(project => project.Id != label.ProjectId));
             item.UpdatedAt = now;
         }
 
         await context.SaveChangesAsync(token);
+
+        // The counts of the projects the items left and came to, and the inbox's, are not right any more.
+        changes.Notify(DataChange.Items);
     }
 }

@@ -10,7 +10,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var _ = services;
         var itemService = services.GetRequiredService<ItemService>();
         var timesRaised = 0;
-        itemService.Captured += () => timesRaised++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => timesRaised += change == DataChange.ItemCaptured ? 1 : 0;
 
         var captured = await itemService.CaptureAsync("  Renew the car insurance  ", token);
 
@@ -24,6 +24,42 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         stored.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         stored.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
         (await itemService.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == captured.Id);
+    }
+
+    [Fact]
+    public async Task EveryChangeToAnItem_IsAnnounced_SoWhatCountsItemsCountsAgain()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var project = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "later", Colour.Slate, token);
+        var item = await itemService.CaptureAsync("Renew the car insurance", token);
+        var announced = new List<DataChange>();
+        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        await itemService.UpdateAsync(item.Id, "Renew the insurance", "Notes", token);
+        await itemService.SetDoneAsync(item.Id, true, token);
+        await itemService.SetStarredAsync(item.Id, true, token);
+        await itemService.SetStarredAsync(item.Id, false, token);
+        await itemService.SetArchivedAsync([item.Id], true, token);
+        await itemService.SetInProjectAsync(item.Id, project.Id, true, token);
+        await itemService.SetLabelAsync(item.Id, label.Id, true, token);
+        await itemService.AddLabelByNameAsync(item.Id, "soon", Colour.Sky, project.Id, token);
+        await itemService.SetInProjectAsync(item.Id, project.Id, false, token);
+
+        announced.Should().HaveCount(9).And.OnlyContain(change => change == DataChange.Items);
+
+        // An item that is not there changes nothing, and a second star is no change either.
+        await itemService.SetStarredAsync(item.Id, true, token);
+        announced.Clear();
+
+        await itemService.SetStarredAsync(item.Id, true, token);
+        await itemService.SetInProjectAsync(int.MaxValue, project.Id, true, token);
+        await itemService.SetLabelAsync(int.MaxValue, label.Id, true, token);
+
+        announced.Should().BeEmpty();
     }
 
     [Theory]
@@ -144,20 +180,20 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var garden = await projectService.CreateAsync("Garden", token);
         var item = await itemService.CaptureAsync("Fix the fence", token);
 
-        await itemService.AddToProjectAsync(item.Id, house.Id, token);
-        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
-        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
+        await itemService.SetInProjectAsync(item.Id, house.Id, true, token);
+        await itemService.SetInProjectAsync(item.Id, garden.Id, true, token);
+        await itemService.SetInProjectAsync(item.Id, garden.Id, true, token);
 
         (await itemService.GetInboxAsync(token)).Should().BeEmpty();
         var listed = (await itemService.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Subject;
         listed.Projects.Select(project => project.Name).Should().BeEquivalentTo("House", "Garden");
 
-        await itemService.RemoveFromProjectAsync(item.Id, house.Id, token);
+        await itemService.SetInProjectAsync(item.Id, house.Id, false, token);
 
         (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
         (await itemService.GetInboxAsync(token)).Should().BeEmpty();
 
-        await itemService.RemoveFromProjectAsync(item.Id, garden.Id, token);
+        await itemService.SetInProjectAsync(item.Id, garden.Id, false, token);
 
         (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
     }
@@ -206,7 +242,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var project = await ownerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
         var item = await strangerItems.CaptureAsync("Mine", token);
 
-        await strangerItems.AddToProjectAsync(item.Id, project.Id, token);
+        await strangerItems.SetInProjectAsync(item.Id, project.Id, true, token);
         var capture = () => strangerItems.CaptureAsync("Sneaky", project.Id, token);
 
         await capture.Should().ThrowAsync<InvalidOperationException>();
@@ -330,7 +366,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
         await labelService.CreateAsync(garden.Id, "autumn", Colour.Plane, token);
         var item = await itemService.CaptureAsync("In both", house.Id, token);
-        await itemService.AddToProjectAsync(item.Id, garden.Id, token);
+        await itemService.SetInProjectAsync(item.Id, garden.Id, true, token);
 
         // The house has an "urgent", so that one goes on, once however often it is dropped, and the garden's does not.
         await itemService.AddLabelByNameAsync(item.Id, "urgent", Colour.Slate, house.Id, token);
@@ -470,7 +506,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var labels = await services.GetRequiredService<LabelService>().GetLabelsAsync(token);
         var shared = await itemService.CaptureAsync("In both", house.Id, token);
         var single = await itemService.CaptureAsync("In the garden", garden.Id, token);
-        await itemService.AddToProjectAsync(shared.Id, garden.Id, token);
+        await itemService.SetInProjectAsync(shared.Id, garden.Id, true, token);
 
         await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == house.Id && label.Name == "urgent").Id, true, token);
         await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);

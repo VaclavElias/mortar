@@ -11,10 +11,9 @@
 
 @if (IsViewMissing)
 {
-    <div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
-        <p class="mb-0 fw-semibold fg-body">This view does not exist any more</p>
+    <EmptyState Title="This view does not exist any more">
         <p class="mb-0"><a href="cards">Back to all cards</a></p>
-    </div>
+    </EmptyState>
 }
 else if (_view is { Projects.Count: 0 })
 {
@@ -29,116 +28,13 @@ else
 {
     <CardGrid Cards="_projects" Layout="_cardLayout" Context="project">
         @{
-            var isAdding = _newTitles.ContainsKey(project.Id);
-
             // The cards a move goes past are the ones shown: in a view those are the view's. The inbox is no place to move to.
             var place = _projects.IndexOf(project);
             var earlier = place > 0 && !_projects[place - 1].IsInbox ? _projects[place - 1] : null;
             var later = place < _projects.Count - 1 ? _projects[place + 1] : null;
         }
 
-        @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
-           to be allowed, and the drop too, or Firefox opens what a dragged header holds. A card is picked up by its header,
-           except the inbox, which stays first; the name is not draggable itself, or the browser would drag the link alone. *@
-        <section class="card @(_drag.IsOver(project) ? "border-primary" : "") @(_drag.IsMoving(project) ? "opacity-50" : "")" aria-label="@project.Name" ondragover="event.preventDefault();" @ondragenter="() => _drag.Enter(project)" @ondrop="() => DropAsync(project)" @ondrop:preventDefault="true" @key="@($"card-{project.Id}")">
-            <header class="card-header flex-row align-items-center gap-3 @(project.IsInbox ? "" : "card-handle") @(project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")" draggable="@(project.IsInbox ? "false" : "true")" title="@(project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => _drag.Start(project)" @ondragend="_drag.End">
-                <Icon Name="@(project.IsInbox ? IconName.Inbox : IconName.Folder)" />
-
-                @if (project.IsInbox)
-                {
-                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="inbox">Inbox</a>
-                }
-                else
-                {
-                    <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{project.Id}")" draggable="false" title="@project.Name">@project.Name</a>
-                }
-
-                <button type="button" class="btn-subtle btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @project.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : project.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !project.CanEdit)" @onclick="() => ToggleAdding(project)">
-                    <Icon Name="IconName.Plus" />
-                </button>
-                <span class="badge theme-secondary">@project.Items.Count</span>
-
-                @* The menu does what the drag does, for a touch screen and the keyboard. *@
-                @if (!project.IsInbox)
-                {
-                    <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Move @project.Name" title="Move this card">
-                        <Icon Name="IconName.More" />
-                    </button>
-                    <div class="menu">
-                        <button type="button" class="menu-item" disabled="@(earlier is null)" @onclick="() => MoveAsync(project, earlier)"><Icon Name="IconName.ArrowLeft" /> Move earlier</button>
-                        <button type="button" class="menu-item" disabled="@(later is null)" @onclick="() => MoveAsync(project, later)"><Icon Name="IconName.ArrowRight" /> Move later</button>
-                    </div>
-                }
-            </header>
-
-            <div class="card-body p-2">
-                @if (isAdding)
-                {
-                    <form class="d-flex gap-2" @onsubmit="() => AddAsync(project)">
-                        <input type="text" class="form-control form-control-sm" placeholder="Add an item" aria-label="Add an item to @project.Name" maxlength="@Item.TitleMaxLength" @ref="_titleInputs[project.Id]" @bind="_newTitles[project.Id]" @bind:event="oninput" @onkeydown="@(args => CloseOnEscape(args.Key, project))" />
-                        <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_newTitles[project.Id])">Add</button>
-                    </form>
-                }
-
-                @if (project.Items.Count > 0)
-                {
-                    <ul class="list-unstyled vstack gap-2 mb-0">
-                        @foreach (var item in project.Items)
-                        {
-                            @* An item takes a label dragged from the sidebar, of this card's project. The drop is cancelled in the browser too:
-                           what is dragged is a link, and Firefox would open it. *@
-                        <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(_drag.IsLeaving(item, project) ? "card-item-dragged" : "")" draggable="@(project.CanEdit ? "true" : "false")" @key="item.Id" @ondragstart="() => _drag.Start(item, project)" @ondragend="_drag.End" @ondragenter="() => labelDrag.Enter(item.Id)" @ondrop="() => labelDrag.DropAsync(item.Id, project.Id, DisposalToken)" @ondrop:preventDefault="true">
-                                <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!project.CanEdit)" aria-label="Done: @item.Title" title="@(project.CanEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
-                                @if (_labelDisplay == CardLabelDisplay.Below && item.Labels.Count > 0)
-                                {
-                                    <div class="vstack gap-1 min-w-0 py-1">
-                                        <div class="d-flex align-items-center gap-2 min-w-0">
-                                            <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
-                                            <NotesHint Body="@item.Body" OnClick="() => _openItemId = item.Id" />
-                                        </div>
-
-                                        <div class="d-flex flex-wrap gap-1">
-                                            @foreach (var label in item.Labels.OrderBy(label => label.Name))
-                                            {
-                                                <LabelBadge Label="label" @key="label.Id" />
-                                            }
-                                        </div>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => _openItemId = item.Id" @onkeydown="args => OpenOnKey(args, item)">@item.Title</span>
-                                    <NotesHint Body="@item.Body" OnClick="() => _openItemId = item.Id" />
-                                }
-
-                                @if (_labelDisplay == CardLabelDisplay.Inline)
-                                {
-                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
-                                    {
-                                        <LabelBadge Label="label" @key="label.Id" />
-                                    }
-                                }
-                                else if (_labelDisplay == CardLabelDisplay.Dots)
-                                {
-                                    @foreach (var label in item.Labels.OrderBy(label => label.Name))
-                                    {
-                                        <span class="label-dot flex-shrink-0 rounded-circle @label.Colour.ThemeClass()" role="img" aria-label="@label.Name" title="@label.Name" @key="label.Id"></span>
-                                    }
-                                }
-
-                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @item.Title" title="Archive" disabled="@(!project.CanEdit)" @onclick="() => ArchiveAsync(item)">
-                                    <Icon Name="IconName.Archive" />
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                }
-                else if (!isAdding)
-                {
-                    <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
-                }
-            </div>
-        </section>
+        <ProjectCard Project="project" Earlier="earlier" Later="later" Labels="_labelDisplay" Drag="_drag" OnDragChanged="StateHasChanged" OnDrop="DropAsync" OnOpenItem="itemId => _openItemId = itemId" OnItemsChanged="ReloadAsync" @key="@($"card-{project.Id}")" />
     </CardGrid>
 }
 

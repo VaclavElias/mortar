@@ -9,7 +9,7 @@ namespace Mortar.Services;
 /// it becomes a member. The owner changes a member's role and takes a member out; a member leaves.
 /// The inbox is never shared.
 /// </summary>
-public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ProjectService projectService, TimeProvider timeProvider)
+public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     private const int TokenBytes = 32;
 
@@ -156,7 +156,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
             return null;
         }
 
-        projectService.NotifyChanged();
+        changes.Notify(DataChange.Projects);
 
         return project.Id;
     }
@@ -204,7 +204,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (await RemoveMemberAsync(context, projectId, userId, token)) projectService.NotifyChanged();
+        if (await RemoveMemberAsync(context, projectId, userId, token)) changes.Notify(DataChange.Projects);
     }
 
     // The project also leaves the views of whoever is not a member any more: a view shows only what its user sees.

@@ -154,15 +154,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        if (isIn)
-        {
-            await itemService.RemoveFromProjectAsync(_item.Id, project.Id, DisposalToken);
-        }
-        else
-        {
-            await itemService.AddToProjectAsync(_item.Id, project.Id, DisposalToken);
-        }
-
+        await itemService.SetInProjectAsync(_item.Id, project.Id, !isIn, DisposalToken);
         await ReloadItemAsync();
     }
 

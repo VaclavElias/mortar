@@ -145,7 +145,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
         var viewService = services.GetRequiredService<ViewService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var changes = 0;
-        viewService.Changed += () => changes++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Views ? 1 : 0;
 
         var view = await viewService.CreateAsync("Work", token);
         var project = await projectService.CreateAsync("Garden", token);

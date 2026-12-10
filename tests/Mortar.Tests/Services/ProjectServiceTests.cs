@@ -10,7 +10,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await using var disposal = services;
         var projectService = services.GetRequiredService<ProjectService>();
         var changes = 0;
-        projectService.Changed += () => changes++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Projects ? 1 : 0;
 
         var house = await projectService.CreateAsync("  House  ", token);
         var allotment = await projectService.CreateAsync("Allotment", token);
@@ -89,7 +89,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var garden = await projectService.CreateAsync("Garden", token);
         var lonely = await itemService.CaptureAsync("Paint the hall", house.Id, token);
         var shared = await itemService.CaptureAsync("Fix the fence", house.Id, token);
-        await itemService.AddToProjectAsync(shared.Id, garden.Id, token);
+        await itemService.SetInProjectAsync(shared.Id, garden.Id, true, token);
 
         await projectService.DeleteAsync(house.Id, token);
 
@@ -150,7 +150,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var allotment = await projectService.CreateAsync("Allotment", token);
         var garage = await projectService.CreateAsync("Garage", token);
         var changes = 0;
-        projectService.Changed += () => changes++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Projects ? 1 : 0;
 
         (await BoardAsync()).Should().Equal(work.Id, house.Id, allotment.Id, garage.Id);
 
@@ -191,7 +191,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var work = await projectService.CreateAsync("Work", token);
         var foreign = await strangerProjects.CreateAsync("Somebody else's", token);
         var changes = 0;
-        projectService.Changed += () => changes++;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Projects ? 1 : 0;
 
         await using var context = database.CreateContext();
         var inbox = await context.Projects.SingleAsync(project => project.OwnerId == user.Id && project.IsInbox, token);

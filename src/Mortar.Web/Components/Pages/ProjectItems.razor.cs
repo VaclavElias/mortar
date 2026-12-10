@@ -6,7 +6,7 @@ namespace Mortar.Web.Components.Pages;
 /// One project: its top row (<see cref="ProjectHeader"/>) and its items. The header and the sidebar change the project
 /// through the service, and the page follows what changes there.
 /// </summary>
-public partial class ProjectItems(ProjectService projectService, ItemService itemService, ViewService viewService, NavigationManager navigation) : CancellableComponent
+public partial class ProjectItems(ProjectService projectService, ItemService itemService, ViewService viewService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private Project? _project;
     private List<View> _views = [];
@@ -15,11 +15,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
     [Parameter]
     public int ProjectId { get; set; }
 
-    protected override void OnInitialized()
-    {
-        projectService.Changed += OnChanged;
-        viewService.Changed += OnChanged;
-    }
+    protected override void OnInitialized() => changes.Changed += OnChanged;
 
     // The page instance is reused when the address changes from one project to another.
     protected override async Task OnParametersSetAsync()
@@ -33,11 +29,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
 
     protected override void Dispose(bool isDisposing)
     {
-        if (isDisposing)
-        {
-            projectService.Changed -= OnChanged;
-            viewService.Changed -= OnChanged;
-        }
+        if (isDisposing) changes.Changed -= OnChanged;
 
         base.Dispose(isDisposing);
     }
@@ -46,7 +38,12 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
 
     // The project or a view changed, in the header or in the sidebar: the event comes from that code, so go back through
     // the renderer. A project that was here and is gone was deleted, and the page leaves for the inbox.
-    private void OnChanged() => _ = InvokeAsync(async () =>
+    private void OnChanged(DataChange change)
+    {
+        if (change is DataChange.Projects or DataChange.Views) _ = InvokeAsync(FollowAsync);
+    }
+
+    private async Task FollowAsync()
     {
         var project = await projectService.GetAsync(ProjectId, DisposalToken);
 
@@ -61,5 +58,5 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
         _views = await viewService.GetViewsAsync(DisposalToken);
 
         StateHasChanged();
-    });
+    }
 }

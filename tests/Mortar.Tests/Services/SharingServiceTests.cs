@@ -16,7 +16,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var friendProjects = people.Friend.GetRequiredService<ProjectService>();
         var own = await friendProjects.CreateAsync("The friend's own", token);
         var timesChanged = 0;
-        friendProjects.Changed += () => timesChanged++;
+        people.Friend.GetRequiredService<ChangeNotifier>().Changed += change => timesChanged += change == DataChange.Projects ? 1 : 0;
 
         var link = await ownerSharing.InviteAsync(people.ProjectId, ProjectRole.Editor, token);
         var preview = await friendSharing.GetInvitationAsync(link, token);
@@ -205,7 +205,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var ownerView = await people.Owner.GetRequiredService<ViewService>().CreateAsync("Outside", token);
         await people.Owner.GetRequiredService<ViewService>().SetProjectAsync(ownerView.Id, people.ProjectId, true, token);
         var timesChanged = 0;
-        friendProjects.Changed += () => timesChanged++;
+        people.Friend.GetRequiredService<ChangeNotifier>().Changed += change => timesChanged += change == DataChange.Projects ? 1 : 0;
 
         // The owner has nothing to leave.
         await ownerSharing.LeaveAsync(people.ProjectId, token);

@@ -4,7 +4,7 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// The labels of one project, or of the inbox, above its list of items: the chips that filter the list
-/// and the box that edits the labels. Whoever shows it reloads the labels when <see cref="LabelService.Changed"/> is raised.
+/// and the box that edits the labels. Whoever shows it reloads the labels when <see cref="ChangeNotifier"/> says <see cref="DataChange.Labels"/>.
 /// </summary>
 public partial class LabelBar(LabelService labelService) : CancellableComponent
 {
