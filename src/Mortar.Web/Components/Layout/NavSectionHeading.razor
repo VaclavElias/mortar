@@ -1,5 +1,5 @@
 @* The heading of a sidebar section that can be added to, with its add button beside it, which a read-only user cannot use. *@
-<div class="d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
+<div class="nav-section d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
     <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@Title</h2>
 
     <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(IsAdding ? "true" : "false")" aria-label="@AddLabel" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : AddLabel)" disabled="@IsReadOnly" @onclick="OnAdd">
