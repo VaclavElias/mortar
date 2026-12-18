@@ -1,50 +1,57 @@
 @page "/theme"
-@layout SignInLayout
-@attribute [AllowAnonymous]
-@attribute [ExcludeFromInteractiveRouting]
 
-@* Every theme colour at a glance, on what Mortar paints with one: buttons, badges, chips, cards and an alert.
-   Nothing links here; it is for whoever works on the colours in Styles/custom.scss, signed in or not, and it
-   reads nothing of a user's. The switch in the corner shows the other mode. *@
-<PageTitle>Theme - Mortar</PageTitle>
+@* Every colour at a glance, on what Mortar paints with one: a project's card, a label, buttons and a notice;
+   then what the main colour does to the interface, and the colours that carry a meaning. The user's menu links
+   here. It is written for whoever chooses a colour; what a developer calls a thing stands after it in brackets,
+   so feedback can name it. It reads and changes nothing of the user's. *@
+<PageTitle>Theme preview - Mortar</PageTitle>
 
-<div class="vstack gap-7 text-start">
-    <PageHeader Title="Theme" Class="mb-0">
-        <span class="fg-3 fs-sm">Mortar's colours, from <code>Styles/custom.scss</code></span>
-    </PageHeader>
+<PageHeader Title="Theme preview">
+    <span class="fg-3 fs-sm">Mortar's colours. Switch between light and dark to see both.</span>
+</PageHeader>
 
-    <section class="vstack gap-5" aria-label="Roles">
-        <h2 class="fs-lg fw-semibold mb-0">Roles</h2>
-
-        @foreach (var role in _roles)
-        {
-            @Sample(role)
-        }
-    </section>
-
+<div class="vstack gap-7">
     <section class="vstack gap-5" aria-label="Colours">
-        <h2 class="fs-lg fw-semibold mb-0">Colours a user picks, for a project, a label and the main colour</h2>
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Colours</h2>
+            <p class="fg-2 fs-sm mb-0">Any of these can be the colour of a project, of a label, or your main colour.</p>
+        </div>
 
         @foreach (var colour in Enum.GetValues<Colour>())
         {
-            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), colour.Key(), $"Colour.{colour}"))
+            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), colour.Key(), null, $"{colour.ThemeClass()}, Colour.{colour}"))
         }
     </section>
 
-    <section class="vstack gap-4" aria-label="Main colour">
-        <h2 class="fs-lg fw-semibold mb-0">The main colour</h2>
-        <p class="fg-3 fs-sm mb-0">What <code>theme-primary</code> becomes for a user who picked each colour (<code>data-primary</code> on the page).</p>
+    <section class="vstack gap-4" aria-label="Your main colour">
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Your main colour</h2>
+            <p class="fg-2 fs-sm mb-0">The colour of the main buttons and of what is chosen or highlighted. Pick it in your menu, under "Main colour"; this is how each one looks. <span class="fg-3">(<code>theme-primary</code> with <code>data-primary</code>)</span></p>
+        </div>
 
         <div class="d-flex flex-wrap gap-5">
             @foreach (var colour in Enum.GetValues<Colour>())
             {
                 <div class="hstack gap-3 p-4 border rounded-5 bg-body theme-primary" data-primary="@colour.Key()">
                     <button type="button" class="btn-solid">@colour.DisplayName()</button>
-                    <button type="button" class="btn-outline">Outline</button>
-                    <span class="badge badge-subtle">Subtle</span>
+                    <button type="button" class="btn-outline">Button</button>
+                    <span class="badge badge-subtle">Highlight</span>
+                    <code class="fg-3 fs-sm">(@colour.Key())</code>
                 </div>
             }
         </div>
+    </section>
+
+    <section class="vstack gap-5" aria-label="Colours with a meaning">
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Colours with a meaning</h2>
+            <p class="fg-2 fs-sm mb-0">What Mortar itself uses, the same for everybody apart from the first: red where something is deleted or went wrong, green where it worked. <span class="fg-3">(Bootstrap's roles, <code>$roles</code> in <code>Styles/custom.scss</code>)</span></p>
+        </div>
+
+        @foreach (var role in _roles)
+        {
+            @Sample(role)
+        }
     </section>
 </div>
 
@@ -53,14 +60,14 @@
     // said again here for the reader; the page paints whatever the stylesheet has.
     private static readonly Swatch[] _roles =
     [
-        new("Primary", "theme-primary", null, "Sky blue, or the user's main colour"),
-        new("Accent", "theme-accent", null, "Purple"),
-        new("Success", "theme-success", null, "Green"),
-        new("Danger", "theme-danger", null, "Red"),
-        new("Warning", "theme-warning", null, "Gold"),
-        new("Info", "theme-info", null, "Blue"),
-        new("Secondary", "theme-secondary", null, "Bootstrap's grey"),
-        new("Inverse", "theme-inverse", null, "Bootstrap's own, dark on light and light on dark")
+        new("Main", "theme-primary", null, "Main buttons and what is chosen: sky blue, or your main colour", "theme-primary"),
+        new("Accent", "theme-accent", null, "A second highlight: purple", "theme-accent"),
+        new("Success", "theme-success", null, "It worked, it is done: green", "theme-success"),
+        new("Danger", "theme-danger", null, "Deleting, and what went wrong: red", "theme-danger"),
+        new("Warning", "theme-warning", null, "Take care: gold", "theme-warning"),
+        new("Information", "theme-info", null, "Good to know: blue", "theme-info"),
+        new("Quiet", "theme-secondary", null, "Buttons that stay in the background: grey", "theme-secondary"),
+        new("Inverse", "theme-inverse", null, "The opposite of the page: dark on light, light on dark", "theme-inverse")
     ];
 
     private static readonly string[] _stops = ["025", "050", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950", "975"];
@@ -71,14 +78,20 @@
         @<section class="vstack gap-4 p-5 border rounded-5 bg-body @swatch.ThemeClass" aria-label="@swatch.Name">
             <div class="d-flex flex-wrap align-items-baseline gap-3">
                 <h3 class="fs-md fw-semibold mb-0">@swatch.Name</h3>
-                <code class="fs-sm">@swatch.ThemeClass</code>
-                <span class="fg-3 fs-sm">@swatch.Note</span>
+
+                @if (swatch.Note is not null)
+                {
+                    <span class="fg-2 fs-sm">@swatch.Note</span>
+                }
+
+                <code class="fg-3 fs-sm">(@swatch.Source)</code>
             </div>
 
-            <div class="d-flex flex-wrap gap-5">
+            <div class="d-flex flex-wrap align-items-center gap-3">
                 @if (swatch.Ramp is not null)
                 {
-                    <div class="d-flex rounded-3 overflow-hidden border" title="The ramp, from 025 to 975">
+                    <span class="fg-2 fs-sm">Shades</span>
+                    <div class="d-flex rounded-3 overflow-hidden border me-4" title="From the lightest shade to the darkest">
                         @foreach (var stop in _stops)
                         {
                             <span class="theme-stop" style="background-color: var(--bs-@(swatch.Ramp)-@stop);" title="--bs-@(swatch.Ramp)-@stop"></span>
@@ -86,7 +99,8 @@
                     </div>
                 }
 
-                <div class="d-flex rounded-3 overflow-hidden border" title="The theme's tokens">
+                <span class="fg-2 fs-sm">In use <span class="fg-3">(tokens)</span></span>
+                <div class="d-flex rounded-3 overflow-hidden border" title="The shades this colour uses in the mode shown">
                     @foreach (var token in _tokens)
                     {
                         <span class="theme-stop" style="background-color: var(--bs-theme-@token);" title="--bs-theme-@token"></span>
@@ -95,43 +109,44 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-3">
-                <button type="button" class="btn-solid">Solid</button>
-                <button type="button" class="btn-outline">Outline</button>
-                <button type="button" class="btn-subtle">Subtle</button>
-                <button type="button" class="btn-text">Text</button>
-                <button type="button" class="btn-solid" disabled>Disabled</button>
-                <span class="badge">Badge</span>
-                <span class="badge badge-subtle">Subtle</span>
-                <span class="badge badge-outline">Outline</span>
-                <span class="chip">Chip</span>
+                <button type="button" class="btn-solid">Button</button>
+                <button type="button" class="btn-outline">Outlined</button>
+                <button type="button" class="btn-subtle">Soft</button>
+                <button type="button" class="btn-text">Text only</button>
+                <button type="button" class="btn-solid" disabled>Switched off</button>
+                <span class="badge badge-subtle">A label</span>
+                <span class="badge">Strong</span>
+                <span class="badge badge-outline">Outlined</span>
+                <span class="chip">A filter</span>
                 <span class="chip active">Chosen</span>
             </div>
 
-            @* The cards and the alert are shown for a colour only: a role is one of the colours below. *@
+            @* The cards and the notice are shown for a colour only: a role is one of the colours above. *@
             @if (swatch.Ramp is not null)
             {
                 <div class="row g-4">
                     <div class="md:col-4">
-                        <div class="card h-100">
-                            <div class="card-header">Card</div>
-                            <div class="card-body">The header in the colour.</div>
-                        </div>
-                    </div>
-                    <div class="md:col-4">
                         <div class="card card-subtle h-100">
-                            <div class="card-header">Subtle card</div>
-                            <div class="card-body">The header tinted.</div>
+                            <div class="card-header">A project</div>
+                            <div class="card-body">A project's card on the cards page. <span class="fg-3">(card-subtle)</span></div>
                         </div>
                     </div>
                     <div class="md:col-4">
-                        <div class="alert h-100 mb-0" role="note">An alert, with <a href="theme" class="alert-link">a link</a></div>
+                        <div class="card h-100">
+                            <div class="card-header">A strong card</div>
+                            <div class="card-body">The header in the full colour. <span class="fg-3">(card)</span></div>
+                        </div>
+                    </div>
+                    <div class="md:col-4">
+                        <div class="alert h-100 mb-0" role="note">A notice, with <a href="theme" class="alert-link">a link</a> <span class="fs-sm">(alert)</span></div>
                     </div>
                 </div>
             }
         </section>;
 
     /// <summary>
-    /// A theme to show: its name, its class, its ramp when it has one of Mortar's, and what it is for.
+    /// A colour to show: the name a person reads, its theme class, its ramp when it has one of Mortar's, what it
+    /// is for when that needs saying, and what a developer calls it.
     /// </summary>
-    private sealed record Swatch(string Name, string ThemeClass, string? Ramp, string Note);
+    private sealed record Swatch(string Name, string ThemeClass, string? Ramp, string? Note, string Source);
 }
