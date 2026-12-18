@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Nothing at the moment.
+- ⏸ [Seasons](plans/seasons.md) (0.1.19.0) is ready for your review. The design study was approved on 2026-12-18. The current favicon stays while you consider alternatives.
 
 ## 1. Roadmap
 
@@ -65,7 +65,6 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 5, the notes and the README (2026-12-07).
 - 🟡 **Hosting** - no milestone number; yours. Mortar runs on an Azure web app with Azure SQL, deployed by a manual workflow (2026-12-07). Open: a domain of its own, the browser's warning about the Azure address, the demo switched on there (`Demo:Enabled`).
 - 💡 **Unscheduled** - ideas with no milestone yet:
-    - Seasons by the calendar, more seasons, falling leaves and a per-user off switch, as Twenty360 has them.
     - Snooze and due dates with a reminder.
     - A third sign-in provider (GitHub), and linking a second login to a signed-in user, so one person with Google and Microsoft is one user.
     - A second database provider (PostgreSQL), for a cheap self-hosted setup.
@@ -75,6 +74,8 @@ The milestone in hand first, then the next ones in the order I think they should
 ## 2. Done
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
+
+- 2026-12-18 - [Seasons](plans/seasons.md) (0.1.19.0), built and waiting for review. One park in four seasons, a night sky, a quieter signed-in view and personal choices of season and motion. The solution built without warnings in a separate output directory, all 250 tests passed and `css:check` passed. Checked the local welcome page, About, account and read-only demo in the browser, including small screens, both colour modes and settings across reloads. The plan records the remaining checks.
 
 - 2026-12-18: the highlight under the pointer and semicolons in the import (0.1.18.1): `ItemRow.razor.css`, the hover rule in `ProjectCard.razor.css`, no underline on `opens-item`; `Csv.Read` picks commas, semicolons or tabs from the first line. Decided the same day: the import stays as it is, always adding, labels by name in the default colour, the apostrophe before a cell a spreadsheet would run.
 - 2026-12-18: the condensed rows, which the sidebar and the labels follow, and the export and import of items (0.1.18.0): `Density` in `UserSettings`, "Rows" in `UserMenu`, `data-density` and its rules in `app.css`; `ItemTransferService`, `Csv`, `ImportResult`, `Export/ExportEndpoints` and "Your items" on the account page. All four densities stay, by your decision.

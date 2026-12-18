@@ -40,6 +40,15 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
     public Task SetDensityAsync(Density density, CancellationToken token = default) => ChangeAsync(settings => settings.Density = density, token);
 
     /// <summary>
+    /// Remembers the season and whether the artwork should stay still.
+    /// </summary>
+    public Task SetSeasonAsync(Season season, bool reduceMotion, CancellationToken token = default) => ChangeAsync(settings =>
+    {
+        settings.Season = season;
+        settings.ReduceMotion = reduceMotion;
+    }, token);
+
+    /// <summary>
     /// Remembers the view the cards page shows, so it opens there next time; <c>null</c> is every project.
     /// A view that is missing or somebody else's is not remembered.
     /// </summary>

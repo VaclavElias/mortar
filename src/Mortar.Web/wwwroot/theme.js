@@ -7,6 +7,22 @@
 
     apply(localStorage.getItem('theme') ?? (system.matches ? 'dark' : 'light'));
 
+    // On the static welcome page the choice is a preview for this visit. A signed-in user's menu saves it on the account.
+    const initialSeason = root.dataset.season;
+    document.addEventListener('change', event => {
+        const control = event.target;
+        if (!control.closest('[data-season-preview]')) return;
+
+        if (control instanceof HTMLSelectElement) {
+            const season = control.value === 'Automatic' ? initialSeason : control.value.toLowerCase();
+            if (season === 'none') delete root.dataset.season;
+            else root.dataset.season = season;
+        } else if (control instanceof HTMLInputElement) {
+            if (control.checked) delete root.dataset.motion;
+            else root.dataset.motion = 'off';
+        }
+    });
+
     system.addEventListener('change', event => {
         if (!localStorage.getItem('theme')) apply(event.matches ? 'dark' : 'light');
     });

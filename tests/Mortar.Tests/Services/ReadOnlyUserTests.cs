@@ -45,6 +45,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["UserSettingsService.SetCardLabelsAsync(CardLabelDisplay, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLabelsAsync(CardLabelDisplay.Dots, token),
         ["UserSettingsService.SetCardLayoutAsync(CardLayout, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetCardLayoutAsync(CardLayout.Narrow, token),
         ["UserSettingsService.SetDensityAsync(Density, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetDensityAsync(Density.Compact, token),
+        ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token),
         ["UserSettingsService.SetCardsViewAsync(Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<UserSettingsService>().SetCardsViewAsync(seed.ViewId, token),
         ["SharingService.InviteAsync(Int32, ProjectRole, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().InviteAsync(seed.GardenId, ProjectRole.Editor, token),
         ["SharingService.RevokeAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().RevokeAsync(seed.InvitationId, token),
@@ -188,7 +189,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
 
         var snapshot = new StringBuilder();
-        snapshot.AppendLine(user is null ? "no user" : $"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId} {user.Settings.Density}");
+        snapshot.AppendLine(user is null ? "no user" : $"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId} {user.Settings.Density} {user.Settings.Season} {user.Settings.ReduceMotion}");
 
         foreach (var project in projects)
         {

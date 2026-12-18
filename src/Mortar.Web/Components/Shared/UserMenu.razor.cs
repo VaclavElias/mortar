@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// The signed-in user's menu: who they are, the colour of their main buttons, how close the rows are and sign out.
+/// The signed-in user's menu holds their account, appearance choices and the button to sign out.
 /// </summary>
 public partial class UserMenu(UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {
@@ -17,6 +17,8 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private Colour _primaryColour = UserSettings.DefaultPrimaryColour;
     private Density _density;
+    private Season _season;
+    private bool _reduceMotion;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -32,6 +34,8 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
         var settings = await settingsService.GetAsync(DisposalToken);
         _primaryColour = settings.PrimaryColour ?? UserSettings.DefaultPrimaryColour;
         _density = settings.Density;
+        _season = settings.Season;
+        _reduceMotion = settings.ReduceMotion;
     }
 
     private async Task SetPrimaryColourAsync(Colour? colour)
@@ -42,6 +46,15 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
         if (IsReadOnly) return;
 
         // The colour's name sits on <html>, which is rendered outside the circuit: load the page again to take it.
+        navigation.Refresh(forceReload: true);
+    }
+
+    private async Task SetSeasonAsync((Season Season, bool ReduceMotion) choice)
+    {
+        await settingsService.SetSeasonAsync(choice.Season, choice.ReduceMotion, DisposalToken);
+
+        if (IsReadOnly) return;
+
         navigation.Refresh(forceReload: true);
     }
 

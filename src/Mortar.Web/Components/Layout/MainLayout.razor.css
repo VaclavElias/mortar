@@ -5,9 +5,9 @@
     --app-footer-height: 1.5rem;
 }
 
-/* A season's artwork gets a strip along the bottom; without a season the footer is one line of text. */
+/* A season's trees need a taller strip than the text alone. They scale down with a narrow screen. */
 html[data-season] .app-shell {
-    --app-footer-height: 4rem;
+    --app-footer-height: clamp(2.5rem, 7vw, 4rem);
 }
 
 .app-footer {

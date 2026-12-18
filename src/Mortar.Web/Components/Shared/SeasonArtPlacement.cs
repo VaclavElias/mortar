@@ -11,6 +11,11 @@ public enum SeasonArtPlacement
     Backdrop,
 
     /// <summary>
+    /// A small detail beside the name in the top bar.
+    /// </summary>
+    Header,
+
+    /// <summary>
     /// A low strip along the bottom of the shell.
     /// </summary>
     Footer

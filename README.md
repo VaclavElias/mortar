@@ -16,6 +16,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
 - Cards - every project as a card of its items, grouped into views and in an order of your own, with drag and drop between projects
 - Colours - thirteen to pick from, one per project and per label, a main colour of your own, and light and dark
+- Seasons - preview the park with the leaf on the welcome page. In your account menu, follow the calendar, pick a season, turn off motion or hide the artwork
 - A read-only demo - look round a filled-in Mortar without an account
 
 ## Planned
@@ -37,6 +38,8 @@ dotnet run --project src/Mortar.Web
 Then open https://localhost:7291.
 
 Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Signing in with Google or with a personal Microsoft account needs your own OAuth client for each, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page. In development the welcome page also offers "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off.
+
+The park follows the northern seasons by month in UTC. Set `Season:Current` to `Automatic` (the default), `Spring`, `Summer`, `Autumn` or `FirstSnow` to choose what visitors see. Signed-in users can choose their own. `None` switches the artwork off for everyone. Set `Season:DriftingLeaves` to `0` to keep the park still.
 
 ## Built with
 

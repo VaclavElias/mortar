@@ -49,6 +49,35 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     }
 
     [Fact]
+    public async Task TheSeasonAndMotion_ArePersonal_AndTheSeasonIsStoredByName()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await using var other = await database.SignInNewUserAsync(token);
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+
+        await settingsService.SetSeasonAsync(Season.FirstSnow, true, token);
+
+        var settings = await settingsService.GetAsync(token);
+        settings.Season.Should().Be(Season.FirstSnow);
+        settings.ReduceMotion.Should().BeTrue();
+        (await database.ScalarAsync<string>($"SELECT Settings FROM dbo.Users WHERE Id = {user.Id}")).Should().Contain("\"FirstSnow\"");
+
+        var otherSettings = await other.GetRequiredService<UserSettingsService>().GetAsync(token);
+        otherSettings.Season.Should().Be(Season.Automatic);
+        otherSettings.ReduceMotion.Should().BeFalse();
+
+        await settingsService.SetSeasonAsync(Season.None, false, token);
+        (await settingsService.GetAsync(token)).Season.Should().Be(Season.None);
+        await settingsService.SetSeasonAsync(Season.Automatic, false, token);
+
+        settings = await settingsService.GetAsync(token);
+        settings.Season.Should().Be(Season.Automatic);
+        settings.ReduceMotion.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task AUserFromBeforeTheSettings_ReadsAsTheDefaults()
     {
         var token = TestContext.Current.CancellationToken;
@@ -59,7 +88,10 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
         // The column's default for the rows that were there before the script ran.
         await database.ScalarAsync<object>($"UPDATE dbo.Users SET Settings = N'{{}}' WHERE Id = {user.Id}");
 
-        (await settingsService.GetAsync(token)).PrimaryColour.Should().BeNull();
+        var settings = await settingsService.GetAsync(token);
+        settings.PrimaryColour.Should().BeNull();
+        settings.Season.Should().Be(Season.Automatic);
+        settings.ReduceMotion.Should().BeFalse();
     }
 
     [Fact]
@@ -91,12 +123,21 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
 
         await database.ScalarAsync<int>($"UPDATE dbo.Users SET Settings = N'{{\"PrimaryColour\":\"Park\"}}' WHERE Id = {user.Id}; SELECT 1");
 
-        var settings = await services.GetRequiredService<UserSettingsService>().GetAsync(token);
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+        var settings = await settingsService.GetAsync(token);
 
         settings.PrimaryColour.Should().Be(Colour.Park);
         settings.CardLabels.Should().Be(CardLabelDisplay.None);
         settings.CardLayout.Should().Be(CardLayout.Standard);
         settings.CardsViewId.Should().BeNull();
+        settings.Season.Should().Be(Season.Automatic);
+        settings.ReduceMotion.Should().BeFalse();
+
+        await settingsService.SetSeasonAsync(Season.Summer, false, token);
+
+        settings = await settingsService.GetAsync(token);
+        settings.PrimaryColour.Should().Be(Colour.Park);
+        settings.Season.Should().Be(Season.Summer);
     }
 
     [Fact]

@@ -1,8 +1,9 @@
 @using Microsoft.Extensions.Options
 @inject IOptions<SeasonOptions> SeasonOptions
+@inject TimeProvider TimeProvider
 @inject UserSettingsService UserSettingsService
 <!DOCTYPE html>
-<html lang="en" data-season="@SeasonName" data-primary="@_primaryColour" data-density="@_density">
+<html lang="en" data-season="@_season" data-motion="@(_settings.ReduceMotion ? "off" : null)" data-primary="@_settings.PrimaryColour?.Key()" data-density="@DensityName">
 
 <head>
     <meta charset="utf-8" />
@@ -12,9 +13,9 @@
     <link rel="stylesheet" href="@Assets["css/mortar.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Mortar.Web.styles.css"]" />
-    @if (SeasonName is not null)
+    @if (SeasonOptions.Value.Current != Season.None)
     {
-        <link rel="stylesheet" href="@Assets[$"seasons/{SeasonName}.css"]" />
+        <link rel="stylesheet" href="@Assets["seasons/park.css"]" />
     }
     <script src="@Assets["theme.js"]"></script>
     <ImportMap />
@@ -34,27 +35,25 @@
 </html>
 
 @code {
-    // The user's primary colour on <html>, such as "sky"; null for Mortar's own, which leaves the attribute out.
-    private string? _primaryColour;
-
-    // How close the rows are, such as "compact", which app.css follows; null for the roomy rows, which leaves the attribute out.
-    private string? _density;
+    private UserSettings _settings = new();
+    private string? _season;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
+    private string? DensityName => _settings.Density is Density.Comfortable ? null : _settings.Density.ToString().ToLowerInvariant();
+
     protected override async Task OnInitializedAsync()
     {
-        if (HttpContext.User.GetUserId() is null) return;
+        if (HttpContext.User.GetUserId() is not null)
+        {
+            _settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
+        }
 
-        var settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
-        _primaryColour = settings.PrimaryColour?.Key();
-        _density = settings.Density is Density.Comfortable ? null : settings.Density.ToString().ToLowerInvariant();
+        var season = _settings.SeasonOn(TimeProvider.GetUtcNow(), SeasonOptions.Value.Current);
+        _season = season == Season.None ? null : season.ToString().ToLowerInvariant();
     }
 
-    // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.
-    private string? SeasonName => SeasonOptions.Value.Current is Season.None ? null : SeasonOptions.Value.Current.ToString().ToLowerInvariant();
-
-    // The welcome page opts out of interactivity; every other page runs on the circuit.
+    // Pages on the sign-in layout opt out of interactivity.
     private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
 }

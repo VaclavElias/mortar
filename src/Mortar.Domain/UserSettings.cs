@@ -34,4 +34,29 @@ public class UserSettings
     /// How much room the rows of every list and card take.
     /// </summary>
     public Density Density { get; set; }
+
+    public Season Season { get; set; }
+
+    public bool ReduceMotion { get; set; }
+
+    /// <summary>
+    /// A site can turn the artwork off altogether. Otherwise a personal choice comes first, then the site's
+    /// default. Automatic follows the northern seasons, with the first snow on the autumn trees in winter.
+    /// </summary>
+    public Season SeasonOn(DateTimeOffset date, Season siteSeason)
+    {
+        if (siteSeason == Season.None) return Season.None;
+
+        if (Season != Season.Automatic) return Season;
+
+        if (siteSeason != Season.Automatic) return siteSeason;
+
+        return date.Month switch
+        {
+            >= 3 and <= 5 => Season.Spring,
+            >= 6 and <= 8 => Season.Summer,
+            >= 9 and <= 11 => Season.Autumn,
+            _ => Season.FirstSnow
+        };
+    }
 }

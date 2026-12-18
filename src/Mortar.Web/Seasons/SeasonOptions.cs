@@ -10,7 +10,7 @@ public sealed class SeasonOptions
     public Season Current { get; set; }
 
     /// <summary>
-    /// How many leaves, or whatever the season has, the wind carries across the scene behind a page; 0 for none.
+    /// How many leaves drift in autumn. The other seasons scale their motion with this number. Zero keeps the park still.
     /// </summary>
-    public int DriftingLeaves { get; set; } = 10;
+    public int DriftingLeaves { get; set; } = 6;
 }

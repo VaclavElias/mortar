@@ -31,8 +31,10 @@
 
 @* A vstack stretches across its parent by itself, which puts a box of a fixed width at the start: hence align-self-center.
    The name's bottom margin and the gap add up to the card's padding, so the space above the name equals the space below it. *@
-<div class="welcome-card vstack align-self-center gap-5 p-9 bg-body rounded-7">
-    <h2 class="fs-2xl fw-semibold mb-5">Mortar</h2>
+<div class="welcome-card vstack align-self-center gap-5 p-7 md:p-9 bg-body border rounded-7 shadow">
+    <h2 class="fs-2xl fw-semibold mb-5 d-flex justify-content-center align-items-center gap-4">
+        <img src="@Assets["favicon.svg"]" width="30" height="30" alt="" /> Mortar
+    </h2>
 
     @if (ErrorMessage is not null)
     {

@@ -5,12 +5,16 @@
 @* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
 <CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
     <div class="app-shell d-flex flex-column min-vh-100 bg-1">
-        <header class="app-bar sticky-top d-flex align-items-center gap-4 px-5 bg-1">
+        @* On a short screen the account menu can reach the bottom. Keep it above the sticky footer. *@
+        <header class="app-bar sticky-top z-fixed d-flex align-items-center gap-4 px-5 bg-1">
             <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
                 <Icon Name="IconName.Menu" Size="20" />
             </button>
 
-            <a class="app-brand fs-lg fw-semibold fg-body text-decoration-none" href="inbox">Mortar</a>
+            <a class="app-brand d-flex align-items-center gap-3 fs-lg fw-semibold fg-body text-decoration-none" href="inbox">
+                <img class="d-none md:d-block" src="@Assets["favicon.svg"]" width="22" height="22" alt="" /> Mortar
+                <SeasonArt Placement="SeasonArtPlacement.Header" />
+            </a>
 
             @* The browser's "search" event says the box was emptied by its cross or by Esc, and Blazor has no handler
                for it: it resets the form, which Blazor hears. Chromium and Safari have the event; Firefox does not. *@

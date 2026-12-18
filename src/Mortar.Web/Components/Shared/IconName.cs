@@ -15,6 +15,7 @@ public enum IconName
     Tag,
     Sun,
     Moon,
+    Leaf,
     Cards,
     Columns,
     More,
