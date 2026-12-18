@@ -1,5 +1,6 @@
 @page "/account"
 @using System.Security.Claims
+@using Mortar.Web.Export
 @inherits CancellableComponent
 
 <PageTitle>Account - Mortar</PageTitle>
@@ -15,6 +16,51 @@
             <p class="fs-sm fg-2 mb-0">Mortar keeps your name, your email address and the address of your picture as you signed in with them, and never a password. <a href="about">What Mortar keeps and who sees it</a></p>
         </section>
     </AuthorizeView>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">Your items</h2>
+
+        @if (_import is { } import)
+        {
+            <div class="alert @(import.Items > 0 ? "theme-success" : "theme-warning") flex-column align-items-start gap-2 mb-4" role="status">
+                <span>@ImportSummary(import)</span>
+
+                @if (import.Problems.Count > 0)
+                {
+                    <ul class="fs-sm ps-6 mb-0">
+                        @foreach (var problem in import.Problems.Take(ShownProblems))
+                        {
+                            <li>@problem</li>
+                        }
+
+                        @if (import.Problems.Count > ShownProblems)
+                        {
+                            <li>And @(import.Problems.Count - ShownProblems) more.</li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+
+        <ul class="list-group">
+            <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3">
+                <div class="flex-fill min-w-0">
+                    <div class="fw-semibold">Export my items</div>
+                    <div class="fs-sm fg-2">One CSV file, which a spreadsheet opens, with every item of yours: its title, notes, projects and labels, and whether it is done, archived and starred. What others share with you is left out.</div>
+                </div>
+                @* The download attribute keeps Blazor from taking the link for a page of its own. *@
+                <a class="btn-outline theme-secondary flex-shrink-0" href="@ExportEndpoints.ItemsPath" download>Export as CSV</a>
+            </li>
+            <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3">
+                <div class="flex-fill min-w-0">
+                    <div class="fw-semibold">Import items</div>
+                    <div class="fs-sm fg-2">A CSV file as the export writes it; only the Title column is needed. Projects and labels that are missing are made. Every row becomes a new item, so importing a file twice adds its items twice.</div>
+                </div>
+                @* The key gives a new, empty box after each file, so the same file can be chosen again. *@
+                <InputFile class="form-control flex-shrink-0 w-auto" accept=".csv,text/csv" aria-label="A CSV file to import" disabled="@(IsReadOnly || _isImporting)" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" OnChange="ImportAsync" @key="@($"import-{_imports}")" />
+            </li>
+        </ul>
+    </section>
 
     <section>
         <h2 class="fs-lg fw-semibold fg-danger mb-3">Danger zone</h2>

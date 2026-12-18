@@ -3,11 +3,20 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// The signed-in user's menu: who they are, the colour of their main buttons and sign out.
+/// The signed-in user's menu: who they are, the colour of their main buttons, how close the rows are and sign out.
 /// </summary>
 public partial class UserMenu(UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {
+    private static readonly (Density Density, string Text)[] _densities =
+    [
+        (Density.Comfortable, "Comfortable"),
+        (Density.Cosy, "Cosy"),
+        (Density.Compact, "Compact"),
+        (Density.Tight, "Tight")
+    ];
+
     private Colour _primaryColour = UserSettings.DefaultPrimaryColour;
+    private Density _density;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -22,6 +31,7 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
         var settings = await settingsService.GetAsync(DisposalToken);
         _primaryColour = settings.PrimaryColour ?? UserSettings.DefaultPrimaryColour;
+        _density = settings.Density;
     }
 
     private async Task SetPrimaryColourAsync(Colour? colour)
@@ -32,6 +42,16 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
         if (IsReadOnly) return;
 
         // The colour's name sits on <html>, which is rendered outside the circuit: load the page again to take it.
+        navigation.Refresh(forceReload: true);
+    }
+
+    private async Task SetDensityAsync(Density density)
+    {
+        await settingsService.SetDensityAsync(density, DisposalToken);
+
+        if (IsReadOnly) return;
+
+        // The density sits on <html> too.
         navigation.Refresh(forceReload: true);
     }
 }

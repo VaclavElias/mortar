@@ -26,3 +26,63 @@ h1:focus {
     .opens-item:hover {
         text-decoration: underline;
     }
+
+/* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
+   nothing for the roomy rows Mortar starts with. A row of a list is item-row, an item of a card card-item in
+   its card-items. The text keeps its size; the room around it, the boxes and the buttons get smaller, through
+   Bootstrap's own variables where it has one. */
+[data-density=cosy] {
+    --density-row-padding: 0.125rem;
+    --density-button: 2rem;
+    --density-check: 1.125rem;
+    --density-card-gap: 0.25rem;
+    --density-card-cap: 0.375rem;
+}
+
+[data-density=compact] {
+    --density-row-padding: 0rem;
+    --density-button: 1.5rem;
+    --density-check: 1rem;
+    --density-card-gap: 0.125rem;
+    --density-card-cap: 0.25rem;
+}
+
+[data-density=tight] {
+    --density-row-padding: 0rem;
+    --density-button: 1.25rem;
+    --density-check: 0.875rem;
+    --density-line-height: 1.25;
+    --density-card-gap: 1px;
+    --density-card-cap: 0.125rem;
+}
+
+[data-density] :is(.item-row, .card-item) {
+    --bs-list-group-item-padding-y: var(--density-row-padding);
+    line-height: var(--density-line-height, inherit);
+}
+
+    /* A box and a button set their own size, so the smaller one is given to each of them. */
+    [data-density] :is(.item-row, .card-item) .check {
+        --bs-check-size: var(--density-check);
+        --bs-check-margin-block: 0;
+    }
+
+    [data-density] :is(.item-row, .card-item) .btn-icon {
+        --bs-btn-min-height: var(--density-button);
+    }
+
+    [data-density] .item-row .chip {
+        --bs-chip-height: min(1.75rem, var(--density-button));
+    }
+
+[data-density] .card-item {
+    padding-block: var(--density-row-padding);
+}
+
+[data-density] .card-items {
+    gap: var(--density-card-gap);
+}
+
+[data-density] .card {
+    --bs-card-cap-padding-y: var(--density-card-cap);
+}

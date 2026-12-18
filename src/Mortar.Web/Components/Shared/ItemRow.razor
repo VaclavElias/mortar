@@ -11,7 +11,7 @@
 @* A row takes a label dragged from the chips above the list or from the sidebar: dragover must be cancelled in the browser
    for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
    The square box selects the row and the round one marks the item done. *@
-<li class="list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
+<li class="item-row list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
     <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" @onchange="OnSelect" />
 
     <input type="checkbox" class="check rounded-circle" checked="@Item.IsDone" disabled="@(!canEdit)" aria-label="Done: @Item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />

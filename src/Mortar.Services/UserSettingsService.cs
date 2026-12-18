@@ -35,6 +35,11 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
     public Task SetCardLayoutAsync(CardLayout layout, CancellationToken token = default) => ChangeAsync(settings => settings.CardLayout = layout, token);
 
     /// <summary>
+    /// Sets how much room the rows of every list and card take.
+    /// </summary>
+    public Task SetDensityAsync(Density density, CancellationToken token = default) => ChangeAsync(settings => settings.Density = density, token);
+
+    /// <summary>
     /// Remembers the view the cards page shows, so it opens there next time; <c>null</c> is every project.
     /// A view that is missing or somebody else's is not remembered.
     /// </summary>

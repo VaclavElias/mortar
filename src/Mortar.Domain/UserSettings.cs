@@ -29,4 +29,9 @@ public class UserSettings
     /// The view the cards page showed last, which it opens again; <c>null</c> is every project.
     /// </summary>
     public int? CardsViewId { get; set; }
+
+    /// <summary>
+    /// How much room the rows of every list and card take.
+    /// </summary>
+    public Density Density { get; set; }
 }

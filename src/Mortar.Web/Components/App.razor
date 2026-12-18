@@ -2,7 +2,7 @@
 @inject IOptions<SeasonOptions> SeasonOptions
 @inject UserSettingsService UserSettingsService
 <!DOCTYPE html>
-<html lang="en" data-season="@SeasonName" data-primary="@_primaryColour">
+<html lang="en" data-season="@SeasonName" data-primary="@_primaryColour" data-density="@_density">
 
 <head>
     <meta charset="utf-8" />
@@ -37,6 +37,9 @@
     // The user's primary colour on <html>, such as "sky"; null for Mortar's own, which leaves the attribute out.
     private string? _primaryColour;
 
+    // How close the rows are, such as "compact", which app.css follows; null for the roomy rows, which leaves the attribute out.
+    private string? _density;
+
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
@@ -46,6 +49,7 @@
 
         var settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
         _primaryColour = settings.PrimaryColour?.Key();
+        _density = settings.Density is Density.Comfortable ? null : settings.Density.ToString().ToLowerInvariant();
     }
 
     // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.

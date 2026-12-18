@@ -45,7 +45,7 @@
 
         @if (Project.Items.Count > 0)
         {
-            <ul class="list-unstyled vstack gap-2 mb-0">
+            <ul class="card-items list-unstyled vstack gap-2 mb-0">
                 @foreach (var item in Project.Items)
                 {
                     var labels = item.Labels.OrderBy(label => label.Name).ToList();

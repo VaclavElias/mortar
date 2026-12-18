@@ -2,6 +2,7 @@ using Mortar.Web.Authentication;
 using Mortar.Web.Components;
 using Mortar.Web.Components.Shared;
 using Mortar.Web.Configuration;
+using Mortar.Web.Export;
 using Mortar.Web.Seasons;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,5 +51,6 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapAuthenticationEndpoints();
+app.MapExportEndpoints();
 
 app.Run();

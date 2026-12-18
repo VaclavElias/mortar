@@ -33,6 +33,22 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     }
 
     [Fact]
+    public async Task TheDensity_StartsComfortable_AndIsStoredByName()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+
+        (await settingsService.GetAsync(token)).Density.Should().Be(Density.Comfortable);
+
+        await settingsService.SetDensityAsync(Density.Compact, token);
+
+        (await settingsService.GetAsync(token)).Density.Should().Be(Density.Compact);
+        (await database.ScalarAsync<string>($"SELECT Settings FROM dbo.Users WHERE Id = {user.Id}")).Should().Contain("\"Compact\"");
+    }
+
+    [Fact]
     public async Task AUserFromBeforeTheSettings_ReadsAsTheDefaults()
     {
         var token = TestContext.Current.CancellationToken;
