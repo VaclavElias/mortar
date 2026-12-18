@@ -468,9 +468,10 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var done = await itemService.CaptureAsync("Done", token);
         var archived = await itemService.CaptureAsync("Archived", token);
         var inHouse = await itemService.CaptureAsync("In the house", house.Id, token);
-        await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
+        var strangers = await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
+        await strangerServices.GetRequiredService<ItemService>().SetArchivedAsync(strangers.Id, true, token);
 
-        (await itemService.GetOpenCountsAsync(token)).Should().BeEquivalentTo(new { Inbox = 4, Starred = 0 });
+        (await itemService.GetOpenCountsAsync(token)).Should().BeEquivalentTo(new { Inbox = 4, Starred = 0, Archived = 0 });
 
         foreach (var item in new[] { open, starred, done, archived })
         {
@@ -487,6 +488,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         counts.Inbox.Should().Be(2);
         counts.Starred.Should().Be(2);
+        counts.Archived.Should().Be(1);
         counts.OfProject(house.Id).Should().Be(1);
         counts.OfProject(garden.Id).Should().Be(0);
         counts.OfLabel("idea").Should().Be(2);

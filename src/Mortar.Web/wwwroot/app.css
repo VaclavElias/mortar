@@ -6,29 +6,7 @@
     display: none;
 }
 
+/* Blazor moves the focus to a page's heading after a navigation, for a screen reader; the ring around it helps nobody. */
 h1:focus {
     outline: none;
 }
-
-/* What Blazor's forms and its error boundary mark, in the colours of the roles, so both modes work. */
-.valid.modified:not([type=checkbox]) {
-    outline: 1px solid var(--bs-success-base);
-}
-
-.invalid {
-    outline: 1px solid var(--bs-danger-base);
-}
-
-.validation-message {
-    color: var(--bs-danger-fg);
-}
-
-.blazor-error-boundary {
-    padding: 1rem;
-    color: var(--bs-danger-contrast);
-    background: var(--bs-danger-bg);
-}
-
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }

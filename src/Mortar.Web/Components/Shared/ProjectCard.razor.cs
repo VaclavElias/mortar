@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Mortar.Web.Components.Shared;
 
@@ -79,7 +80,16 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
 
         _isFocusDue = false;
 
-        if (_isAdding) await _titleInput.FocusAsync();
+        if (!_isAdding) return;
+
+        try
+        {
+            await _titleInput.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and with it the box to focus.
+        }
     }
 
     private async Task ChangeDragAsync(Action change)

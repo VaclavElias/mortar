@@ -48,7 +48,16 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && !IsDisabled) await _input.FocusAsync();
+        if (!firstRender || IsDisabled) return;
+
+        try
+        {
+            await _input.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and with it the box to focus.
+        }
     }
 
     private async Task SaveAsync()

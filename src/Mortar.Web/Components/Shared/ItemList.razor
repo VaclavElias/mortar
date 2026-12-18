@@ -17,15 +17,15 @@
 {
     <Loading />
 }
-else if (_items is { Count: 0 })
+else if (_items.Count == 0)
 {
     @Empty
 }
-else if (_items is not null && ShownItems.Count == 0)
+else if (ShownItems.Count == 0)
 {
     <p class="py-9 mb-0 fg-3 text-center">No item here carries this label.</p>
 }
-else if (_items is not null)
+else
 {
     <ItemListBar Items="ShownItems" SelectedIds="_selectedIds" Projects="_projects" OnSelectionChanged="StateHasChanged" OnItemsChanged="ReloadAsync" />
 

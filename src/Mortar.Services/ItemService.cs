@@ -91,7 +91,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
     /// <summary>
     /// Counts the user's open items, those neither done nor archived, for the sidebar: in the inbox, starred,
-    /// in each project and under each label name.
+    /// in each project and under each label name. The archive's count is of everything in it.
     /// </summary>
     public async Task<OpenCounts> GetOpenCountsAsync(CancellationToken token = default)
     {
@@ -105,6 +105,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .ToListAsync(token);
 
         var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => !item.IsDone && !item.IsArchived, token);
+        var archived = await context.Items.VisibleTo(userId).CountAsync(item => item.IsArchived, token);
 
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
@@ -126,6 +127,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         return new OpenCounts(
             projects.Where(project => project.IsInbox).Sum(project => project.Count),
             starred,
+            archived,
             projects.Where(project => !project.IsInbox).ToDictionary(project => project.Id, project => project.Count),
             byLabelName);
     }
