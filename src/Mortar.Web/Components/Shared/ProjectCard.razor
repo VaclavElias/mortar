@@ -4,7 +4,7 @@
    to be allowed, and the drop too, or Firefox opens what a dragged header holds. A card is picked up by its header,
    except the inbox, which stays first; the name is not draggable itself, or the browser would drag the link alone. *@
 <section class="card card-subtle @(Drag.IsOver(Project) ? "border-primary" : "") @(Drag.IsMoving(Project) ? "opacity-50" : "")" aria-label="@Project.Name" ondragover="event.preventDefault();" @ondragenter="() => ChangeDragAsync(() => Drag.Enter(Project))" @ondrop="() => OnDrop.InvokeAsync(Project)" @ondrop:preventDefault="true">
-    <header class="card-header flex-row align-items-center gap-3 @(Project.IsInbox ? "" : "card-handle") @Project.Colour?.ThemeClass()" draggable="@(Project.IsInbox ? "false" : "true")" title="@(Project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Project))" @ondragend="() => ChangeDragAsync(Drag.End)">
+    <header class="card-header flex-row align-items-center gap-3 @Project.Colour?.ThemeClass()" draggable="@(Project.IsInbox ? "false" : "true")" title="@(Project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Project))" @ondragend="() => ChangeDragAsync(Drag.End)">
         <Icon Name="@(Project.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
         @if (Project.IsInbox)
@@ -54,7 +54,7 @@
                     @* A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys. *@
                     RenderFragment title =
                         @<text>
-                            <span role="button" tabindex="0" class="card-item-title min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => OnOpenItem.InvokeAsync(item.Id)" @onkeydown="args => OpenOnKeyAsync(args, item)">@item.Title</span>
+                            <span role="button" tabindex="0" class="opens-item min-w-0 text-truncate @(item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => OnOpenItem.InvokeAsync(item.Id)" @onkeydown="args => OpenOnKeyAsync(args, item)">@item.Title</span>
                             <NotesHint Body="@item.Body" OnClick="() => OnOpenItem.InvokeAsync(item.Id)" />
                         </text>;
 

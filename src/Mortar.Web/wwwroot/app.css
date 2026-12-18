@@ -10,3 +10,19 @@
 h1:focus {
     outline: none;
 }
+
+/* Bootstrap 6 has no cursor utilities. What can be picked up says so under the pointer; a link that can be
+   dragged too, as a label in the sidebar is, stays a link. */
+[draggable=true]:not(a) {
+    cursor: grab;
+}
+
+/* A title that opens its item, and the notes icon beside it, are no links: they say under the pointer what
+   a link says, and a title also as a link does when the pointer is over it. */
+.opens-item {
+    cursor: pointer;
+}
+
+    .opens-item:hover {
+        text-decoration: underline;
+    }

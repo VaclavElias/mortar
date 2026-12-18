@@ -1,9 +1,0 @@
-
-/* A title is a button that opens the item: it says so under the pointer and with the keyboard's focus. */
-.item-title {
-    cursor: pointer;
-}
-
-    .item-title:hover {
-        text-decoration: underline;
-    }

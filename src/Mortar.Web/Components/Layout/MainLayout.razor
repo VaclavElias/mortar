@@ -64,10 +64,14 @@
     }
 </CascadingValue>
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+@* Blazor shows this strip when something failed in the page, and wires up the two controls by their classes.
+   It sets the strip's own display to block, so the row is the notice inside it. *@
+<div id="blazor-error-ui" class="position-fixed bottom-0 start-0 end-0 z-fixed" data-nosnippet>
+    <div class="alert theme-warning align-items-center rounded-0 mb-0" role="alert">
+        Something went wrong on this page.
+        <a href="." class="reload">Reload</a>
+        <button type="button" class="dismiss btn-close ms-auto" aria-label="Dismiss"></button>
+    </div>
 </div>
 
 @code {

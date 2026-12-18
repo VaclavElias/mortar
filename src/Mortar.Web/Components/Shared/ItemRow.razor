@@ -24,7 +24,7 @@
        Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;
        on a narrow screen an icon after the button says that there are notes. *@
     <div class="d-flex align-items-center gap-2 flex-fill min-w-0">
-        <button type="button" class="item-title min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open" @onclick="OnOpen">
+        <button type="button" class="opens-item min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open" @onclick="OnOpen">
             <span class="@(Item.IsDone ? "text-decoration-line-through fg-3" : "")">@Item.Title</span>
             <NotesHint Body="@Item.Body" IsSnippet="true" Class="d-none md:d-inline" />
         </button>
