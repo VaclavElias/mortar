@@ -60,7 +60,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var isOwn = await context.Projects.AnyAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+        var isOwn = await context.Projects.OwnedBy(userId).AnyAsync(project => project.Id == projectId, token);
 
         if (!isOwn)
         {
@@ -190,7 +190,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var isOwn = await context.Projects.AnyAsync(project => project.Id == projectId && project.OwnerId == userId, token);
+        var isOwn = await context.Projects.OwnedBy(userId).AnyAsync(project => project.Id == projectId, token);
 
         if (isOwn) await RemoveMemberAsync(context, projectId, memberId, token);
     }

@@ -23,8 +23,7 @@ internal sealed class DemoContent
         User = new User { DisplayName = "Demo visitor", Email = "demo@mortar.invalid", CreatedAt = now };
         User.Logins.Add(new UserLogin { Provider = Provider, ProviderKey = Version });
 
-        _inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = now };
-        _inbox.Labels.AddRange(DefaultLabels.Create());
+        _inbox = InboxProject.Create(now);
         User.Projects.Add(_inbox);
     }
 

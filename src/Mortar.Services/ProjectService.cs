@@ -111,41 +111,15 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     {
         var trimmedName = RequiredText.Trim(name, Project.NameMaxLength, "project name");
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var project = await context.Projects
-            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
-
-        if (project is null) return;
-
-        project.Name = trimmedName;
-        await context.SaveChangesAsync(token);
-
-        changes.Notify(DataChange.Projects);
+        await ChangeOwnAsync(projectId, project => project.Name = trimmedName, token);
     }
 
     /// <summary>
     /// Gives a project its colour, or takes it away with <c>null</c>, which only its owner does. A project that
     /// is gone, somebody else's or the inbox is left alone.
     /// </summary>
-    public async Task SetColourAsync(int projectId, Colour? colour, CancellationToken token = default)
-    {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var project = await context.Projects
-            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
-
-        if (project is null) return;
-
-        project.Colour = colour;
-        await context.SaveChangesAsync(token);
-
-        changes.Notify(DataChange.Projects);
-    }
+    public Task SetColourAsync(int projectId, Colour? colour, CancellationToken token = default) =>
+        ChangeOwnAsync(projectId, project => project.Colour = colour, token);
 
     /// <summary>
     /// Moves a project to the place another one has in the user's order: the other one and those between the two
@@ -199,7 +173,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         var project = await context.Projects
             .Include(project => project.Items)
             .ThenInclude(item => item.Projects)
-            .SingleOrDefaultAsync(project => project.Id == projectId && project.OwnerId == userId && !project.IsInbox, token);
+            .OwnedBy(userId)
+            .SingleOrDefaultAsync(project => project.Id == projectId, token);
 
         if (project is null) return;
 
@@ -211,6 +186,24 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
         }
 
         context.Projects.Remove(project);
+        await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Projects);
+    }
+
+    // What only a project's owner changes. A project that is gone, somebody else's or the inbox is left alone
+    // without an error: the page is simply out of date.
+    private async Task ChangeOwnAsync(int projectId, Action<Project> change, CancellationToken token)
+    {
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var project = await context.Projects.OwnedBy(userId).SingleOrDefaultAsync(project => project.Id == projectId, token);
+
+        if (project is null) return;
+
+        change(project);
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Projects);

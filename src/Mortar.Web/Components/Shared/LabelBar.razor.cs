@@ -83,7 +83,7 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
 
     private async Task AddAsync(string name)
     {
-        await labelService.CreateAsync(ProjectId, name, Colour.Slate, DisposalToken);
+        await labelService.CreateAsync(ProjectId, name, Label.DefaultColour, DisposalToken);
 
         _message = null;
         _addedCount++;

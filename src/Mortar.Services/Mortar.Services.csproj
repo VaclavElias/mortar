@@ -12,4 +12,9 @@
     <PackageReference Include="Markdig" Version="1.6.0" />
   </ItemGroup>
 
+  <!-- The tests reach the internal helpers that have rules of their own, such as SearchPattern. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mortar.Tests" />
+  </ItemGroup>
+
 </Project>

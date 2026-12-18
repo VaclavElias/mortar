@@ -20,6 +20,13 @@ internal static class Access
         projects.Where(project => project.OwnerId == userId || project.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor));
 
     /// <summary>
+    /// The projects the user owns, without the inbox: what only an owner does, a rename or an invitation,
+    /// is never done to the inbox.
+    /// </summary>
+    internal static IQueryable<Project> OwnedBy(this IQueryable<Project> projects, int userId) =>
+        projects.Where(project => project.OwnerId == userId && !project.IsInbox);
+
+    /// <summary>
     /// Loads with each project the user's own membership, which <see cref="SetRoles(IEnumerable{Project}, int)"/> reads.
     /// </summary>
     internal static IQueryable<Project> WithMembershipOf(this IQueryable<Project> projects, int userId) =>
@@ -122,7 +129,7 @@ internal static class Access
     internal static async Task<int> NextPositionAsync(MortarDbContext context, int userId, CancellationToken token)
     {
         var lastOwn = await context.Projects
-            .Where(project => project.OwnerId == userId && !project.IsInbox)
+            .OwnedBy(userId)
             .MaxAsync(project => (int?)project.Position, token) ?? 0;
 
         var lastShared = await context.ProjectMembers

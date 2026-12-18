@@ -27,5 +27,7 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("NDepend", "ND1001:AvoidTypesWithTooManyMethods", Target = "Mortar.Services:Mortar.Services.ItemService", Justification = "One-line overloads over three workers; splitting it would spread the inbox rule.")]
 
 // The demo's content is a long list kept apart from the service that stores it, and each item is one line of it.
+// The search patterns are a rule of their own with tests of their own.
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "One type per file: the content stays apart from DemoService, its only user.")]
+[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.SearchPattern", Justification = "The tests check the patterns without a database, which a private nested type would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1004:AvoidMethodsWithTooManyParameters", Scope = "deep", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "Add takes an item on one line, its flags named; a parameter object would make the list longer.")]

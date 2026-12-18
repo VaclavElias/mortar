@@ -102,7 +102,7 @@ public static class AuthenticationExtensions
 
             if (await schemes.GetSchemeAsync(scheme) is null)
             {
-                return Results.LocalRedirect($"{SignInPath}?error=not-configured");
+                return Results.LocalRedirect(SignInError.PathFor(SignInError.NotConfigured));
             }
 
             var properties = new AuthenticationProperties { RedirectUri = LocalUrlOrInbox(returnUrl), IsPersistent = true };
@@ -130,7 +130,7 @@ public static class AuthenticationExtensions
             {
                 var user = await demoService.GetUserAsync(token);
 
-                if (user is null) return Results.LocalRedirect($"{SignInPath}?error=demo-not-ready");
+                if (user is null) return Results.LocalRedirect(SignInError.PathFor(SignInError.DemoNotReady));
 
                 await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, MortarPrincipal.Create(user, isReadOnly: true));
 
@@ -192,7 +192,7 @@ public static class AuthenticationExtensions
     // A sign-in the provider refused, or one the visitor gave up, ends on the welcome page, which says so.
     private static Task ShowFailureAsync(RemoteFailureContext context)
     {
-        context.Response.Redirect($"{SignInPath}?error=failed");
+        context.Response.Redirect(SignInError.PathFor(SignInError.Failed));
         context.HandleResponse();
 
         return Task.CompletedTask;

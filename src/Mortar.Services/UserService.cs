@@ -49,10 +49,7 @@ public class UserService(IDbContextFactory<MortarDbContext> contextFactory, Time
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var user = new User { DisplayName = login.DisplayName, Email = login.Email, AvatarUrl = login.AvatarUrl, CreatedAt = now };
         user.Logins.Add(new UserLogin { Provider = login.Provider, ProviderKey = login.ProviderKey });
-
-        var inbox = new Project { Name = "Inbox", IsInbox = true, CreatedAt = now };
-        inbox.Labels.AddRange(DefaultLabels.Create());
-        user.Projects.Add(inbox);
+        user.Projects.Add(InboxProject.Create(now));
 
         context.Users.Add(user);
 

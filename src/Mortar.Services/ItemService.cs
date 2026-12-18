@@ -9,9 +9,6 @@ namespace Mortar.Services;
 /// </summary>
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
-    private const int MaxSearchWords = 8;
-    private const string LikeEscape = "\\";
-
     /// <summary>
     /// Adds an item with the given title to the user's inbox.
     /// </summary>
@@ -84,12 +81,12 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public Task<List<Item>> GetMatchingAsync(string? text, CancellationToken token = default)
     {
-        var patterns = ToLikePatterns(text);
+        var patterns = SearchPattern.Of(text);
 
         if (patterns.Count == 0) return Task.FromResult(new List<Item>());
 
         return ListAsync((items, _) => patterns.Aggregate(items, (matching, pattern) =>
-            matching.Where(item => EF.Functions.Like(item.Title, pattern, LikeEscape) || EF.Functions.Like(item.Body, pattern, LikeEscape))), token);
+            matching.Where(item => EF.Functions.Like(item.Title, pattern, SearchPattern.Escape) || EF.Functions.Like(item.Body, pattern, SearchPattern.Escape))), token);
     }
 
     /// <summary>
@@ -246,7 +243,10 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// An item left with no project goes back to its owner's inbox.
     /// </summary>
     public Task SetInProjectAsync(int itemId, int projectId, bool isIn, CancellationToken token = default) =>
-        isIn ? AddToProjectAsync([itemId], projectId, token) : ChangeProjectsAsync([itemId], (item, projects) => item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox && projects.Contains(project)), token);
+        isIn
+            ? AddToProjectAsync([itemId], projectId, token)
+            : ChangeProjectsAsync([itemId], (item, projects) =>
+                item.Projects.RemoveAll(project => project.Id == projectId && !project.IsInbox && projects.Contains(project)), token);
 
     /// <summary>
     /// Moves an item from one project to another. Moving it to the inbox only takes it out of the first project:
@@ -256,7 +256,6 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ChangeProjectsAsync([itemId], (item, projects) =>
         {
             var target = projects.SingleOrDefault(project => project.Id == toProjectId);
-
             var source = projects.SingleOrDefault(project => project.Id == fromProjectId);
 
             if (target is null || source is null || source == target || !item.Projects.Contains(source)) return;
@@ -275,10 +274,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var item = await context.Items
-            .EditableBy(userId)
-            .WithProjectsAndLabelsFor(userId)
-            .SingleOrDefaultAsync(item => item.Id == itemId, token);
+        var item = await FindEditableAsync(context, itemId, userId, token);
 
         if (item is null) return;
 
@@ -317,10 +313,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var item = await context.Items
-            .EditableBy(userId)
-            .WithProjectsAndLabelsFor(userId)
-            .SingleOrDefaultAsync(item => item.Id == itemId, token);
+        var item = await FindEditableAsync(context, itemId, userId, token);
 
         if (item is null) return;
 
@@ -375,13 +368,12 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         return [.. item.Projects.Where(project => project.CanEdit).Select(project => project.Id).Order()];
     }
 
-    // A word is looked for as it is written: what LIKE reads as a wildcard is escaped.
-    private static List<string> ToLikePatterns(string? text) =>
-        (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(MaxSearchWords)
-            .Select(word => $"%{word.Replace(LikeEscape, LikeEscape + LikeEscape).Replace("%", LikeEscape + "%").Replace("_", LikeEscape + "_").Replace("[", LikeEscape + "[")}%")
-            .ToList();
+    // An item the user may change, with its projects and labels as the user sees them, or null.
+    private static Task<Item?> FindEditableAsync(MortarDbContext context, int itemId, int userId, CancellationToken token) =>
+        context.Items
+            .EditableBy(userId)
+            .WithProjectsAndLabelsFor(userId)
+            .SingleOrDefaultAsync(item => item.Id == itemId, token);
 
     // An item that is gone, or that the user may not change, is left alone without an error: the list is simply out of date.
     private async Task ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)

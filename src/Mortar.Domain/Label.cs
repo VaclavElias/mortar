@@ -7,6 +7,11 @@ public class Label
 {
     public const int NameMaxLength = 100;
 
+    /// <summary>
+    /// The colour of a label that is made without one being chosen.
+    /// </summary>
+    public static Colour DefaultColour => Colour.Slate;
+
     public int Id { get; set; }
 
     public int ProjectId { get; set; }
