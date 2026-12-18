@@ -10,7 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ [Seasons](plans/seasons.md) (0.1.19.0) is ready for your review. The design study was approved on 2026-12-18. The current favicon stays while you consider alternatives.
+- ⏸ [Sunlit M](plans/seasons.md) (0.1.19.1) is ready for review. You chose the design on 2026-12-18.
+- ⏸ [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2) is ready for review. The signed-in app still calls tasks items.
 
 ## 1. Roadmap
 
@@ -75,8 +76,9 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-18 - [Seasons](plans/seasons.md) (0.1.19.0), built and waiting for review. One park in four seasons, a night sky, a quieter signed-in view and personal choices of season and motion. The solution built without warnings in a separate output directory, all 250 tests passed and `css:check` passed. Checked the local welcome page, About, account and read-only demo in the browser, including small screens, both colour modes and settings across reloads. The plan records the remaining checks.
-
+- 2026-12-18 - [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2), built and waiting for review. The introduction describes a to-do list and shows how a single task can belong to two projects. The solution built without warnings and all 250 tests passed. Checked both pages in the browser, the metadata for both welcome routes and the white paint example in the demo.
+- 2026-12-18 - [Sunlit M](plans/seasons.md) (0.1.19.1), built and waiting for review. The welcome page, header and favicon share one mark. The build had no warnings and all 250 tests passed. Checked both colour modes in the browser and verified the SVG and PNG favicon responses.
+- 2026-12-18 - [Seasons](plans/seasons.md) (0.1.19.0), committed. One park in four seasons, a night sky, a quieter signed-in view and personal choices of season and motion.
 - 2026-12-18: the highlight under the pointer and semicolons in the import (0.1.18.1): `ItemRow.razor.css`, the hover rule in `ProjectCard.razor.css`, no underline on `opens-item`; `Csv.Read` picks commas, semicolons or tabs from the first line. Decided the same day: the import stays as it is, always adding, labels by name in the default colour, the apostrophe before a cell a spreadsheet would run.
 - 2026-12-18: the condensed rows, which the sidebar and the labels follow, and the export and import of items (0.1.18.0): `Density` in `UserSettings`, "Rows" in `UserMenu`, `data-density` and its rules in `app.css`; `ItemTransferService`, `Csv`, `ImportResult`, `Export/ExportEndpoints` and "Your items" on the account page. All four densities stay, by your decision.
 - 2026-12-18: the about page, the account page with its danger zone and the tests' set-up, which ended the third refactoring round (0.1.17.0): `Pages/About.razor`, `Pages/Account.razor`, `AccountService` and `UserData`; "Card views" in the sidebar; `DatabaseFixture.SignInNewUserAsync` and `AddMemberAsync`.

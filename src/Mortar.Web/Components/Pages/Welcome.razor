@@ -13,7 +13,7 @@
 
 @* What a visitor sees before signing in, at the site's own address and at /sign-in, where a deep link lands with
    its return address and where a sign-in that failed says so. A signed-in user is sent on. *@
-<PageTitle>Mortar: one inbox for home, work and everything between</PageTitle>
+<PageTitle>Mortar - @Heading</PageTitle>
 
 <HeadContent>
     <meta name="description" content="@Description" />
@@ -64,8 +64,8 @@
 </div>
 
 @code {
-    private const string Heading = "One inbox for home, work and everything between.";
-    private const string Description = "An item lives once and can sit in several projects, like an email with several labels.";
+    private const string Heading = "One to-do list for home, work and everything in between.";
+    private const string Description = "A task can belong to several projects. Add it once, find it wherever you need it.";
 
     private bool _isGoogleConfigured;
     private bool _isMicrosoftConfigured;

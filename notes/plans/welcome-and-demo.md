@@ -8,6 +8,12 @@ Somebody who opens Mortar's address sees what Mortar is, with the season's artwo
 
 Out of scope, then and now: a marketing site of several pages, screenshots or a video, pricing, a sign-up form, a demo a visitor can edit, a demo user per visitor.
 
+## Welcome and About wording
+
+On 2026-12-18 the maintainer chose the wording in Q23 and the new About introduction. The public pages use “to-do list” and “task”. The signed-in app keeps “item”. About mentions Microsoft To Do, Todoist and Gmail and illustrates one task in two projects with the demo's white paint.
+
+Version 0.1.19.2 awaits [review](../now.md). The solution built without warnings in a separate output directory and all 250 tests passed. Checked both pages at desktop and phone widths in light and dark modes. Verified the title, description and Open Graph fields on `/` and `/sign-in`. In the read-only demo, “White paint, five litres” appeared in Shopping and Home DIY, “New item” was disabled and the search box still said “Search items”.
+
 ## Open
 
 Not built, each small:
@@ -17,7 +23,6 @@ Not built, each small:
 - The plans of M4 (GitHub) and M6 (sharing) each take a line: an invitation and a connected account are refused for a read-only user like every other change, and their methods get a call in `ReadOnlyUserTests`.
 - The demo shows nothing of sharing or sync, since neither exists; `DemoContent` grows with them.
 - A base component that carries `IsReadOnly` was considered on 2026-12-07 and left: nine components declare the cascading parameter themselves. The time for it is a second thing most components need, or M6, sharing, which may make "may this user change this" a question per project.
-- "New item" in the sidebar is disabled for the demo's visitor like every control that creates something; not checked in a browser as that visitor.
 
 Not checked in a browser by the assistant:
 
@@ -40,6 +45,6 @@ Q16 to Q21 were answered by the maintainer on 2026-12-06. Q22 to Q25 each had a 
 | Q20 | A demo each visitor edits | No: read only. Changing colours in the demo was considered and dropped. Controls that create are disabled where that is possible, and the button reads "Demo (read only)" |
 | Q21 | The demo's projects | Household, dev work and travel with friends, and more of them so the demo looks busy: Shopping, Home DIY, The cabin |
 | Q22 | Controls that change something | They stay enabled in the demo and show "This is a demo: changes are not saved." when pressed; disabling them too would grey the demo out |
-| Q23 | The two lines above the card | "One inbox for home, work and everything between." and "An item lives once and can sit in several projects, like an email with several labels." |
+| Q23 | The two lines above the card, revised 2026-12-18 | "One to-do list for home, work and everything in between." and "A task can belong to several projects. Add it once, find it wherever you need it." |
 | Q24 | Where the demo is on | In Development by default, off elsewhere until it is switched on |
 | Q25 | The demo's size | Seven projects beside the inbox and 86 items |
