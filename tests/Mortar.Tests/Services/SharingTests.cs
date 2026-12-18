@@ -66,8 +66,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
     {
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Editor, token);
-        var (stranger, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = stranger;
+        await using var stranger = await database.SignInNewUserAsync(token);
         var item = await sharing.Owner.GetRequiredService<ItemService>().CaptureAsync("Order the paint", sharing.SharedId, token);
         var itemService = stranger.GetRequiredService<ItemService>();
 
@@ -339,11 +338,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var projectService = owner.GetRequiredService<ProjectService>();
         var shared = await projectService.CreateAsync("Shared", token);
         var notShared = await projectService.CreateAsync("Private", token);
-
-        await using var context = database.CreateContext();
-
-        context.ProjectMembers.Add(new ProjectMember { ProjectId = shared.Id, UserId = memberUser.Id, Role = role, AddedAt = DateTime.UtcNow });
-        await context.SaveChangesAsync(token);
+        await database.AddMemberAsync(shared.Id, memberUser.Id, role, token);
 
         return new Sharing(owner, member, ownerUser, memberUser, shared.Id, notShared.Id);
     }

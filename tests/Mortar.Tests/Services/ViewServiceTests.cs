@@ -6,8 +6,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task Views_AreListedInTheOrderTheyWereCreated_WithTheirNamesTrimmed()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var viewService = services.GetRequiredService<ViewService>();
 
         var work = await viewService.CreateAsync("  Work  ", token);
@@ -26,8 +25,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnEmptyName_IsRefused(string name)
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var viewService = services.GetRequiredService<ViewService>();
 
         var act = () => viewService.CreateAsync(name, token);
@@ -39,8 +37,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AView_IsRenamedAndDeleted_AndItsProjectsStay()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var viewService = services.GetRequiredService<ViewService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
@@ -88,8 +85,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task TheBoardOfAView_HasTheInboxAndThatViewsProjectsOnly()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var viewService = services.GetRequiredService<ViewService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
@@ -110,10 +106,8 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnotherUsersView_IsNeitherSeenNorChanged_AndTakesNoneOfMyProjects()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerViews = ownerServices.GetRequiredService<ViewService>();
         var strangerViews = strangerServices.GetRequiredService<ViewService>();
         var ownerProjects = ownerServices.GetRequiredService<ProjectService>();
@@ -140,8 +134,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task EveryChange_RaisesChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var viewService = services.GetRequiredService<ViewService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var changes = 0;

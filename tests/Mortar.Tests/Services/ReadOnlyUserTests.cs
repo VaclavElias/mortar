@@ -10,7 +10,7 @@ namespace Mortar.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService)];
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService)];
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -50,7 +50,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["SharingService.AcceptAsync(String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().AcceptAsync(seed.FriendToken, token),
         ["SharingService.SetRoleAsync(Int32, Int32, ProjectRole, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().SetRoleAsync(seed.GardenId, seed.FriendId, ProjectRole.Editor, token),
         ["SharingService.RemoveAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().RemoveAsync(seed.GardenId, seed.FriendId, token),
-        ["SharingService.LeaveAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().LeaveAsync(seed.SharedId, token)
+        ["SharingService.LeaveAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SharingService>().LeaveAsync(seed.SharedId, token),
+        ["AccountService.DeleteDataAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteDataAsync(token),
+        ["AccountService.DeleteAccountAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteAccountAsync(token)
     };
 
     public static TheoryData<string> Calls => [.. _calls.Keys];
@@ -161,11 +163,10 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var friendToken = await friendServices.GetRequiredService<SharingService>().InviteAsync(orchard.Id, ProjectRole.Viewer, token);
         await services.GetRequiredService<SharingService>().InviteAsync(garden.Id, ProjectRole.Viewer, token);
 
-        await using var context = database.CreateContext();
+        await database.AddMemberAsync(garden.Id, friend.Id, ProjectRole.Viewer, token);
+        await database.AddMemberAsync(allotment.Id, user.Id, ProjectRole.Viewer, token);
 
-        context.ProjectMembers.Add(new ProjectMember { ProjectId = garden.Id, UserId = friend.Id, Role = ProjectRole.Viewer, AddedAt = DateTime.UtcNow });
-        context.ProjectMembers.Add(new ProjectMember { ProjectId = allotment.Id, UserId = user.Id, Role = ProjectRole.Viewer, AddedAt = DateTime.UtcNow });
-        await context.SaveChangesAsync(token);
+        await using var context = database.CreateContext();
 
         var invitationId = await context.ProjectInvitations.Where(invitation => invitation.ProjectId == garden.Id).Select(invitation => invitation.Id).SingleAsync(token);
 
@@ -177,7 +178,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
     {
         await using var context = database.CreateContext();
 
-        var user = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId, token);
+        var user = await context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, token);
         var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == userId).OrderBy(project => project.Id).ToListAsync(token);
         var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Include(item => item.Stars).AsSplitQuery().Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
@@ -185,7 +186,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
 
         var snapshot = new StringBuilder();
-        snapshot.AppendLine($"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId}");
+        snapshot.AppendLine(user is null ? "no user" : $"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId}");
 
         foreach (var project in projects)
         {

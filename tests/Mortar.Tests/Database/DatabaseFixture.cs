@@ -48,6 +48,22 @@ public sealed class DatabaseFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// The same, for a test that has no use for the user: <c>await using var services = await database.SignInNewUserAsync(token);</c>
+    /// </summary>
+    public async Task<ServiceProvider> SignInNewUserAsync(CancellationToken token) => (await CreateServicesForNewUserAsync(token)).Services;
+
+    /// <summary>
+    /// Makes a user a member of a project, without the invitation a person would need.
+    /// </summary>
+    public async Task AddMemberAsync(int projectId, int userId, ProjectRole role, CancellationToken token)
+    {
+        await using var context = CreateContext();
+
+        context.ProjectMembers.Add(new ProjectMember { ProjectId = projectId, UserId = userId, Role = role, AddedAt = DateTime.UtcNow });
+        await context.SaveChangesAsync(token);
+    }
+
+    /// <summary>
     /// Builds the services with an existing user signed in: read only when asked, as the demo's user is.
     /// </summary>
     public ServiceProvider CreateServicesFor(User user, bool isReadOnly = false) =>

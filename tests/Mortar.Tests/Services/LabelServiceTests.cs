@@ -6,8 +6,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task ALabel_IsCreatedInAProjectOrInTheInbox_WithItsNameTrimmed()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
 
@@ -25,8 +24,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task ANameTheProjectHas_IsNotCreatedTwice_AndRefusedOnRename()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
 
@@ -44,8 +42,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task ALabel_IsRenamedRecolouredAndDeleted_AndComesOffItsItems()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
         var changes = 0;
@@ -73,8 +70,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task Names_AreListedOnce_WithTheColourTheirLabelsShare()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         await labelService.CreateAsync(house.Id, "quote", Colour.Brick, token);
@@ -96,10 +92,8 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task AnotherUsersLabel_IsNeitherSeenNorChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (otherServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var otherDisposal = otherServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var otherServices = await database.SignInNewUserAsync(token);
         var ownerLabels = ownerServices.GetRequiredService<LabelService>();
         var otherLabels = otherServices.GetRequiredService<LabelService>();
         var house = await ownerServices.GetRequiredService<ProjectService>().CreateAsync("House", token);
@@ -119,8 +113,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task ALabel_GoesOnlyOnAnItemOfItsOwnProject_AndComesOffWhenTheItemLeaves()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
         var projectService = services.GetRequiredService<ProjectService>();
@@ -160,8 +153,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
     public async Task TheBoard_HasEachItemsLabels()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);

@@ -42,12 +42,7 @@ public class DemoService(IDbContextFactory<MortarDbContext> contextFactory, Time
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        // Items, views and projects do not go with their owner, so they go first.
-        var oldUserIds = logins.ConvertAll(login => login.UserId);
-        await context.Items.Where(item => oldUserIds.Contains(item.OwnerId)).ExecuteDeleteAsync(token);
-        await context.Views.Where(view => oldUserIds.Contains(view.OwnerId)).ExecuteDeleteAsync(token);
-        await context.Projects.Where(project => oldUserIds.Contains(project.OwnerId)).ExecuteDeleteAsync(token);
-        await context.Users.Where(user => oldUserIds.Contains(user.Id)).ExecuteDeleteAsync(token);
+        await UserData.DeleteUsersAsync(context, logins.ConvertAll(login => login.UserId), token);
 
         var content = DemoContent.Create(now);
         context.Users.Add(content.User);

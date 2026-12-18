@@ -33,8 +33,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task AnEmptyName_IsRefused(string name)
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
 
         var act = () => services.GetRequiredService<ProjectService>().CreateAsync(name, token);
 
@@ -65,8 +64,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task AColour_IsStoredAndTakenAwayAgain()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
 
@@ -81,8 +79,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task DeletingAProject_SendsItsLonelyItemsBackToTheInbox_AndLeavesSharedOnesWhereTheyAre()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var itemService = services.GetRequiredService<ItemService>();
         var house = await projectService.CreateAsync("House", token);
@@ -117,8 +114,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task TheBoard_HasTheInboxFirst_WithEachProjectsItems_DoneOnesLast()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var itemService = services.GetRequiredService<ItemService>();
         var house = await projectService.CreateAsync("House", token);
@@ -142,8 +138,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task TheBoard_HasTheProjectsInTheUsersOrder_ANewOneLast_AndAMovedOneInTheOthersPlace()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var work = await projectService.CreateAsync("Work", token);
         var house = await projectService.CreateAsync("House", token);
@@ -183,8 +178,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var token = TestContext.Current.CancellationToken;
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var strangerProjects = strangerServices.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
@@ -212,10 +206,8 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     public async Task AnotherUsersProject_IsNeitherSeenNorChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerProjects = ownerServices.GetRequiredService<ProjectService>();
         var strangerProjects = strangerServices.GetRequiredService<ProjectService>();
         var project = await ownerProjects.CreateAsync("Private", token);

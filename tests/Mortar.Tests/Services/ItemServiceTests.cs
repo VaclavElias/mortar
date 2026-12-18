@@ -30,8 +30,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task EveryChangeToAnItem_IsAnnounced_SoWhatCountsItemsCountsAgain()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var project = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "later", Colour.Slate, token);
@@ -68,8 +67,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnEmptyTitle_IsRefused(string title)
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
 
         var act = () => services.GetRequiredService<ItemService>().CaptureAsync(title, token);
 
@@ -80,8 +78,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task ATitleThatIsTooLong_IsRefused()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
 
         var act = () => services.GetRequiredService<ItemService>().CaptureAsync(new string('a', 501), token);
 
@@ -92,8 +89,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task TheInbox_ListsNewestFirst()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
 
         var first = await itemService.CaptureAsync("First", token);
@@ -108,8 +104,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task DoneItems_AreListedBelowTheOpenOnes()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var first = await itemService.CaptureAsync("First", token);
         var second = await itemService.CaptureAsync("Second", token);
@@ -126,8 +121,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task DoneAndStarred_AreStored_AndStarredItemsAreListed()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var plain = await itemService.CaptureAsync("Plain", token);
         var starred = await itemService.CaptureAsync("Starred", token);
@@ -150,8 +144,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnArchivedItem_LeavesTheInboxAndTheStarredList_AndComesBack()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var item = await itemService.CaptureAsync("Old news", token);
         await itemService.SetStarredAsync(item.Id, true, token);
@@ -172,8 +165,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AddingAnItemToAProject_TakesItOutOfTheInbox_AndRemovingItsLastProjectPutsItBack()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
@@ -234,10 +226,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnItem_CannotBePutInAnotherUsersProject()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
         var project = await ownerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
         var item = await strangerItems.CaptureAsync("Mine", token);
@@ -254,10 +244,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnotherUsersItems_AreNeitherListedNorChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerItems = ownerServices.GetRequiredService<ItemService>();
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
         var item = await ownerItems.CaptureAsync("Private", token);
@@ -279,8 +267,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnItem_IsReadWithItsProjectsAndLabels_AndItsTitleAndBodyAreChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var urgent = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.ProjectId == house.Id && label.Name == "urgent");
@@ -302,10 +289,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnUpdate_WithAnEmptyTitleOrTooLongABody_IsRefused_AndAnotherUsersItemIsNotReadOrChanged()
     {
         var token = TestContext.Current.CancellationToken;
-        var (ownerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var ownerDisposal = ownerServices;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var ownerServices = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerItems = ownerServices.GetRequiredService<ItemService>();
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
         var item = await ownerItems.CaptureAsync("Private", token);
@@ -324,10 +309,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task SeveralItems_AreMarkedDoneArchivedAndAddedToAProject_AtOnce()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var idea = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.Project!.IsInbox && label.Name == "idea");
@@ -358,8 +341,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task ALabelByName_GoesOnFromTheNamedProject_AndIsMadeWhereTheProjectHasNone()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
@@ -392,10 +374,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task ALabelByName_IsNotPutOn_ThroughAProjectTheItemIsNotIn_OrOnAnotherUsersItem()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
@@ -413,10 +393,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task ASearch_FindsEveryWord_InTheTitleOrTheBody_TheArchivedToo()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var inTitle = await itemService.CaptureAsync("Call the plumber about the boiler", token);
         var inBody = await itemService.CaptureAsync("Kitchen", token);
@@ -436,8 +414,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task ASearch_TakesAWildcardAsItIsWritten_AndFindsNothingWithoutAWord()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var percent = await itemService.CaptureAsync("Save 20% on paint", token);
         var underscore = await itemService.CaptureAsync("Rename user_id", token);
@@ -455,10 +432,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
-        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var strangerDisposal = strangerServices;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
@@ -500,8 +475,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     public async Task AnItemWithALabelOfOneNameFromTwoProjects_IsCountedOnceUnderThatName()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);

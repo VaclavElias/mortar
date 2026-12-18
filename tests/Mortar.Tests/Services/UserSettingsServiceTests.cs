@@ -6,8 +6,7 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     public async Task ANewUser_HasNoColourOfTheirOwn()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var settingsService = services.GetRequiredService<UserSettingsService>();
 
         var settings = await settingsService.GetAsync(token);
@@ -104,8 +103,7 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     public async Task TheCardsView_IsRemembered_AndForgottenAgain()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var settingsService = services.GetRequiredService<UserSettingsService>();
         var view = await services.GetRequiredService<ViewService>().CreateAsync("Home", token);
 
@@ -124,11 +122,9 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     public async Task AViewOfSomebodyElse_IsNotRemembered()
     {
         var token = TestContext.Current.CancellationToken;
-        var (otherServices, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var otherDisposal = otherServices;
+        await using var otherServices = await database.SignInNewUserAsync(token);
         var theirView = await otherServices.GetRequiredService<ViewService>().CreateAsync("Theirs", token);
-        var (services, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
+        await using var services = await database.SignInNewUserAsync(token);
         var settingsService = services.GetRequiredService<UserSettingsService>();
 
         await settingsService.SetCardsViewAsync(theirView.Id, token);

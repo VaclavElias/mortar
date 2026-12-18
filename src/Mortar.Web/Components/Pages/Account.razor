@@ -1,0 +1,64 @@
+@page "/account"
+@using System.Security.Claims
+@inherits CancellableComponent
+
+<PageTitle>Account - Mortar</PageTitle>
+
+<PageHeader Title="Account" />
+
+<div class="vstack gap-9 ps-3">
+    <AuthorizeView>
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Signed in as</h2>
+            <p class="mb-0">@context.User.FindFirstValue(ClaimTypes.Name)</p>
+            <p class="fg-2 mb-3">@context.User.FindFirstValue(ClaimTypes.Email)</p>
+            <p class="fs-sm fg-2 mb-0">Mortar keeps your name, your email address and the address of your picture as you signed in with them, and never a password. <a href="about">What Mortar keeps and who sees it</a></p>
+        </section>
+    </AuthorizeView>
+
+    <section>
+        <h2 class="fs-lg fw-semibold fg-danger mb-3">Danger zone</h2>
+
+        @if (_isDataDeleted)
+        {
+            <div class="alert theme-success mb-4" role="status">Everything is deleted. Your inbox is empty and ready for a new start.</div>
+        }
+
+        @* What is asked about takes the place of its row, as a delete does in a list. A row's button stands beside its words, and under them on a narrow screen. *@
+        <ul class="list-group">
+            @if (_asking == Deletion.Data)
+            {
+                <li class="list-group-item" @key="@("ask-data")">
+                    <ConfirmDelete Class="gap-3 mb-0" ConfirmText="Delete everything" OnConfirm="DeleteDataAsync" OnCancel="() => _asking = null">Delete every item, project, label and view of yours? The projects you share go for their members too. This cannot be undone.</ConfirmDelete>
+                </li>
+            }
+            else
+            {
+                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="@("data")">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-semibold">Delete all my data</div>
+                        <div class="fs-sm fg-2">Your items, projects, labels and views go, and you keep your account with an empty inbox. You stay in the projects others share with you, and what you added to them stays theirs.</div>
+                    </div>
+                    <button type="button" class="btn-outline theme-danger flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? CannotDelete : null)" @onclick="() => Ask(Deletion.Data)">Delete all my data</button>
+                </li>
+            }
+
+            @if (_asking == Deletion.Account)
+            {
+                <li class="list-group-item" @key="@("ask-account")">
+                    <ConfirmDelete Class="gap-3 mb-0" ConfirmText="Delete my account" OnConfirm="DeleteAccountAsync" OnCancel="() => _asking = null">Delete your account with everything in it? You are signed out, and signing in again starts a new, empty account. This cannot be undone.</ConfirmDelete>
+                </li>
+            }
+            else
+            {
+                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="@("account")">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-semibold">Delete my account</div>
+                        <div class="fs-sm fg-2">Everything above goes, and with it your account, your name and your email address. You leave the projects others share with you; what you added to them stays, without your name.</div>
+                    </div>
+                    <button type="button" class="btn-outline theme-danger flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? CannotDelete : null)" @onclick="() => Ask(Deletion.Account)">Delete my account</button>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

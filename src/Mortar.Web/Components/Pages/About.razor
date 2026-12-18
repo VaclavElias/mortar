@@ -1,0 +1,52 @@
+@page "/about"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>About Mortar and your data</PageTitle>
+
+@* What Mortar is and what it does with a person's data, for anybody: static, on the welcome page's layout,
+   so it needs no signed-in user. It says what the code does; change the two together. *@
+<div class="about-card vstack align-self-center gap-7 p-9 bg-body rounded-7 text-start">
+    <section>
+        <h1 class="fs-2xl fw-semibold mb-4">About Mortar</h1>
+        <p class="mb-3">Mortar keeps your personal, work, home and any other projects in one place. An item lives once and can sit in several projects, the way an email carries several labels: an inbox catches things, projects and labels sort them, the cards show every project at a glance, and a project can be shared with the people you work on it with.</p>
+        <p class="mb-0">Mortar is open source: <a href="https://github.com/VaclavElias/mortar" rel="noopener">the code is on GitHub</a>, where you can read what is described here, report a problem or run a copy of your own.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">What Mortar keeps</h2>
+        <ul class="vstack gap-2 ps-6 mb-0">
+            <li><strong>Who you are:</strong> your name, your email address and the address of your picture, as Google or Microsoft give them when you sign in. Mortar never sees a password and keeps none.</li>
+            <li><strong>What you write:</strong> your items with their notes, your projects, labels and views, and your choices, such as the main colour.</li>
+            <li><strong>In your browser:</strong> a cookie that keeps you signed in, for up to 30 days after your last visit, and your choice of light or dark.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">What Mortar does not do</h2>
+        <p class="mb-0">There is no advertising, no analytics and no tracking in Mortar, and it sends what you write to nobody. Your browser asks Google or Microsoft only to sign you in and to show your picture.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">Who sees your items</h2>
+        <ul class="vstack gap-2 ps-6 mb-0">
+            <li><strong>You alone,</strong> until you share a project.</li>
+            <li><strong>The members of a shared project</strong> see every item in it, each other's names and who added an item. A star is your own, and nobody else sees it.</li>
+            <li><strong>Whoever runs this server:</strong> your data travels encrypted between your browser and Mortar and is kept in the server's database, but it is not encrypted in a way that locks out the person who runs the server. That is how most web apps work, so do not keep passwords or other secrets in an item.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">The demo</h2>
+        <p class="mb-0">The demo is one account that every visitor shares and nobody can change. Nothing you do in it is kept, and it asks for no sign-in.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">Deleting your data</h2>
+        <p class="mb-3">Under your picture, "Account" has two buttons: one deletes everything you made and keeps your account, the other deletes the account as well. Both work at once and cannot be undone. A backup of the database can hold a copy until the backup itself expires.</p>
+        <p class="mb-0">What you added to a project somebody else shares with you belongs to that project and stays in it; after you delete your account it no longer carries your name.</p>
+    </section>
+
+    <p class="mb-0"><a href=".">Back to Mortar</a></p>
+</div>

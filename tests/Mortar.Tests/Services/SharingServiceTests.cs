@@ -28,8 +28,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await friendProjects.GetBoardAsync(null, token)).Where(project => !project.IsInbox).Select(project => project.Id).Should().Equal(own.Id, people.ProjectId);
         (await friendProjects.GetAsync(people.ProjectId, token))!.Role.Should().Be(ProjectRole.Editor);
 
-        var (stranger, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = stranger;
+        await using var stranger = await database.SignInNewUserAsync(token);
 
         (await stranger.GetRequiredService<SharingService>().GetInvitationAsync(link, token)).Should().BeNull();
         (await stranger.GetRequiredService<SharingService>().AcceptAsync(link, token)).Should().BeNull();
@@ -141,8 +140,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var friendSharing = people.Friend.GetRequiredService<SharingService>();
         await friendSharing.AcceptAsync(await ownerSharing.InviteAsync(people.ProjectId, ProjectRole.Viewer, token), token);
         await ownerSharing.InviteAsync(people.ProjectId, ProjectRole.Editor, token);
-        var (stranger, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = stranger;
+        await using var stranger = await database.SignInNewUserAsync(token);
 
         var forOwner = await ownerSharing.GetSharingAsync(people.ProjectId, token);
         var forFriend = await friendSharing.GetSharingAsync(people.ProjectId, token);
@@ -175,8 +173,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await friendProjects.GetAsync(people.ProjectId, token))!.Role.Should().Be(ProjectRole.Editor);
 
         var added = await people.Friend.GetRequiredService<ItemService>().CaptureAsync("Bring the ladder", people.ProjectId, token);
-        var (stranger, _) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = stranger;
+        await using var stranger = await database.SignInNewUserAsync(token);
         await stranger.GetRequiredService<SharingService>().RemoveAsync(people.ProjectId, people.FriendUser.Id, token);
         (await friendProjects.GetAsync(people.ProjectId, token)).Should().NotBeNull();
 

@@ -79,14 +79,14 @@
         <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Tag" /> No labels yet</p>
     }
 
-    <NavSectionHeading Title="Views" AddLabel="New view" IsAdding="_isAddingView" OnAdd="() => _isAddingView = !_isAddingView" />
+    <NavSectionHeading Title="Card views" AddLabel="New card view" IsAdding="_isAddingView" OnAdd="() => _isAddingView = !_isAddingView" />
 
     @if (_isAddingView)
     {
         <NameBox Label="View name" MaxLength="View.NameMaxLength" SaveText="Add" Class="mb-2" OnSave="AddViewAsync" OnCancel="() => _isAddingView = false" />
     }
 
-    <nav class="nav flex-column flex-nowrap" aria-label="Views">
+    <nav class="nav flex-column flex-nowrap" aria-label="Card views">
         @foreach (var view in _views)
         {
             if (IsOpen(RowKind.View, view.Id, RowAction.Rename))
@@ -118,6 +118,6 @@
 
     @if (_views.Count == 0 && !_isAddingView)
     {
-        <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Cards" /> No views yet</p>
+        <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Cards" /> No card views yet</p>
     }
 </div>
