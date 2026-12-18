@@ -75,10 +75,34 @@ $roles: (
   "info": "river"
 );
 
-@use "bootstrap/scss/bootstrap" with (
-  $colors: $colours,
-  $theme-colors: map.merge(themes.for-roles($roles), $colour-themes)
-);
+// Bootstrap, part by part in the order of its own bootstrap.scss, in place of the whole: the components Mortar
+// has no use for are left out, which takes a tenth off the stylesheet. Left out: accordion, breadcrumb, carousel,
+// nav-overflow, navbar, pagination, placeholder, popover, progress, stepper and toasts. A component that is
+// not here has no styles and says nothing about it: add its line before using one.
+@use "bootstrap/scss/banner";
+@use "bootstrap/scss/config";
+@use "bootstrap/scss/colors" with ($colors: $colours);
+@use "bootstrap/scss/theme" with ($theme-colors: map.merge(themes.for-roles($roles), $colour-themes));
+@use "bootstrap/scss/root";
+@use "bootstrap/scss/content";
+@use "bootstrap/scss/layout";
+@use "bootstrap/scss/forms";
+@use "bootstrap/scss/buttons";
+@use "bootstrap/scss/alert";
+@use "bootstrap/scss/avatar";
+@use "bootstrap/scss/badge";
+@use "bootstrap/scss/chip";
+@use "bootstrap/scss/card";
+@use "bootstrap/scss/dialog";
+@use "bootstrap/scss/menu";
+@use "bootstrap/scss/list-group";
+@use "bootstrap/scss/nav";
+@use "bootstrap/scss/drawer";
+@use "bootstrap/scss/spinner";
+@use "bootstrap/scss/tooltip";
+@use "bootstrap/scss/transitions";
+@use "bootstrap/scss/helpers";
+@use "bootstrap/scss/utilities/api";
 
 // The user's own main colour: App.razor puts its name on <html>, and the primary role follows that colour's theme.
 // The default has a rule too, for an element inside a page of another colour.

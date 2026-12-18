@@ -93,10 +93,30 @@ for (const [name, content] of Object.entries(files)) {
   }
 }
 
+// Bootstrap's script, which App.razor loads, and its map: the package's own, copied as they are, so the script
+// is of the version the stylesheet is compiled from.
+const scriptSource = path.join(modulesDirectory, 'bootstrap', 'dist', 'js')
+const scriptDirectory = path.join(projectDirectory, 'wwwroot', 'lib', 'bootstrap', 'js')
+
+for (const name of ['bootstrap.bundle.min.js', 'bootstrap.bundle.min.js.map']) {
+  const file = path.join(scriptDirectory, name)
+  const content = fs.readFileSync(path.join(scriptSource, name), 'utf8')
+  const isSame = fs.existsSync(file) && withoutCarriageReturns(fs.readFileSync(file, 'utf8')) === withoutCarriageReturns(content)
+
+  if (!isCheck && !isSame) {
+    fs.mkdirSync(scriptDirectory, { recursive: true })
+    fs.copyFileSync(path.join(scriptSource, name), file)
+    console.log(`${name}: copied from the bootstrap package`)
+  } else if (isCheck && !isSame) {
+    console.error(`${name} is not the bootstrap package's: run "npm run css" and commit the result.`)
+    isStale = true
+  }
+}
+
 if (isStale) {
   process.exit(1)
 }
 
 if (isCheck) {
-  console.log('The compiled stylesheets are up to date.')
+  console.log('The compiled stylesheets and Bootstrap\'s script are up to date.')
 }
