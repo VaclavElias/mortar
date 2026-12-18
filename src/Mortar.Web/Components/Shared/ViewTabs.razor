@@ -44,7 +44,7 @@
             {
                 var isIn = View.Projects.Any(viewProject => viewProject.Id == project.Id);
 
-                <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => ToggleProjectAsync(project, isIn)">@project.Name</button>
+                <MenuChoice IsChosen="isIn" OnClick="() => ToggleProjectAsync(project, isIn)" @key="project.Id">@project.Name</MenuChoice>
             }
         </div>
 

@@ -9,17 +9,11 @@
     <nav class="nav flex-column flex-nowrap" aria-label="Lists">
         <NavLink class="nav-link rounded-pill" href="inbox" Match="NavLinkMatch.All">
             <Icon Name="IconName.Inbox" /> Inbox
-            @if (_openCounts.Inbox > 0)
-            {
-                <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.Inbox</span>
-            }
+            <NavCount Open="_openCounts.Inbox" />
         </NavLink>
         <NavLink class="nav-link rounded-pill" href="starred">
             <Icon Name="IconName.Star" /> Starred
-            @if (_openCounts.Starred > 0)
-            {
-                <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.Starred</span>
-            }
+            <NavCount Open="_openCounts.Starred" />
         </NavLink>
         <NavLink class="nav-link rounded-pill" href="archive">
             <Icon Name="IconName.Archive" /> Archive
@@ -29,13 +23,7 @@
         </NavLink>
     </nav>
 
-    <div class="d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
-        <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>
-
-        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingProject ? "true" : "false")" aria-label="New project" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New project")" disabled="@IsReadOnly" @onclick="() => _isAddingProject = !_isAddingProject">
-            <Icon Name="IconName.Plus" />
-        </button>
-    </div>
+    <NavSectionHeading Title="Projects" AddLabel="New project" IsAdding="_isAddingProject" OnAdd="() => _isAddingProject = !_isAddingProject" />
 
     @if (_isAddingProject)
     {
@@ -58,10 +46,7 @@
                 <div class="nav-row position-relative" @key="project.Id">
                     <NavLink class="nav-link rounded-pill" href="@($"projects/{project.Id}")" Match="NavLinkMatch.All">
                         <Icon Name="IconName.Folder" /> <span class="text-truncate">@project.Name</span>
-                        @if (_openCounts.OfProject(project.Id) > 0)
-                        {
-                            <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.OfProject(project.Id)</span>
-                        }
+                        <NavCount Open="_openCounts.OfProject(project.Id)" />
                     </NavLink>
 
                     <button type="button" class="nav-row-more btn-text theme-secondary btn-icon btn-xs rounded-circle position-absolute top-50 end-0 translate-middle-y me-2" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Settings of @project.Name">
@@ -83,10 +68,7 @@
         {
             <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" title="Open, or drag onto an item" draggable="true" @ondragstart="() => labelDrag.Start(label)" @ondragend="labelDrag.End" @key="label.Name">
                 <span class="nav-label-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
-                @if (_openCounts.OfLabel(label.Name) > 0)
-                {
-                    <span class="nav-count ms-auto fs-xs fg-3">@_openCounts.OfLabel(label.Name)</span>
-                }
+                <NavCount Open="_openCounts.OfLabel(label.Name)" />
             </NavLink>
         }
     </nav>
@@ -96,13 +78,7 @@
         <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Tag" /> No labels yet</p>
     }
 
-    <div class="d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
-        <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Views</h2>
-
-        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(_isAddingView ? "true" : "false")" aria-label="New view" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New view")" disabled="@IsReadOnly" @onclick="() => _isAddingView = !_isAddingView">
-            <Icon Name="IconName.Plus" />
-        </button>
-    </div>
+    <NavSectionHeading Title="Views" AddLabel="New view" IsAdding="_isAddingView" OnAdd="() => _isAddingView = !_isAddingView" />
 
     @if (_isAddingView)
     {

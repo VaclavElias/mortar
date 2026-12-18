@@ -1,15 +1,12 @@
-using Microsoft.JSInterop;
-
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// One item in a dialog, to read and to change. Whoever shows it gives the item's id, takes the dialog away
 /// when <see cref="OnClosed"/> is raised and reloads what it lists.
 /// </summary>
-public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService, IJSRuntime js) : CancellableComponent, IAsyncDisposable
+public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent
 {
-    private ElementReference _dialog;
-    private IJSObjectReference? _module;
+    private ModalDialog? _dialog;
     private Item? _item;
     private List<Project> _projects = [];
     private List<Label> _labels = [];
@@ -49,52 +46,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         _isLoaded = true;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender) return;
-
-        try
-        {
-            _module = await js.InvokeAsync<IJSObjectReference>("import", DisposalToken, "./Components/Shared/ItemDialog.razor.js");
-            await _module.InvokeVoidAsync("show", DisposalToken, _dialog);
-        }
-        catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
-        {
-            // The browser is gone, or the dialog was taken away before it opened: there is nothing to open.
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        Dispose();
-
-        if (_module is null) return;
-
-        try
-        {
-            await _module.InvokeVoidAsync("release");
-            await _module.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The browser is gone, and the page's state with it.
-        }
-    }
-
-    // Asks the browser to close the dialog; its close event then comes back as OnDialogClosedAsync, as it does after Escape.
-    private async Task CloseAsync()
-    {
-        if (_module is null) return;
-
-        try
-        {
-            await _module.InvokeVoidAsync("close", DisposalToken, _dialog);
-        }
-        catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
-        {
-            // The browser is gone, and the dialog with it.
-        }
-    }
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
 
     private async Task OnDialogClosedAsync()
     {

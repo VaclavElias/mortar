@@ -1,4 +1,4 @@
-// Opens and closes the item dialog as the browser's own modal dialog, which a component cannot do from C#:
+// Opens and closes a dialog as the browser's own modal dialog, which a component cannot do from C#:
 // showModal() gives the backdrop, keeps the focus inside and closes on Escape. Bootstrap's styles follow
 // the dialog's `open` attribute, so its script is not needed.
 

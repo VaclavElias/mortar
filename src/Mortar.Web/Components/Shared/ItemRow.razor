@@ -57,7 +57,7 @@
             {
                 var isIn = Item.Projects.Any(itemProject => itemProject.Id == project.Id);
 
-                <button type="button" class="menu-item @(isIn ? "selected" : "")" aria-pressed="@(isIn ? "true" : "false")" @key="project.Id" @onclick="() => SetInProjectAsync(project, !isIn)">@project.Name</button>
+                <MenuChoice IsChosen="isIn" OnClick="() => SetInProjectAsync(project, !isIn)" @key="project.Id">@project.Name</MenuChoice>
             }
         </div>
     }
@@ -76,9 +76,9 @@
                 {
                     var isOn = Item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
 
-                    <button type="button" class="menu-item @(isOn ? "selected" : "")" aria-pressed="@(isOn ? "true" : "false")" @key="label.Id" @onclick="() => SetLabelAsync(label, !isOn)">
+                    <MenuChoice IsChosen="isOn" OnClick="() => SetLabelAsync(label, !isOn)" @key="label.Id">
                         <LabelBadge Label="label" />
-                    </button>
+                    </MenuChoice>
                 }
             }
         </div>

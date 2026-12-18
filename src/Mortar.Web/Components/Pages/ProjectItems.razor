@@ -3,13 +3,7 @@
 
 @if (_isMissing)
 {
-    <PageTitle>Not found - Mortar</PageTitle>
-
-    <PageHeader Title="Not found" />
-
-    <EmptyState Title="This project does not exist any more">
-        <p class="mb-0"><a href="inbox">Back to the inbox</a></p>
-    </EmptyState>
+    <NotFoundState Title="This project does not exist any more" />
 }
 else if (_project is not null)
 {

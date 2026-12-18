@@ -1,17 +1,14 @@
-using Microsoft.JSInterop;
-
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// A dialog that captures an item into the inbox or a project, from whatever page is shown. Whoever shows it
-/// takes it away when <see cref="OnClosed"/> is raised; the new item reaches the pages through <see cref="ItemService.Captured"/>.
+/// takes it away when <see cref="OnClosed"/> is raised; the new item reaches the pages as <see cref="DataChange.ItemCaptured"/>.
 /// </summary>
-public partial class NewItemDialog(ItemService itemService, ProjectService projectService, NavigationManager navigation, IJSRuntime js) : CancellableComponent, IAsyncDisposable
+public partial class NewItemDialog(ItemService itemService, ProjectService projectService, NavigationManager navigation) : CancellableComponent
 {
     private const string ProjectPagePrefix = "projects/";
 
-    private ElementReference _dialog;
-    private IJSObjectReference? _module;
+    private ModalDialog? _dialog;
     private List<Project> _projects = [];
     private int? _projectId;
     private string _title = "";
@@ -36,39 +33,6 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
         }
     }
 
-    // The script is ItemDialog's: it opens any dialog as the browser's modal one.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender) return;
-
-        try
-        {
-            _module = await js.InvokeAsync<IJSObjectReference>("import", DisposalToken, "./Components/Shared/ItemDialog.razor.js");
-            await _module.InvokeVoidAsync("show", DisposalToken, _dialog);
-        }
-        catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
-        {
-            // The browser is gone, or the dialog was taken away before it opened: there is nothing to open.
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        Dispose();
-
-        if (_module is null) return;
-
-        try
-        {
-            await _module.InvokeVoidAsync("release");
-            await _module.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The browser is gone, and the page's state with it.
-        }
-    }
-
     // A second Enter while the first is being stored adds nothing.
     private async Task AddAsync()
     {
@@ -88,18 +52,5 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
         await CloseAsync();
     }
 
-    // Asks the browser to close the dialog; its close event then raises OnClosed, as it does after Escape.
-    private async Task CloseAsync()
-    {
-        if (_module is null) return;
-
-        try
-        {
-            await _module.InvokeVoidAsync("close", DisposalToken, _dialog);
-        }
-        catch (Exception exception) when (exception is JSDisconnectedException or OperationCanceledException)
-        {
-            // The browser is gone, and the dialog with it.
-        }
-    }
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
 }

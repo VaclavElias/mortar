@@ -3,13 +3,7 @@
 
 @if (_isMissing)
 {
-    <PageTitle>Not found - Mortar</PageTitle>
-
-    <PageHeader Title="Not found" />
-
-    <EmptyState Title="This project does not exist any more, or is not shared with you">
-        <p class="mb-0"><a href="inbox">Back to the inbox</a></p>
-    </EmptyState>
+    <NotFoundState Title="This project does not exist any more, or is not shared with you" />
 }
 else if (_sharing is { } sharing)
 {
@@ -49,7 +43,7 @@ else if (_sharing is { } sharing)
                         <div class="menu">
                             @foreach (var role in _memberRoles)
                             {
-                                <button type="button" class="menu-item @(member.Role == role ? "selected" : "")" aria-pressed="@(member.Role == role ? "true" : "false")" @key="role" @onclick="() => SetRoleAsync(member, role)">@RoleName(role): @RoleMeaning(role)</button>
+                                <MenuChoice IsChosen="member.Role == role" OnClick="() => SetRoleAsync(member, role)" @key="role">@RoleName(role): @RoleMeaning(role)</MenuChoice>
                             }
                         </div>
 

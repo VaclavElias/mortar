@@ -1,0 +1,13 @@
+@* A choice that is on or off, as a row of a menu: Bootstrap ticks the chosen one. *@
+<button type="button" class="menu-item @(IsChosen ? "selected" : "")" aria-pressed="@(IsChosen ? "true" : "false")" @onclick="OnClick">@ChildContent</button>
+
+@code {
+    [Parameter]
+    public bool IsChosen { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

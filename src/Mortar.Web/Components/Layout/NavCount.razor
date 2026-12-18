@@ -1,0 +1,10 @@
+@* The number of open items at the end of a sidebar link, left out when there are none. *@
+@if (Open > 0)
+{
+    <span class="nav-count ms-auto fs-xs fg-3">@Open</span>
+}
+
+@code {
+    [Parameter]
+    public int Open { get; set; }
+}

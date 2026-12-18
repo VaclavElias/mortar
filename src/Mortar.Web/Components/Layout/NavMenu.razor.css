@@ -37,14 +37,14 @@
 }
 
 /* The number of open items at the end of a link. In a row it sits where the menu button shows,
-   in line with the numbers of the links above, and gives way to the button. */
-.nav-row .nav-count {
+   in line with the numbers of the links above, and gives way to the button. NavCount draws it, so the rules reach in. */
+.nav-row ::deep .nav-count {
     margin-inline-end: calc(var(--bs-nav-link-padding-x) - 2.25rem);
 }
 
-.nav-row:hover .nav-count,
-.nav-row:focus-within .nav-count,
-.nav-row:has(.nav-row-more[aria-expanded=true]) .nav-count {
+.nav-row:hover ::deep .nav-count,
+.nav-row:focus-within ::deep .nav-count,
+.nav-row:has(.nav-row-more[aria-expanded=true]) ::deep .nav-count {
     visibility: hidden;
 }
 
@@ -65,12 +65,12 @@
         opacity: 1;
     }
 
-    .nav-row .nav-count {
+    .nav-row ::deep .nav-count {
         margin-inline-end: 0;
     }
 
-    .nav-row:focus-within .nav-count,
-    .nav-row:has(.nav-row-more[aria-expanded=true]) .nav-count {
+    .nav-row:focus-within ::deep .nav-count,
+    .nav-row:has(.nav-row-more[aria-expanded=true]) ::deep .nav-count {
         visibility: visible;
     }
 }

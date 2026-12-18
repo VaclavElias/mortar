@@ -10,7 +10,7 @@
         <div class="menu-header">Cards side by side</div>
         @foreach (var (layout, text) in _layouts)
         {
-            <button type="button" class="menu-item @(Layout == layout ? "selected" : "")" aria-pressed="@(Layout == layout ? "true" : "false")" @key="layout" @onclick="() => SetLayoutAsync(layout)">@text</button>
+            <MenuChoice IsChosen="Layout == layout" OnClick="() => SetLayoutAsync(layout)" @key="layout">@text</MenuChoice>
         }
     </div>
 
@@ -21,7 +21,7 @@
         <div class="menu-header">Labels on the cards</div>
         @foreach (var (display, icon, text) in _labelDisplays)
         {
-            <button type="button" class="menu-item @(Labels == display ? "selected" : "")" aria-pressed="@(Labels == display ? "true" : "false")" @key="display" @onclick="() => SetLabelsAsync(display)"><Icon Name="icon" /> @text</button>
+            <MenuChoice IsChosen="Labels == display" OnClick="() => SetLabelsAsync(display)" @key="display"><Icon Name="icon" /> @text</MenuChoice>
         }
     </div>
 </div>
