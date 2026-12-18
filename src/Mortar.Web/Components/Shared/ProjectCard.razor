@@ -3,8 +3,8 @@
 @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
    to be allowed, and the drop too, or Firefox opens what a dragged header holds. A card is picked up by its header,
    except the inbox, which stays first; the name is not draggable itself, or the browser would drag the link alone. *@
-<section class="card @(Drag.IsOver(Project) ? "border-primary" : "") @(Drag.IsMoving(Project) ? "opacity-50" : "")" aria-label="@Project.Name" ondragover="event.preventDefault();" @ondragenter="() => ChangeDragAsync(() => Drag.Enter(Project))" @ondrop="() => OnDrop.InvokeAsync(Project)" @ondrop:preventDefault="true">
-    <header class="card-header flex-row align-items-center gap-3 @(Project.IsInbox ? "" : "card-handle") @(Project.Colour is { } colour ? $"card-header-tint {colour.ThemeClass()}" : "")" draggable="@(Project.IsInbox ? "false" : "true")" title="@(Project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Project))" @ondragend="() => ChangeDragAsync(Drag.End)">
+<section class="card card-subtle @(Drag.IsOver(Project) ? "border-primary" : "") @(Drag.IsMoving(Project) ? "opacity-50" : "")" aria-label="@Project.Name" ondragover="event.preventDefault();" @ondragenter="() => ChangeDragAsync(() => Drag.Enter(Project))" @ondrop="() => OnDrop.InvokeAsync(Project)" @ondrop:preventDefault="true">
+    <header class="card-header flex-row align-items-center gap-3 @(Project.IsInbox ? "" : "card-handle") @Project.Colour?.ThemeClass()" draggable="@(Project.IsInbox ? "false" : "true")" title="@(Project.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Project))" @ondragend="() => ChangeDragAsync(Drag.End)">
         <Icon Name="@(Project.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
         @if (Project.IsInbox)

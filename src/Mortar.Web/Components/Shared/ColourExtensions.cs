@@ -6,31 +6,31 @@ namespace Mortar.Web.Components.Shared;
 public static class ColourExtensions
 {
     /// <summary>
-    /// The theme class for the colour. Leaf has one of its own, so it stays orange when the user's primary colour is another.
+    /// The colour's name in the stylesheet, such as "leaf": of its ramp, of its theme and of its main-colour rule.
     /// </summary>
-    public static string ThemeClass(this Colour colour) => colour switch
-    {
-        Colour.Leaf => "theme-leaf",
-        Colour.Canopy => "theme-accent",
-        Colour.Park => "theme-success",
-        Colour.Ivy => "theme-danger",
-        Colour.Plane => "theme-warning",
-        Colour.Sky => "theme-info",
-        Colour.Slate => "theme-slate",
-        Colour.Brick => "theme-brick",
-        _ => throw new ArgumentOutOfRangeException(nameof(colour), colour, "This colour has no theme class. Add one here and in Styles/custom.scss.")
-    };
+    public static string Key(this Colour colour) => colour.ToString().ToLowerInvariant();
+
+    /// <summary>
+    /// The theme class for the colour, its own and not a role's: it stays that colour whatever the roles follow.
+    /// <c>npm run css</c> fails when <c>Styles/custom.scss</c> has no theme for a colour.
+    /// </summary>
+    public static string ThemeClass(this Colour colour) => $"theme-{colour.Key()}";
 
     public static string DisplayName(this Colour colour) => colour switch
     {
         Colour.Leaf => "Orange",
+        Colour.Plane => "Gold",
         Colour.Canopy => "Lime",
         Colour.Park => "Green",
-        Colour.Ivy => "Red",
-        Colour.Plane => "Gold",
+        Colour.Pond => "Teal",
         Colour.Sky => "Sky blue",
-        Colour.Slate => "Slate",
+        Colour.River => "Blue",
+        Colour.Dusk => "Indigo",
+        Colour.Heather => "Purple",
+        Colour.Rose => "Pink",
+        Colour.Ivy => "Red",
         Colour.Brick => "Brick",
+        Colour.Slate => "Slate",
         _ => colour.ToString()
     };
 }

@@ -45,7 +45,7 @@
         if (HttpContext.User.GetUserId() is null) return;
 
         var settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
-        _primaryColour = settings.PrimaryColour?.ToString().ToLowerInvariant();
+        _primaryColour = settings.PrimaryColour?.Key();
     }
 
     // The season's name on <html> and in its stylesheet's path, such as "autumn"; null without a season, which leaves the attribute out.

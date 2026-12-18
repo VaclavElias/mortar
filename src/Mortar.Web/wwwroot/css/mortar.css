@@ -227,6 +227,19 @@
   --bs-leaf-900: color-mix(in oklch, var(--bs-black) 64%, #e8751a);
   --bs-leaf-950: color-mix(in oklch, var(--bs-black) 70%, #e8751a);
   --bs-leaf-975: color-mix(in oklch, var(--bs-black) 76%, #e8751a);
+  --bs-plane-025: color-mix(in oklch, var(--bs-white) 94%, #f2c230);
+  --bs-plane-050: color-mix(in oklch, var(--bs-white) 90%, #f2c230);
+  --bs-plane-100: color-mix(in oklch, var(--bs-white) 80%, #f2c230);
+  --bs-plane-200: color-mix(in oklch, var(--bs-white) 60%, #f2c230);
+  --bs-plane-300: color-mix(in oklch, var(--bs-white) 40%, #f2c230);
+  --bs-plane-400: color-mix(in oklch, var(--bs-white) 20%, #f2c230);
+  --bs-plane-500: #f2c230;
+  --bs-plane-600: color-mix(in oklch, var(--bs-black) 16%, #f2c230);
+  --bs-plane-700: color-mix(in oklch, var(--bs-black) 32%, #f2c230);
+  --bs-plane-800: color-mix(in oklch, var(--bs-black) 48%, #f2c230);
+  --bs-plane-900: color-mix(in oklch, var(--bs-black) 64%, #f2c230);
+  --bs-plane-950: color-mix(in oklch, var(--bs-black) 70%, #f2c230);
+  --bs-plane-975: color-mix(in oklch, var(--bs-black) 76%, #f2c230);
   --bs-canopy-025: color-mix(in oklch, var(--bs-white) 94%, #a6c936);
   --bs-canopy-050: color-mix(in oklch, var(--bs-white) 90%, #a6c936);
   --bs-canopy-100: color-mix(in oklch, var(--bs-white) 80%, #a6c936);
@@ -253,32 +266,19 @@
   --bs-park-900: color-mix(in oklch, var(--bs-black) 64%, #4e9a3b);
   --bs-park-950: color-mix(in oklch, var(--bs-black) 70%, #4e9a3b);
   --bs-park-975: color-mix(in oklch, var(--bs-black) 76%, #4e9a3b);
-  --bs-ivy-025: color-mix(in oklch, var(--bs-white) 94%, #d7263d);
-  --bs-ivy-050: color-mix(in oklch, var(--bs-white) 90%, #d7263d);
-  --bs-ivy-100: color-mix(in oklch, var(--bs-white) 80%, #d7263d);
-  --bs-ivy-200: color-mix(in oklch, var(--bs-white) 60%, #d7263d);
-  --bs-ivy-300: color-mix(in oklch, var(--bs-white) 40%, #d7263d);
-  --bs-ivy-400: color-mix(in oklch, var(--bs-white) 20%, #d7263d);
-  --bs-ivy-500: #d7263d;
-  --bs-ivy-600: color-mix(in oklch, var(--bs-black) 16%, #d7263d);
-  --bs-ivy-700: color-mix(in oklch, var(--bs-black) 32%, #d7263d);
-  --bs-ivy-800: color-mix(in oklch, var(--bs-black) 48%, #d7263d);
-  --bs-ivy-900: color-mix(in oklch, var(--bs-black) 64%, #d7263d);
-  --bs-ivy-950: color-mix(in oklch, var(--bs-black) 70%, #d7263d);
-  --bs-ivy-975: color-mix(in oklch, var(--bs-black) 76%, #d7263d);
-  --bs-plane-025: color-mix(in oklch, var(--bs-white) 94%, #f2c230);
-  --bs-plane-050: color-mix(in oklch, var(--bs-white) 90%, #f2c230);
-  --bs-plane-100: color-mix(in oklch, var(--bs-white) 80%, #f2c230);
-  --bs-plane-200: color-mix(in oklch, var(--bs-white) 60%, #f2c230);
-  --bs-plane-300: color-mix(in oklch, var(--bs-white) 40%, #f2c230);
-  --bs-plane-400: color-mix(in oklch, var(--bs-white) 20%, #f2c230);
-  --bs-plane-500: #f2c230;
-  --bs-plane-600: color-mix(in oklch, var(--bs-black) 16%, #f2c230);
-  --bs-plane-700: color-mix(in oklch, var(--bs-black) 32%, #f2c230);
-  --bs-plane-800: color-mix(in oklch, var(--bs-black) 48%, #f2c230);
-  --bs-plane-900: color-mix(in oklch, var(--bs-black) 64%, #f2c230);
-  --bs-plane-950: color-mix(in oklch, var(--bs-black) 70%, #f2c230);
-  --bs-plane-975: color-mix(in oklch, var(--bs-black) 76%, #f2c230);
+  --bs-pond-025: color-mix(in oklch, var(--bs-white) 94%, #2a9d8f);
+  --bs-pond-050: color-mix(in oklch, var(--bs-white) 90%, #2a9d8f);
+  --bs-pond-100: color-mix(in oklch, var(--bs-white) 80%, #2a9d8f);
+  --bs-pond-200: color-mix(in oklch, var(--bs-white) 60%, #2a9d8f);
+  --bs-pond-300: color-mix(in oklch, var(--bs-white) 40%, #2a9d8f);
+  --bs-pond-400: color-mix(in oklch, var(--bs-white) 20%, #2a9d8f);
+  --bs-pond-500: #2a9d8f;
+  --bs-pond-600: color-mix(in oklch, var(--bs-black) 16%, #2a9d8f);
+  --bs-pond-700: color-mix(in oklch, var(--bs-black) 32%, #2a9d8f);
+  --bs-pond-800: color-mix(in oklch, var(--bs-black) 48%, #2a9d8f);
+  --bs-pond-900: color-mix(in oklch, var(--bs-black) 64%, #2a9d8f);
+  --bs-pond-950: color-mix(in oklch, var(--bs-black) 70%, #2a9d8f);
+  --bs-pond-975: color-mix(in oklch, var(--bs-black) 76%, #2a9d8f);
   --bs-sky-025: color-mix(in oklch, var(--bs-white) 94%, #5ba4cf);
   --bs-sky-050: color-mix(in oklch, var(--bs-white) 90%, #5ba4cf);
   --bs-sky-100: color-mix(in oklch, var(--bs-white) 80%, #5ba4cf);
@@ -292,19 +292,71 @@
   --bs-sky-900: color-mix(in oklch, var(--bs-black) 64%, #5ba4cf);
   --bs-sky-950: color-mix(in oklch, var(--bs-black) 70%, #5ba4cf);
   --bs-sky-975: color-mix(in oklch, var(--bs-black) 76%, #5ba4cf);
-  --bs-slate-025: color-mix(in oklch, var(--bs-white) 94%, #3a474e);
-  --bs-slate-050: color-mix(in oklch, var(--bs-white) 90%, #3a474e);
-  --bs-slate-100: color-mix(in oklch, var(--bs-white) 80%, #3a474e);
-  --bs-slate-200: color-mix(in oklch, var(--bs-white) 60%, #3a474e);
-  --bs-slate-300: color-mix(in oklch, var(--bs-white) 40%, #3a474e);
-  --bs-slate-400: color-mix(in oklch, var(--bs-white) 20%, #3a474e);
-  --bs-slate-500: #3a474e;
-  --bs-slate-600: color-mix(in oklch, var(--bs-black) 16%, #3a474e);
-  --bs-slate-700: color-mix(in oklch, var(--bs-black) 32%, #3a474e);
-  --bs-slate-800: color-mix(in oklch, var(--bs-black) 48%, #3a474e);
-  --bs-slate-900: color-mix(in oklch, var(--bs-black) 64%, #3a474e);
-  --bs-slate-950: color-mix(in oklch, var(--bs-black) 70%, #3a474e);
-  --bs-slate-975: color-mix(in oklch, var(--bs-black) 76%, #3a474e);
+  --bs-river-025: color-mix(in oklch, var(--bs-white) 94%, #2f6fb5);
+  --bs-river-050: color-mix(in oklch, var(--bs-white) 90%, #2f6fb5);
+  --bs-river-100: color-mix(in oklch, var(--bs-white) 80%, #2f6fb5);
+  --bs-river-200: color-mix(in oklch, var(--bs-white) 60%, #2f6fb5);
+  --bs-river-300: color-mix(in oklch, var(--bs-white) 40%, #2f6fb5);
+  --bs-river-400: color-mix(in oklch, var(--bs-white) 20%, #2f6fb5);
+  --bs-river-500: #2f6fb5;
+  --bs-river-600: color-mix(in oklch, var(--bs-black) 16%, #2f6fb5);
+  --bs-river-700: color-mix(in oklch, var(--bs-black) 32%, #2f6fb5);
+  --bs-river-800: color-mix(in oklch, var(--bs-black) 48%, #2f6fb5);
+  --bs-river-900: color-mix(in oklch, var(--bs-black) 64%, #2f6fb5);
+  --bs-river-950: color-mix(in oklch, var(--bs-black) 70%, #2f6fb5);
+  --bs-river-975: color-mix(in oklch, var(--bs-black) 76%, #2f6fb5);
+  --bs-dusk-025: color-mix(in oklch, var(--bs-white) 94%, #5a5fc7);
+  --bs-dusk-050: color-mix(in oklch, var(--bs-white) 90%, #5a5fc7);
+  --bs-dusk-100: color-mix(in oklch, var(--bs-white) 80%, #5a5fc7);
+  --bs-dusk-200: color-mix(in oklch, var(--bs-white) 60%, #5a5fc7);
+  --bs-dusk-300: color-mix(in oklch, var(--bs-white) 40%, #5a5fc7);
+  --bs-dusk-400: color-mix(in oklch, var(--bs-white) 20%, #5a5fc7);
+  --bs-dusk-500: #5a5fc7;
+  --bs-dusk-600: color-mix(in oklch, var(--bs-black) 16%, #5a5fc7);
+  --bs-dusk-700: color-mix(in oklch, var(--bs-black) 32%, #5a5fc7);
+  --bs-dusk-800: color-mix(in oklch, var(--bs-black) 48%, #5a5fc7);
+  --bs-dusk-900: color-mix(in oklch, var(--bs-black) 64%, #5a5fc7);
+  --bs-dusk-950: color-mix(in oklch, var(--bs-black) 70%, #5a5fc7);
+  --bs-dusk-975: color-mix(in oklch, var(--bs-black) 76%, #5a5fc7);
+  --bs-heather-025: color-mix(in oklch, var(--bs-white) 94%, #8f5fb8);
+  --bs-heather-050: color-mix(in oklch, var(--bs-white) 90%, #8f5fb8);
+  --bs-heather-100: color-mix(in oklch, var(--bs-white) 80%, #8f5fb8);
+  --bs-heather-200: color-mix(in oklch, var(--bs-white) 60%, #8f5fb8);
+  --bs-heather-300: color-mix(in oklch, var(--bs-white) 40%, #8f5fb8);
+  --bs-heather-400: color-mix(in oklch, var(--bs-white) 20%, #8f5fb8);
+  --bs-heather-500: #8f5fb8;
+  --bs-heather-600: color-mix(in oklch, var(--bs-black) 16%, #8f5fb8);
+  --bs-heather-700: color-mix(in oklch, var(--bs-black) 32%, #8f5fb8);
+  --bs-heather-800: color-mix(in oklch, var(--bs-black) 48%, #8f5fb8);
+  --bs-heather-900: color-mix(in oklch, var(--bs-black) 64%, #8f5fb8);
+  --bs-heather-950: color-mix(in oklch, var(--bs-black) 70%, #8f5fb8);
+  --bs-heather-975: color-mix(in oklch, var(--bs-black) 76%, #8f5fb8);
+  --bs-rose-025: color-mix(in oklch, var(--bs-white) 94%, #d6568f);
+  --bs-rose-050: color-mix(in oklch, var(--bs-white) 90%, #d6568f);
+  --bs-rose-100: color-mix(in oklch, var(--bs-white) 80%, #d6568f);
+  --bs-rose-200: color-mix(in oklch, var(--bs-white) 60%, #d6568f);
+  --bs-rose-300: color-mix(in oklch, var(--bs-white) 40%, #d6568f);
+  --bs-rose-400: color-mix(in oklch, var(--bs-white) 20%, #d6568f);
+  --bs-rose-500: #d6568f;
+  --bs-rose-600: color-mix(in oklch, var(--bs-black) 16%, #d6568f);
+  --bs-rose-700: color-mix(in oklch, var(--bs-black) 32%, #d6568f);
+  --bs-rose-800: color-mix(in oklch, var(--bs-black) 48%, #d6568f);
+  --bs-rose-900: color-mix(in oklch, var(--bs-black) 64%, #d6568f);
+  --bs-rose-950: color-mix(in oklch, var(--bs-black) 70%, #d6568f);
+  --bs-rose-975: color-mix(in oklch, var(--bs-black) 76%, #d6568f);
+  --bs-ivy-025: color-mix(in oklch, var(--bs-white) 94%, #d7263d);
+  --bs-ivy-050: color-mix(in oklch, var(--bs-white) 90%, #d7263d);
+  --bs-ivy-100: color-mix(in oklch, var(--bs-white) 80%, #d7263d);
+  --bs-ivy-200: color-mix(in oklch, var(--bs-white) 60%, #d7263d);
+  --bs-ivy-300: color-mix(in oklch, var(--bs-white) 40%, #d7263d);
+  --bs-ivy-400: color-mix(in oklch, var(--bs-white) 20%, #d7263d);
+  --bs-ivy-500: #d7263d;
+  --bs-ivy-600: color-mix(in oklch, var(--bs-black) 16%, #d7263d);
+  --bs-ivy-700: color-mix(in oklch, var(--bs-black) 32%, #d7263d);
+  --bs-ivy-800: color-mix(in oklch, var(--bs-black) 48%, #d7263d);
+  --bs-ivy-900: color-mix(in oklch, var(--bs-black) 64%, #d7263d);
+  --bs-ivy-950: color-mix(in oklch, var(--bs-black) 70%, #d7263d);
+  --bs-ivy-975: color-mix(in oklch, var(--bs-black) 76%, #d7263d);
   --bs-brick-025: color-mix(in oklch, var(--bs-white) 94%, #8a5a3c);
   --bs-brick-050: color-mix(in oklch, var(--bs-white) 90%, #8a5a3c);
   --bs-brick-100: color-mix(in oklch, var(--bs-white) 80%, #8a5a3c);
@@ -318,6 +370,19 @@
   --bs-brick-900: color-mix(in oklch, var(--bs-black) 64%, #8a5a3c);
   --bs-brick-950: color-mix(in oklch, var(--bs-black) 70%, #8a5a3c);
   --bs-brick-975: color-mix(in oklch, var(--bs-black) 76%, #8a5a3c);
+  --bs-slate-025: color-mix(in oklch, var(--bs-white) 94%, #3a474e);
+  --bs-slate-050: color-mix(in oklch, var(--bs-white) 90%, #3a474e);
+  --bs-slate-100: color-mix(in oklch, var(--bs-white) 80%, #3a474e);
+  --bs-slate-200: color-mix(in oklch, var(--bs-white) 60%, #3a474e);
+  --bs-slate-300: color-mix(in oklch, var(--bs-white) 40%, #3a474e);
+  --bs-slate-400: color-mix(in oklch, var(--bs-white) 20%, #3a474e);
+  --bs-slate-500: #3a474e;
+  --bs-slate-600: color-mix(in oklch, var(--bs-black) 16%, #3a474e);
+  --bs-slate-700: color-mix(in oklch, var(--bs-black) 32%, #3a474e);
+  --bs-slate-800: color-mix(in oklch, var(--bs-black) 48%, #3a474e);
+  --bs-slate-900: color-mix(in oklch, var(--bs-black) 64%, #3a474e);
+  --bs-slate-950: color-mix(in oklch, var(--bs-black) 70%, #3a474e);
+  --bs-slate-975: color-mix(in oklch, var(--bs-black) 76%, #3a474e);
 }
 
 @layer colors, config, root, reboot, layout, content, forms, components, custom, helpers, utilities;
@@ -418,60 +483,60 @@
   --bs-font-weight-semibold: 600;
   --bs-font-weight-bold: 700;
   --bs-font-weight-bolder: bolder;
-  --bs-primary-base: var(--bs-leaf-base);
-  --bs-primary-fg: var(--bs-leaf-fg);
-  --bs-primary-fg-emphasis: var(--bs-leaf-fg-emphasis);
-  --bs-primary-bg: var(--bs-leaf-bg);
-  --bs-primary-bg-subtle: var(--bs-leaf-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-leaf-bg-muted);
-  --bs-primary-border: var(--bs-leaf-border);
-  --bs-primary-focus-ring: var(--bs-leaf-focus-ring);
-  --bs-primary-contrast: var(--bs-leaf-contrast);
-  --bs-accent-base: var(--bs-canopy-500);
-  --bs-accent-fg: light-dark(var(--bs-canopy-800), var(--bs-canopy-400));
-  --bs-accent-fg-emphasis: light-dark(var(--bs-canopy-800), var(--bs-canopy-300));
-  --bs-accent-bg: var(--bs-canopy-500);
-  --bs-accent-bg-subtle: light-dark(var(--bs-canopy-100), var(--bs-canopy-900));
-  --bs-accent-bg-muted: light-dark(var(--bs-canopy-200), var(--bs-canopy-800));
-  --bs-accent-border: light-dark(var(--bs-canopy-300), var(--bs-canopy-600));
-  --bs-accent-focus-ring: light-dark(color-mix(in oklch, var(--bs-canopy-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-canopy-500) 75%, var(--bs-bg-body)));
-  --bs-accent-contrast: var(--bs-gray-900);
-  --bs-success-base: var(--bs-park-500);
-  --bs-success-fg: light-dark(var(--bs-park-600), var(--bs-park-400));
-  --bs-success-fg-emphasis: light-dark(var(--bs-park-800), var(--bs-park-300));
-  --bs-success-bg: var(--bs-park-500);
-  --bs-success-bg-subtle: light-dark(var(--bs-park-100), var(--bs-park-900));
-  --bs-success-bg-muted: light-dark(var(--bs-park-200), var(--bs-park-800));
-  --bs-success-border: light-dark(var(--bs-park-300), var(--bs-park-600));
-  --bs-success-focus-ring: light-dark(color-mix(in oklch, var(--bs-park-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-park-500) 75%, var(--bs-bg-body)));
-  --bs-success-contrast: var(--bs-white);
-  --bs-danger-base: var(--bs-ivy-500);
-  --bs-danger-fg: light-dark(var(--bs-ivy-600), var(--bs-ivy-400));
-  --bs-danger-fg-emphasis: light-dark(var(--bs-ivy-800), var(--bs-ivy-300));
-  --bs-danger-bg: var(--bs-ivy-500);
-  --bs-danger-bg-subtle: light-dark(var(--bs-ivy-100), var(--bs-ivy-900));
-  --bs-danger-bg-muted: light-dark(var(--bs-ivy-200), var(--bs-ivy-800));
-  --bs-danger-border: light-dark(var(--bs-ivy-300), var(--bs-ivy-600));
-  --bs-danger-focus-ring: light-dark(color-mix(in oklch, var(--bs-ivy-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-ivy-500) 75%, var(--bs-bg-body)));
-  --bs-danger-contrast: var(--bs-white);
-  --bs-warning-base: var(--bs-plane-500);
-  --bs-warning-fg: light-dark(var(--bs-plane-700), var(--bs-plane-400));
-  --bs-warning-fg-emphasis: light-dark(var(--bs-plane-800), var(--bs-plane-300));
-  --bs-warning-bg: var(--bs-plane-500);
-  --bs-warning-bg-subtle: light-dark(var(--bs-plane-100), var(--bs-plane-900));
-  --bs-warning-bg-muted: light-dark(var(--bs-plane-200), var(--bs-plane-800));
-  --bs-warning-border: light-dark(var(--bs-plane-300), var(--bs-plane-600));
-  --bs-warning-focus-ring: light-dark(color-mix(in oklch, var(--bs-plane-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-plane-500) 75%, var(--bs-bg-body)));
-  --bs-warning-contrast: var(--bs-gray-900);
-  --bs-info-base: var(--bs-sky-500);
-  --bs-info-fg: light-dark(var(--bs-sky-700), var(--bs-sky-400));
-  --bs-info-fg-emphasis: light-dark(var(--bs-sky-800), var(--bs-sky-300));
-  --bs-info-bg: var(--bs-sky-500);
-  --bs-info-bg-subtle: light-dark(var(--bs-sky-100), var(--bs-sky-900));
-  --bs-info-bg-muted: light-dark(var(--bs-sky-200), var(--bs-sky-800));
-  --bs-info-border: light-dark(var(--bs-sky-300), var(--bs-sky-600));
-  --bs-info-focus-ring: light-dark(color-mix(in oklch, var(--bs-sky-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-sky-500) 75%, var(--bs-bg-body)));
-  --bs-info-contrast: var(--bs-gray-900);
+  --bs-primary-base: var(--bs-sky-base);
+  --bs-primary-fg: var(--bs-sky-fg);
+  --bs-primary-fg-emphasis: var(--bs-sky-fg-emphasis);
+  --bs-primary-bg: var(--bs-sky-bg);
+  --bs-primary-bg-subtle: var(--bs-sky-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-sky-bg-muted);
+  --bs-primary-border: var(--bs-sky-border);
+  --bs-primary-focus-ring: var(--bs-sky-focus-ring);
+  --bs-primary-contrast: var(--bs-sky-contrast);
+  --bs-accent-base: var(--bs-heather-base);
+  --bs-accent-fg: var(--bs-heather-fg);
+  --bs-accent-fg-emphasis: var(--bs-heather-fg-emphasis);
+  --bs-accent-bg: var(--bs-heather-bg);
+  --bs-accent-bg-subtle: var(--bs-heather-bg-subtle);
+  --bs-accent-bg-muted: var(--bs-heather-bg-muted);
+  --bs-accent-border: var(--bs-heather-border);
+  --bs-accent-focus-ring: var(--bs-heather-focus-ring);
+  --bs-accent-contrast: var(--bs-heather-contrast);
+  --bs-success-base: var(--bs-park-base);
+  --bs-success-fg: var(--bs-park-fg);
+  --bs-success-fg-emphasis: var(--bs-park-fg-emphasis);
+  --bs-success-bg: var(--bs-park-bg);
+  --bs-success-bg-subtle: var(--bs-park-bg-subtle);
+  --bs-success-bg-muted: var(--bs-park-bg-muted);
+  --bs-success-border: var(--bs-park-border);
+  --bs-success-focus-ring: var(--bs-park-focus-ring);
+  --bs-success-contrast: var(--bs-park-contrast);
+  --bs-danger-base: var(--bs-ivy-base);
+  --bs-danger-fg: var(--bs-ivy-fg);
+  --bs-danger-fg-emphasis: var(--bs-ivy-fg-emphasis);
+  --bs-danger-bg: var(--bs-ivy-bg);
+  --bs-danger-bg-subtle: var(--bs-ivy-bg-subtle);
+  --bs-danger-bg-muted: var(--bs-ivy-bg-muted);
+  --bs-danger-border: var(--bs-ivy-border);
+  --bs-danger-focus-ring: var(--bs-ivy-focus-ring);
+  --bs-danger-contrast: var(--bs-ivy-contrast);
+  --bs-warning-base: var(--bs-plane-base);
+  --bs-warning-fg: var(--bs-plane-fg);
+  --bs-warning-fg-emphasis: var(--bs-plane-fg-emphasis);
+  --bs-warning-bg: var(--bs-plane-bg);
+  --bs-warning-bg-subtle: var(--bs-plane-bg-subtle);
+  --bs-warning-bg-muted: var(--bs-plane-bg-muted);
+  --bs-warning-border: var(--bs-plane-border);
+  --bs-warning-focus-ring: var(--bs-plane-focus-ring);
+  --bs-warning-contrast: var(--bs-plane-contrast);
+  --bs-info-base: var(--bs-river-base);
+  --bs-info-fg: var(--bs-river-fg);
+  --bs-info-fg-emphasis: var(--bs-river-fg-emphasis);
+  --bs-info-bg: var(--bs-river-bg);
+  --bs-info-bg-subtle: var(--bs-river-bg-subtle);
+  --bs-info-bg-muted: var(--bs-river-bg-muted);
+  --bs-info-border: var(--bs-river-border);
+  --bs-info-focus-ring: var(--bs-river-focus-ring);
+  --bs-info-contrast: var(--bs-river-contrast);
   --bs-inverse-base: var(--bs-gray-900);
   --bs-inverse-fg: light-dark(var(--bs-gray-900), var(--bs-gray-200));
   --bs-inverse-fg-emphasis: light-dark(var(--bs-gray-975), var(--bs-white));
@@ -499,15 +564,96 @@
   --bs-leaf-border: light-dark(var(--bs-leaf-300), var(--bs-leaf-600));
   --bs-leaf-focus-ring: light-dark(color-mix(in oklch, var(--bs-leaf-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-leaf-500) 75%, var(--bs-bg-body)));
   --bs-leaf-contrast: var(--bs-white);
-  --bs-slate-base: var(--bs-slate-500);
-  --bs-slate-fg: light-dark(var(--bs-slate-500), var(--bs-slate-200));
-  --bs-slate-fg-emphasis: light-dark(var(--bs-slate-800), var(--bs-slate-300));
-  --bs-slate-bg: var(--bs-slate-500);
-  --bs-slate-bg-subtle: light-dark(var(--bs-slate-100), var(--bs-slate-700));
-  --bs-slate-bg-muted: light-dark(var(--bs-slate-200), var(--bs-slate-600));
-  --bs-slate-border: light-dark(var(--bs-slate-300), var(--bs-slate-300));
-  --bs-slate-focus-ring: light-dark(color-mix(in oklch, var(--bs-slate-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-slate-500) 75%, var(--bs-bg-body)));
-  --bs-slate-contrast: var(--bs-white);
+  --bs-plane-base: var(--bs-plane-500);
+  --bs-plane-fg: light-dark(var(--bs-plane-700), var(--bs-plane-400));
+  --bs-plane-fg-emphasis: light-dark(var(--bs-plane-800), var(--bs-plane-300));
+  --bs-plane-bg: var(--bs-plane-500);
+  --bs-plane-bg-subtle: light-dark(var(--bs-plane-100), var(--bs-plane-900));
+  --bs-plane-bg-muted: light-dark(var(--bs-plane-200), var(--bs-plane-800));
+  --bs-plane-border: light-dark(var(--bs-plane-300), var(--bs-plane-600));
+  --bs-plane-focus-ring: light-dark(color-mix(in oklch, var(--bs-plane-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-plane-500) 75%, var(--bs-bg-body)));
+  --bs-plane-contrast: var(--bs-gray-900);
+  --bs-canopy-base: var(--bs-canopy-500);
+  --bs-canopy-fg: light-dark(var(--bs-canopy-800), var(--bs-canopy-400));
+  --bs-canopy-fg-emphasis: light-dark(var(--bs-canopy-800), var(--bs-canopy-300));
+  --bs-canopy-bg: var(--bs-canopy-500);
+  --bs-canopy-bg-subtle: light-dark(var(--bs-canopy-100), var(--bs-canopy-900));
+  --bs-canopy-bg-muted: light-dark(var(--bs-canopy-200), var(--bs-canopy-800));
+  --bs-canopy-border: light-dark(var(--bs-canopy-300), var(--bs-canopy-600));
+  --bs-canopy-focus-ring: light-dark(color-mix(in oklch, var(--bs-canopy-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-canopy-500) 75%, var(--bs-bg-body)));
+  --bs-canopy-contrast: var(--bs-gray-900);
+  --bs-park-base: var(--bs-park-500);
+  --bs-park-fg: light-dark(var(--bs-park-600), var(--bs-park-400));
+  --bs-park-fg-emphasis: light-dark(var(--bs-park-800), var(--bs-park-300));
+  --bs-park-bg: var(--bs-park-500);
+  --bs-park-bg-subtle: light-dark(var(--bs-park-100), var(--bs-park-900));
+  --bs-park-bg-muted: light-dark(var(--bs-park-200), var(--bs-park-800));
+  --bs-park-border: light-dark(var(--bs-park-300), var(--bs-park-600));
+  --bs-park-focus-ring: light-dark(color-mix(in oklch, var(--bs-park-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-park-500) 75%, var(--bs-bg-body)));
+  --bs-park-contrast: var(--bs-white);
+  --bs-pond-base: var(--bs-pond-500);
+  --bs-pond-fg: light-dark(var(--bs-pond-600), var(--bs-pond-400));
+  --bs-pond-fg-emphasis: light-dark(var(--bs-pond-800), var(--bs-pond-300));
+  --bs-pond-bg: var(--bs-pond-500);
+  --bs-pond-bg-subtle: light-dark(var(--bs-pond-100), var(--bs-pond-900));
+  --bs-pond-bg-muted: light-dark(var(--bs-pond-200), var(--bs-pond-800));
+  --bs-pond-border: light-dark(var(--bs-pond-300), var(--bs-pond-600));
+  --bs-pond-focus-ring: light-dark(color-mix(in oklch, var(--bs-pond-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-pond-500) 75%, var(--bs-bg-body)));
+  --bs-pond-contrast: var(--bs-white);
+  --bs-sky-base: var(--bs-sky-500);
+  --bs-sky-fg: light-dark(var(--bs-sky-700), var(--bs-sky-400));
+  --bs-sky-fg-emphasis: light-dark(var(--bs-sky-800), var(--bs-sky-300));
+  --bs-sky-bg: var(--bs-sky-500);
+  --bs-sky-bg-subtle: light-dark(var(--bs-sky-100), var(--bs-sky-900));
+  --bs-sky-bg-muted: light-dark(var(--bs-sky-200), var(--bs-sky-800));
+  --bs-sky-border: light-dark(var(--bs-sky-300), var(--bs-sky-600));
+  --bs-sky-focus-ring: light-dark(color-mix(in oklch, var(--bs-sky-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-sky-500) 75%, var(--bs-bg-body)));
+  --bs-sky-contrast: var(--bs-gray-900);
+  --bs-river-base: var(--bs-river-500);
+  --bs-river-fg: light-dark(var(--bs-river-600), var(--bs-river-400));
+  --bs-river-fg-emphasis: light-dark(var(--bs-river-800), var(--bs-river-300));
+  --bs-river-bg: var(--bs-river-500);
+  --bs-river-bg-subtle: light-dark(var(--bs-river-100), var(--bs-river-900));
+  --bs-river-bg-muted: light-dark(var(--bs-river-200), var(--bs-river-800));
+  --bs-river-border: light-dark(var(--bs-river-300), var(--bs-river-600));
+  --bs-river-focus-ring: light-dark(color-mix(in oklch, var(--bs-river-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-river-500) 75%, var(--bs-bg-body)));
+  --bs-river-contrast: var(--bs-white);
+  --bs-dusk-base: var(--bs-dusk-500);
+  --bs-dusk-fg: light-dark(var(--bs-dusk-600), var(--bs-dusk-400));
+  --bs-dusk-fg-emphasis: light-dark(var(--bs-dusk-800), var(--bs-dusk-300));
+  --bs-dusk-bg: var(--bs-dusk-500);
+  --bs-dusk-bg-subtle: light-dark(var(--bs-dusk-100), var(--bs-dusk-900));
+  --bs-dusk-bg-muted: light-dark(var(--bs-dusk-200), var(--bs-dusk-800));
+  --bs-dusk-border: light-dark(var(--bs-dusk-300), var(--bs-dusk-600));
+  --bs-dusk-focus-ring: light-dark(color-mix(in oklch, var(--bs-dusk-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-dusk-500) 75%, var(--bs-bg-body)));
+  --bs-dusk-contrast: var(--bs-white);
+  --bs-heather-base: var(--bs-heather-500);
+  --bs-heather-fg: light-dark(var(--bs-heather-600), var(--bs-heather-400));
+  --bs-heather-fg-emphasis: light-dark(var(--bs-heather-800), var(--bs-heather-300));
+  --bs-heather-bg: var(--bs-heather-500);
+  --bs-heather-bg-subtle: light-dark(var(--bs-heather-100), var(--bs-heather-900));
+  --bs-heather-bg-muted: light-dark(var(--bs-heather-200), var(--bs-heather-800));
+  --bs-heather-border: light-dark(var(--bs-heather-300), var(--bs-heather-600));
+  --bs-heather-focus-ring: light-dark(color-mix(in oklch, var(--bs-heather-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-heather-500) 75%, var(--bs-bg-body)));
+  --bs-heather-contrast: var(--bs-white);
+  --bs-rose-base: var(--bs-rose-500);
+  --bs-rose-fg: light-dark(var(--bs-rose-600), var(--bs-rose-400));
+  --bs-rose-fg-emphasis: light-dark(var(--bs-rose-800), var(--bs-rose-300));
+  --bs-rose-bg: var(--bs-rose-500);
+  --bs-rose-bg-subtle: light-dark(var(--bs-rose-100), var(--bs-rose-900));
+  --bs-rose-bg-muted: light-dark(var(--bs-rose-200), var(--bs-rose-800));
+  --bs-rose-border: light-dark(var(--bs-rose-300), var(--bs-rose-600));
+  --bs-rose-focus-ring: light-dark(color-mix(in oklch, var(--bs-rose-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-rose-500) 75%, var(--bs-bg-body)));
+  --bs-rose-contrast: var(--bs-white);
+  --bs-ivy-base: var(--bs-ivy-500);
+  --bs-ivy-fg: light-dark(var(--bs-ivy-600), var(--bs-ivy-400));
+  --bs-ivy-fg-emphasis: light-dark(var(--bs-ivy-800), var(--bs-ivy-300));
+  --bs-ivy-bg: var(--bs-ivy-500);
+  --bs-ivy-bg-subtle: light-dark(var(--bs-ivy-100), var(--bs-ivy-900));
+  --bs-ivy-bg-muted: light-dark(var(--bs-ivy-200), var(--bs-ivy-800));
+  --bs-ivy-border: light-dark(var(--bs-ivy-300), var(--bs-ivy-600));
+  --bs-ivy-focus-ring: light-dark(color-mix(in oklch, var(--bs-ivy-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-ivy-500) 75%, var(--bs-bg-body)));
+  --bs-ivy-contrast: var(--bs-white);
   --bs-brick-base: var(--bs-brick-500);
   --bs-brick-fg: light-dark(var(--bs-brick-500), var(--bs-brick-300));
   --bs-brick-fg-emphasis: light-dark(var(--bs-brick-800), var(--bs-brick-300));
@@ -517,6 +663,15 @@
   --bs-brick-border: light-dark(var(--bs-brick-300), var(--bs-brick-400));
   --bs-brick-focus-ring: light-dark(color-mix(in oklch, var(--bs-brick-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-brick-500) 75%, var(--bs-bg-body)));
   --bs-brick-contrast: var(--bs-white);
+  --bs-slate-base: var(--bs-slate-500);
+  --bs-slate-fg: light-dark(var(--bs-slate-500), var(--bs-slate-200));
+  --bs-slate-fg-emphasis: light-dark(var(--bs-slate-800), var(--bs-slate-300));
+  --bs-slate-bg: var(--bs-slate-500);
+  --bs-slate-bg-subtle: light-dark(var(--bs-slate-100), var(--bs-slate-700));
+  --bs-slate-bg-muted: light-dark(var(--bs-slate-200), var(--bs-slate-600));
+  --bs-slate-border: light-dark(var(--bs-slate-300), var(--bs-slate-300));
+  --bs-slate-focus-ring: light-dark(color-mix(in oklch, var(--bs-slate-500) 50%, var(--bs-bg-body)), color-mix(in oklch, var(--bs-slate-500) 75%, var(--bs-bg-body)));
+  --bs-slate-contrast: var(--bs-white);
   --bs-bg-body: light-dark(var(--bs-white), var(--bs-gray-975));
   --bs-bg-1: light-dark(var(--bs-gray-025), var(--bs-gray-950));
   --bs-bg-2: light-dark(var(--bs-gray-050), var(--bs-gray-900));
@@ -11492,16 +11647,115 @@
     --bs-theme-focus-ring: var(--bs-leaf-focus-ring);
     --bs-theme-contrast: var(--bs-leaf-contrast);
   }
-  .theme-slate {
-    --bs-theme-base: var(--bs-slate-base);
-    --bs-theme-fg: var(--bs-slate-fg);
-    --bs-theme-fg-emphasis: var(--bs-slate-fg-emphasis);
-    --bs-theme-bg: var(--bs-slate-bg);
-    --bs-theme-bg-subtle: var(--bs-slate-bg-subtle);
-    --bs-theme-bg-muted: var(--bs-slate-bg-muted);
-    --bs-theme-border: var(--bs-slate-border);
-    --bs-theme-focus-ring: var(--bs-slate-focus-ring);
-    --bs-theme-contrast: var(--bs-slate-contrast);
+  .theme-plane {
+    --bs-theme-base: var(--bs-plane-base);
+    --bs-theme-fg: var(--bs-plane-fg);
+    --bs-theme-fg-emphasis: var(--bs-plane-fg-emphasis);
+    --bs-theme-bg: var(--bs-plane-bg);
+    --bs-theme-bg-subtle: var(--bs-plane-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-plane-bg-muted);
+    --bs-theme-border: var(--bs-plane-border);
+    --bs-theme-focus-ring: var(--bs-plane-focus-ring);
+    --bs-theme-contrast: var(--bs-plane-contrast);
+  }
+  .theme-canopy {
+    --bs-theme-base: var(--bs-canopy-base);
+    --bs-theme-fg: var(--bs-canopy-fg);
+    --bs-theme-fg-emphasis: var(--bs-canopy-fg-emphasis);
+    --bs-theme-bg: var(--bs-canopy-bg);
+    --bs-theme-bg-subtle: var(--bs-canopy-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-canopy-bg-muted);
+    --bs-theme-border: var(--bs-canopy-border);
+    --bs-theme-focus-ring: var(--bs-canopy-focus-ring);
+    --bs-theme-contrast: var(--bs-canopy-contrast);
+  }
+  .theme-park {
+    --bs-theme-base: var(--bs-park-base);
+    --bs-theme-fg: var(--bs-park-fg);
+    --bs-theme-fg-emphasis: var(--bs-park-fg-emphasis);
+    --bs-theme-bg: var(--bs-park-bg);
+    --bs-theme-bg-subtle: var(--bs-park-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-park-bg-muted);
+    --bs-theme-border: var(--bs-park-border);
+    --bs-theme-focus-ring: var(--bs-park-focus-ring);
+    --bs-theme-contrast: var(--bs-park-contrast);
+  }
+  .theme-pond {
+    --bs-theme-base: var(--bs-pond-base);
+    --bs-theme-fg: var(--bs-pond-fg);
+    --bs-theme-fg-emphasis: var(--bs-pond-fg-emphasis);
+    --bs-theme-bg: var(--bs-pond-bg);
+    --bs-theme-bg-subtle: var(--bs-pond-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-pond-bg-muted);
+    --bs-theme-border: var(--bs-pond-border);
+    --bs-theme-focus-ring: var(--bs-pond-focus-ring);
+    --bs-theme-contrast: var(--bs-pond-contrast);
+  }
+  .theme-sky {
+    --bs-theme-base: var(--bs-sky-base);
+    --bs-theme-fg: var(--bs-sky-fg);
+    --bs-theme-fg-emphasis: var(--bs-sky-fg-emphasis);
+    --bs-theme-bg: var(--bs-sky-bg);
+    --bs-theme-bg-subtle: var(--bs-sky-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-sky-bg-muted);
+    --bs-theme-border: var(--bs-sky-border);
+    --bs-theme-focus-ring: var(--bs-sky-focus-ring);
+    --bs-theme-contrast: var(--bs-sky-contrast);
+  }
+  .theme-river {
+    --bs-theme-base: var(--bs-river-base);
+    --bs-theme-fg: var(--bs-river-fg);
+    --bs-theme-fg-emphasis: var(--bs-river-fg-emphasis);
+    --bs-theme-bg: var(--bs-river-bg);
+    --bs-theme-bg-subtle: var(--bs-river-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-river-bg-muted);
+    --bs-theme-border: var(--bs-river-border);
+    --bs-theme-focus-ring: var(--bs-river-focus-ring);
+    --bs-theme-contrast: var(--bs-river-contrast);
+  }
+  .theme-dusk {
+    --bs-theme-base: var(--bs-dusk-base);
+    --bs-theme-fg: var(--bs-dusk-fg);
+    --bs-theme-fg-emphasis: var(--bs-dusk-fg-emphasis);
+    --bs-theme-bg: var(--bs-dusk-bg);
+    --bs-theme-bg-subtle: var(--bs-dusk-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-dusk-bg-muted);
+    --bs-theme-border: var(--bs-dusk-border);
+    --bs-theme-focus-ring: var(--bs-dusk-focus-ring);
+    --bs-theme-contrast: var(--bs-dusk-contrast);
+  }
+  .theme-heather {
+    --bs-theme-base: var(--bs-heather-base);
+    --bs-theme-fg: var(--bs-heather-fg);
+    --bs-theme-fg-emphasis: var(--bs-heather-fg-emphasis);
+    --bs-theme-bg: var(--bs-heather-bg);
+    --bs-theme-bg-subtle: var(--bs-heather-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-heather-bg-muted);
+    --bs-theme-border: var(--bs-heather-border);
+    --bs-theme-focus-ring: var(--bs-heather-focus-ring);
+    --bs-theme-contrast: var(--bs-heather-contrast);
+  }
+  .theme-rose {
+    --bs-theme-base: var(--bs-rose-base);
+    --bs-theme-fg: var(--bs-rose-fg);
+    --bs-theme-fg-emphasis: var(--bs-rose-fg-emphasis);
+    --bs-theme-bg: var(--bs-rose-bg);
+    --bs-theme-bg-subtle: var(--bs-rose-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-rose-bg-muted);
+    --bs-theme-border: var(--bs-rose-border);
+    --bs-theme-focus-ring: var(--bs-rose-focus-ring);
+    --bs-theme-contrast: var(--bs-rose-contrast);
+  }
+  .theme-ivy {
+    --bs-theme-base: var(--bs-ivy-base);
+    --bs-theme-fg: var(--bs-ivy-fg);
+    --bs-theme-fg-emphasis: var(--bs-ivy-fg-emphasis);
+    --bs-theme-bg: var(--bs-ivy-bg);
+    --bs-theme-bg-subtle: var(--bs-ivy-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-ivy-bg-muted);
+    --bs-theme-border: var(--bs-ivy-border);
+    --bs-theme-focus-ring: var(--bs-ivy-focus-ring);
+    --bs-theme-contrast: var(--bs-ivy-contrast);
   }
   .theme-brick {
     --bs-theme-base: var(--bs-brick-base);
@@ -11513,6 +11767,17 @@
     --bs-theme-border: var(--bs-brick-border);
     --bs-theme-focus-ring: var(--bs-brick-focus-ring);
     --bs-theme-contrast: var(--bs-brick-contrast);
+  }
+  .theme-slate {
+    --bs-theme-base: var(--bs-slate-base);
+    --bs-theme-fg: var(--bs-slate-fg);
+    --bs-theme-fg-emphasis: var(--bs-slate-fg-emphasis);
+    --bs-theme-bg: var(--bs-slate-bg);
+    --bs-theme-bg-subtle: var(--bs-slate-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-slate-bg-muted);
+    --bs-theme-border: var(--bs-slate-border);
+    --bs-theme-focus-ring: var(--bs-slate-focus-ring);
+    --bs-theme-contrast: var(--bs-slate-contrast);
   }
   .theme-reset {
     --bs-theme-base: initial;
@@ -11820,11 +12085,41 @@
   .shadow-leaf {
     --bs-sc: var(--bs-leaf-base);
   }
-  .shadow-slate {
-    --bs-sc: var(--bs-slate-base);
+  .shadow-plane {
+    --bs-sc: var(--bs-plane-base);
+  }
+  .shadow-canopy {
+    --bs-sc: var(--bs-canopy-base);
+  }
+  .shadow-park {
+    --bs-sc: var(--bs-park-base);
+  }
+  .shadow-pond {
+    --bs-sc: var(--bs-pond-base);
+  }
+  .shadow-sky {
+    --bs-sc: var(--bs-sky-base);
+  }
+  .shadow-river {
+    --bs-sc: var(--bs-river-base);
+  }
+  .shadow-dusk {
+    --bs-sc: var(--bs-dusk-base);
+  }
+  .shadow-heather {
+    --bs-sc: var(--bs-heather-base);
+  }
+  .shadow-rose {
+    --bs-sc: var(--bs-rose-base);
+  }
+  .shadow-ivy {
+    --bs-sc: var(--bs-ivy-base);
   }
   .shadow-brick {
     --bs-sc: var(--bs-brick-base);
+  }
+  .shadow-slate {
+    --bs-sc: var(--bs-slate-base);
   }
   .shadow-current {
     --bs-sc: currentcolor;
@@ -12003,12 +12298,52 @@
     --bs-bc: var(--bs-leaf-bg);
     border-color: var(--bs-bc);
   }
-  .border-slate {
-    --bs-bc: var(--bs-slate-bg);
+  .border-plane {
+    --bs-bc: var(--bs-plane-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-canopy {
+    --bs-bc: var(--bs-canopy-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-park {
+    --bs-bc: var(--bs-park-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-pond {
+    --bs-bc: var(--bs-pond-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-sky {
+    --bs-bc: var(--bs-sky-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-river {
+    --bs-bc: var(--bs-river-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-dusk {
+    --bs-bc: var(--bs-dusk-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-heather {
+    --bs-bc: var(--bs-heather-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-rose {
+    --bs-bc: var(--bs-rose-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-ivy {
+    --bs-bc: var(--bs-ivy-bg);
     border-color: var(--bs-bc);
   }
   .border-brick {
     --bs-bc: var(--bs-brick-bg);
+    border-color: var(--bs-bc);
+  }
+  .border-slate {
+    --bs-bc: var(--bs-slate-bg);
     border-color: var(--bs-bc);
   }
   .border-bg {
@@ -12075,12 +12410,52 @@
     --bs-bc: var(--bs-leaf-border);
     border-color: var(--bs-bc);
   }
-  .border-subtle-slate {
-    --bs-bc: var(--bs-slate-border);
+  .border-subtle-plane {
+    --bs-bc: var(--bs-plane-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-canopy {
+    --bs-bc: var(--bs-canopy-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-park {
+    --bs-bc: var(--bs-park-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-pond {
+    --bs-bc: var(--bs-pond-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-sky {
+    --bs-bc: var(--bs-sky-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-river {
+    --bs-bc: var(--bs-river-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-dusk {
+    --bs-bc: var(--bs-dusk-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-heather {
+    --bs-bc: var(--bs-heather-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-rose {
+    --bs-bc: var(--bs-rose-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-ivy {
+    --bs-bc: var(--bs-ivy-border);
     border-color: var(--bs-bc);
   }
   .border-subtle-brick {
     --bs-bc: var(--bs-brick-border);
+    border-color: var(--bs-bc);
+  }
+  .border-subtle-slate {
+    --bs-bc: var(--bs-slate-border);
     border-color: var(--bs-bc);
   }
   .border-keyline {
@@ -13432,12 +13807,52 @@
     --bs-fg: var(--bs-leaf-fg);
     color: var(--bs-fg);
   }
-  .fg-slate {
-    --bs-fg: var(--bs-slate-fg);
+  .fg-plane {
+    --bs-fg: var(--bs-plane-fg);
+    color: var(--bs-fg);
+  }
+  .fg-canopy {
+    --bs-fg: var(--bs-canopy-fg);
+    color: var(--bs-fg);
+  }
+  .fg-park {
+    --bs-fg: var(--bs-park-fg);
+    color: var(--bs-fg);
+  }
+  .fg-pond {
+    --bs-fg: var(--bs-pond-fg);
+    color: var(--bs-fg);
+  }
+  .fg-sky {
+    --bs-fg: var(--bs-sky-fg);
+    color: var(--bs-fg);
+  }
+  .fg-river {
+    --bs-fg: var(--bs-river-fg);
+    color: var(--bs-fg);
+  }
+  .fg-dusk {
+    --bs-fg: var(--bs-dusk-fg);
+    color: var(--bs-fg);
+  }
+  .fg-heather {
+    --bs-fg: var(--bs-heather-fg);
+    color: var(--bs-fg);
+  }
+  .fg-rose {
+    --bs-fg: var(--bs-rose-fg);
+    color: var(--bs-fg);
+  }
+  .fg-ivy {
+    --bs-fg: var(--bs-ivy-fg);
     color: var(--bs-fg);
   }
   .fg-brick {
     --bs-fg: var(--bs-brick-fg);
+    color: var(--bs-fg);
+  }
+  .fg-slate {
+    --bs-fg: var(--bs-slate-fg);
     color: var(--bs-fg);
   }
   .fg-body {
@@ -13512,12 +13927,52 @@
     --bs-fg: var(--bs-leaf-fg-emphasis);
     color: var(--bs-fg);
   }
-  .fg-emphasis-slate {
-    --bs-fg: var(--bs-slate-fg-emphasis);
+  .fg-emphasis-plane {
+    --bs-fg: var(--bs-plane-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-canopy {
+    --bs-fg: var(--bs-canopy-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-park {
+    --bs-fg: var(--bs-park-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-pond {
+    --bs-fg: var(--bs-pond-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-sky {
+    --bs-fg: var(--bs-sky-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-river {
+    --bs-fg: var(--bs-river-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-dusk {
+    --bs-fg: var(--bs-dusk-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-heather {
+    --bs-fg: var(--bs-heather-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-rose {
+    --bs-fg: var(--bs-rose-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-ivy {
+    --bs-fg: var(--bs-ivy-fg-emphasis);
     color: var(--bs-fg);
   }
   .fg-emphasis-brick {
     --bs-fg: var(--bs-brick-fg-emphasis);
+    color: var(--bs-fg);
+  }
+  .fg-emphasis-slate {
+    --bs-fg: var(--bs-slate-fg-emphasis);
     color: var(--bs-fg);
   }
   .fg-contrast-primary {
@@ -13556,12 +14011,52 @@
     --bs-fg: var(--bs-leaf-contrast);
     color: var(--bs-fg);
   }
-  .fg-contrast-slate {
-    --bs-fg: var(--bs-slate-contrast);
+  .fg-contrast-plane {
+    --bs-fg: var(--bs-plane-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-canopy {
+    --bs-fg: var(--bs-canopy-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-park {
+    --bs-fg: var(--bs-park-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-pond {
+    --bs-fg: var(--bs-pond-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-sky {
+    --bs-fg: var(--bs-sky-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-river {
+    --bs-fg: var(--bs-river-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-dusk {
+    --bs-fg: var(--bs-dusk-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-heather {
+    --bs-fg: var(--bs-heather-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-rose {
+    --bs-fg: var(--bs-rose-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-ivy {
+    --bs-fg: var(--bs-ivy-contrast);
     color: var(--bs-fg);
   }
   .fg-contrast-brick {
     --bs-fg: var(--bs-brick-contrast);
+    color: var(--bs-fg);
+  }
+  .fg-contrast-slate {
+    --bs-fg: var(--bs-slate-contrast);
     color: var(--bs-fg);
   }
   .fg-opacity-10 {
@@ -13673,27 +14168,27 @@
     text-underline-offset: 0.375em;
   }
   .underline-primary {
-    --bs-underline-color: var(--bs-leaf-fg);
+    --bs-underline-color: var(--bs-sky-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-accent {
-    --bs-underline-color: light-dark(var(--bs-canopy-800), var(--bs-canopy-400));
+    --bs-underline-color: var(--bs-heather-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-success {
-    --bs-underline-color: light-dark(var(--bs-park-600), var(--bs-park-400));
+    --bs-underline-color: var(--bs-park-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-danger {
-    --bs-underline-color: light-dark(var(--bs-ivy-600), var(--bs-ivy-400));
+    --bs-underline-color: var(--bs-ivy-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-warning {
-    --bs-underline-color: light-dark(var(--bs-plane-700), var(--bs-plane-400));
+    --bs-underline-color: var(--bs-plane-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-info {
-    --bs-underline-color: light-dark(var(--bs-sky-700), var(--bs-sky-400));
+    --bs-underline-color: var(--bs-river-fg);
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-inverse {
@@ -13708,12 +14203,52 @@
     --bs-underline-color: light-dark(var(--bs-leaf-600), var(--bs-leaf-400));
     text-decoration-color: var(--bs-underline-color);
   }
-  .underline-slate {
-    --bs-underline-color: light-dark(var(--bs-slate-500), var(--bs-slate-200));
+  .underline-plane {
+    --bs-underline-color: light-dark(var(--bs-plane-700), var(--bs-plane-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-canopy {
+    --bs-underline-color: light-dark(var(--bs-canopy-800), var(--bs-canopy-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-park {
+    --bs-underline-color: light-dark(var(--bs-park-600), var(--bs-park-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-pond {
+    --bs-underline-color: light-dark(var(--bs-pond-600), var(--bs-pond-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-sky {
+    --bs-underline-color: light-dark(var(--bs-sky-700), var(--bs-sky-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-river {
+    --bs-underline-color: light-dark(var(--bs-river-600), var(--bs-river-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-dusk {
+    --bs-underline-color: light-dark(var(--bs-dusk-600), var(--bs-dusk-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-heather {
+    --bs-underline-color: light-dark(var(--bs-heather-600), var(--bs-heather-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-rose {
+    --bs-underline-color: light-dark(var(--bs-rose-600), var(--bs-rose-400));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-ivy {
+    --bs-underline-color: light-dark(var(--bs-ivy-600), var(--bs-ivy-400));
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-brick {
     --bs-underline-color: light-dark(var(--bs-brick-500), var(--bs-brick-300));
+    text-decoration-color: var(--bs-underline-color);
+  }
+  .underline-slate {
+    --bs-underline-color: light-dark(var(--bs-slate-500), var(--bs-slate-200));
     text-decoration-color: var(--bs-underline-color);
   }
   .underline-opacity-10 {
@@ -13842,12 +14377,52 @@
     --bs-bg: var(--bs-leaf-bg);
     background-color: var(--bs-bg);
   }
-  .bg-slate {
-    --bs-bg: var(--bs-slate-bg);
+  .bg-plane {
+    --bs-bg: var(--bs-plane-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-canopy {
+    --bs-bg: var(--bs-canopy-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-park {
+    --bs-bg: var(--bs-park-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-pond {
+    --bs-bg: var(--bs-pond-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-sky {
+    --bs-bg: var(--bs-sky-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-river {
+    --bs-bg: var(--bs-river-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-dusk {
+    --bs-bg: var(--bs-dusk-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-heather {
+    --bs-bg: var(--bs-heather-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-rose {
+    --bs-bg: var(--bs-rose-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-ivy {
+    --bs-bg: var(--bs-ivy-bg);
     background-color: var(--bs-bg);
   }
   .bg-brick {
     --bs-bg: var(--bs-brick-bg);
+    background-color: var(--bs-bg);
+  }
+  .bg-slate {
+    --bs-bg: var(--bs-slate-bg);
     background-color: var(--bs-bg);
   }
   .bg-body {
@@ -13922,12 +14497,52 @@
     --bs-bg: var(--bs-leaf-bg-subtle);
     background-color: var(--bs-bg);
   }
-  .bg-subtle-slate {
-    --bs-bg: var(--bs-slate-bg-subtle);
+  .bg-subtle-plane {
+    --bs-bg: var(--bs-plane-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-canopy {
+    --bs-bg: var(--bs-canopy-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-park {
+    --bs-bg: var(--bs-park-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-pond {
+    --bs-bg: var(--bs-pond-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-sky {
+    --bs-bg: var(--bs-sky-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-river {
+    --bs-bg: var(--bs-river-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-dusk {
+    --bs-bg: var(--bs-dusk-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-heather {
+    --bs-bg: var(--bs-heather-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-rose {
+    --bs-bg: var(--bs-rose-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-ivy {
+    --bs-bg: var(--bs-ivy-bg-subtle);
     background-color: var(--bs-bg);
   }
   .bg-subtle-brick {
     --bs-bg: var(--bs-brick-bg-subtle);
+    background-color: var(--bs-bg);
+  }
+  .bg-subtle-slate {
+    --bs-bg: var(--bs-slate-bg-subtle);
     background-color: var(--bs-bg);
   }
   .bg-muted-primary {
@@ -13966,12 +14581,52 @@
     --bs-bg: var(--bs-leaf-bg-muted);
     background-color: var(--bs-bg);
   }
-  .bg-muted-slate {
-    --bs-bg: var(--bs-slate-bg-muted);
+  .bg-muted-plane {
+    --bs-bg: var(--bs-plane-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-canopy {
+    --bs-bg: var(--bs-canopy-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-park {
+    --bs-bg: var(--bs-park-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-pond {
+    --bs-bg: var(--bs-pond-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-sky {
+    --bs-bg: var(--bs-sky-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-river {
+    --bs-bg: var(--bs-river-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-dusk {
+    --bs-bg: var(--bs-dusk-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-heather {
+    --bs-bg: var(--bs-heather-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-rose {
+    --bs-bg: var(--bs-rose-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-ivy {
+    --bs-bg: var(--bs-ivy-bg-muted);
     background-color: var(--bs-bg);
   }
   .bg-muted-brick {
     --bs-bg: var(--bs-brick-bg-muted);
+    background-color: var(--bs-bg);
+  }
+  .bg-muted-slate {
+    --bs-bg: var(--bs-slate-bg-muted);
     background-color: var(--bs-bg);
   }
   .bg-opacity-10 {
@@ -19710,76 +20365,124 @@
   --bs-primary-contrast: var(--bs-leaf-contrast);
 }
 
+[data-primary=plane] {
+  --bs-primary-base: var(--bs-plane-base);
+  --bs-primary-fg: var(--bs-plane-fg);
+  --bs-primary-fg-emphasis: var(--bs-plane-fg-emphasis);
+  --bs-primary-bg: var(--bs-plane-bg);
+  --bs-primary-bg-subtle: var(--bs-plane-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-plane-bg-muted);
+  --bs-primary-border: var(--bs-plane-border);
+  --bs-primary-focus-ring: var(--bs-plane-focus-ring);
+  --bs-primary-contrast: var(--bs-plane-contrast);
+}
+
 [data-primary=canopy] {
-  --bs-primary-base: var(--bs-accent-base);
-  --bs-primary-fg: var(--bs-accent-fg);
-  --bs-primary-fg-emphasis: var(--bs-accent-fg-emphasis);
-  --bs-primary-bg: var(--bs-accent-bg);
-  --bs-primary-bg-subtle: var(--bs-accent-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-accent-bg-muted);
-  --bs-primary-border: var(--bs-accent-border);
-  --bs-primary-focus-ring: var(--bs-accent-focus-ring);
-  --bs-primary-contrast: var(--bs-accent-contrast);
+  --bs-primary-base: var(--bs-canopy-base);
+  --bs-primary-fg: var(--bs-canopy-fg);
+  --bs-primary-fg-emphasis: var(--bs-canopy-fg-emphasis);
+  --bs-primary-bg: var(--bs-canopy-bg);
+  --bs-primary-bg-subtle: var(--bs-canopy-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-canopy-bg-muted);
+  --bs-primary-border: var(--bs-canopy-border);
+  --bs-primary-focus-ring: var(--bs-canopy-focus-ring);
+  --bs-primary-contrast: var(--bs-canopy-contrast);
 }
 
 [data-primary=park] {
-  --bs-primary-base: var(--bs-success-base);
-  --bs-primary-fg: var(--bs-success-fg);
-  --bs-primary-fg-emphasis: var(--bs-success-fg-emphasis);
-  --bs-primary-bg: var(--bs-success-bg);
-  --bs-primary-bg-subtle: var(--bs-success-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-success-bg-muted);
-  --bs-primary-border: var(--bs-success-border);
-  --bs-primary-focus-ring: var(--bs-success-focus-ring);
-  --bs-primary-contrast: var(--bs-success-contrast);
+  --bs-primary-base: var(--bs-park-base);
+  --bs-primary-fg: var(--bs-park-fg);
+  --bs-primary-fg-emphasis: var(--bs-park-fg-emphasis);
+  --bs-primary-bg: var(--bs-park-bg);
+  --bs-primary-bg-subtle: var(--bs-park-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-park-bg-muted);
+  --bs-primary-border: var(--bs-park-border);
+  --bs-primary-focus-ring: var(--bs-park-focus-ring);
+  --bs-primary-contrast: var(--bs-park-contrast);
 }
 
-[data-primary=ivy] {
-  --bs-primary-base: var(--bs-danger-base);
-  --bs-primary-fg: var(--bs-danger-fg);
-  --bs-primary-fg-emphasis: var(--bs-danger-fg-emphasis);
-  --bs-primary-bg: var(--bs-danger-bg);
-  --bs-primary-bg-subtle: var(--bs-danger-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-danger-bg-muted);
-  --bs-primary-border: var(--bs-danger-border);
-  --bs-primary-focus-ring: var(--bs-danger-focus-ring);
-  --bs-primary-contrast: var(--bs-danger-contrast);
-}
-
-[data-primary=plane] {
-  --bs-primary-base: var(--bs-warning-base);
-  --bs-primary-fg: var(--bs-warning-fg);
-  --bs-primary-fg-emphasis: var(--bs-warning-fg-emphasis);
-  --bs-primary-bg: var(--bs-warning-bg);
-  --bs-primary-bg-subtle: var(--bs-warning-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-warning-bg-muted);
-  --bs-primary-border: var(--bs-warning-border);
-  --bs-primary-focus-ring: var(--bs-warning-focus-ring);
-  --bs-primary-contrast: var(--bs-warning-contrast);
+[data-primary=pond] {
+  --bs-primary-base: var(--bs-pond-base);
+  --bs-primary-fg: var(--bs-pond-fg);
+  --bs-primary-fg-emphasis: var(--bs-pond-fg-emphasis);
+  --bs-primary-bg: var(--bs-pond-bg);
+  --bs-primary-bg-subtle: var(--bs-pond-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-pond-bg-muted);
+  --bs-primary-border: var(--bs-pond-border);
+  --bs-primary-focus-ring: var(--bs-pond-focus-ring);
+  --bs-primary-contrast: var(--bs-pond-contrast);
 }
 
 [data-primary=sky] {
-  --bs-primary-base: var(--bs-info-base);
-  --bs-primary-fg: var(--bs-info-fg);
-  --bs-primary-fg-emphasis: var(--bs-info-fg-emphasis);
-  --bs-primary-bg: var(--bs-info-bg);
-  --bs-primary-bg-subtle: var(--bs-info-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-info-bg-muted);
-  --bs-primary-border: var(--bs-info-border);
-  --bs-primary-focus-ring: var(--bs-info-focus-ring);
-  --bs-primary-contrast: var(--bs-info-contrast);
+  --bs-primary-base: var(--bs-sky-base);
+  --bs-primary-fg: var(--bs-sky-fg);
+  --bs-primary-fg-emphasis: var(--bs-sky-fg-emphasis);
+  --bs-primary-bg: var(--bs-sky-bg);
+  --bs-primary-bg-subtle: var(--bs-sky-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-sky-bg-muted);
+  --bs-primary-border: var(--bs-sky-border);
+  --bs-primary-focus-ring: var(--bs-sky-focus-ring);
+  --bs-primary-contrast: var(--bs-sky-contrast);
 }
 
-[data-primary=slate] {
-  --bs-primary-base: var(--bs-slate-base);
-  --bs-primary-fg: var(--bs-slate-fg);
-  --bs-primary-fg-emphasis: var(--bs-slate-fg-emphasis);
-  --bs-primary-bg: var(--bs-slate-bg);
-  --bs-primary-bg-subtle: var(--bs-slate-bg-subtle);
-  --bs-primary-bg-muted: var(--bs-slate-bg-muted);
-  --bs-primary-border: var(--bs-slate-border);
-  --bs-primary-focus-ring: var(--bs-slate-focus-ring);
-  --bs-primary-contrast: var(--bs-slate-contrast);
+[data-primary=river] {
+  --bs-primary-base: var(--bs-river-base);
+  --bs-primary-fg: var(--bs-river-fg);
+  --bs-primary-fg-emphasis: var(--bs-river-fg-emphasis);
+  --bs-primary-bg: var(--bs-river-bg);
+  --bs-primary-bg-subtle: var(--bs-river-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-river-bg-muted);
+  --bs-primary-border: var(--bs-river-border);
+  --bs-primary-focus-ring: var(--bs-river-focus-ring);
+  --bs-primary-contrast: var(--bs-river-contrast);
+}
+
+[data-primary=dusk] {
+  --bs-primary-base: var(--bs-dusk-base);
+  --bs-primary-fg: var(--bs-dusk-fg);
+  --bs-primary-fg-emphasis: var(--bs-dusk-fg-emphasis);
+  --bs-primary-bg: var(--bs-dusk-bg);
+  --bs-primary-bg-subtle: var(--bs-dusk-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-dusk-bg-muted);
+  --bs-primary-border: var(--bs-dusk-border);
+  --bs-primary-focus-ring: var(--bs-dusk-focus-ring);
+  --bs-primary-contrast: var(--bs-dusk-contrast);
+}
+
+[data-primary=heather] {
+  --bs-primary-base: var(--bs-heather-base);
+  --bs-primary-fg: var(--bs-heather-fg);
+  --bs-primary-fg-emphasis: var(--bs-heather-fg-emphasis);
+  --bs-primary-bg: var(--bs-heather-bg);
+  --bs-primary-bg-subtle: var(--bs-heather-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-heather-bg-muted);
+  --bs-primary-border: var(--bs-heather-border);
+  --bs-primary-focus-ring: var(--bs-heather-focus-ring);
+  --bs-primary-contrast: var(--bs-heather-contrast);
+}
+
+[data-primary=rose] {
+  --bs-primary-base: var(--bs-rose-base);
+  --bs-primary-fg: var(--bs-rose-fg);
+  --bs-primary-fg-emphasis: var(--bs-rose-fg-emphasis);
+  --bs-primary-bg: var(--bs-rose-bg);
+  --bs-primary-bg-subtle: var(--bs-rose-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-rose-bg-muted);
+  --bs-primary-border: var(--bs-rose-border);
+  --bs-primary-focus-ring: var(--bs-rose-focus-ring);
+  --bs-primary-contrast: var(--bs-rose-contrast);
+}
+
+[data-primary=ivy] {
+  --bs-primary-base: var(--bs-ivy-base);
+  --bs-primary-fg: var(--bs-ivy-fg);
+  --bs-primary-fg-emphasis: var(--bs-ivy-fg-emphasis);
+  --bs-primary-bg: var(--bs-ivy-bg);
+  --bs-primary-bg-subtle: var(--bs-ivy-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-ivy-bg-muted);
+  --bs-primary-border: var(--bs-ivy-border);
+  --bs-primary-focus-ring: var(--bs-ivy-focus-ring);
+  --bs-primary-contrast: var(--bs-ivy-contrast);
 }
 
 [data-primary=brick] {
@@ -19792,4 +20495,16 @@
   --bs-primary-border: var(--bs-brick-border);
   --bs-primary-focus-ring: var(--bs-brick-focus-ring);
   --bs-primary-contrast: var(--bs-brick-contrast);
+}
+
+[data-primary=slate] {
+  --bs-primary-base: var(--bs-slate-base);
+  --bs-primary-fg: var(--bs-slate-fg);
+  --bs-primary-fg-emphasis: var(--bs-slate-fg-emphasis);
+  --bs-primary-bg: var(--bs-slate-bg);
+  --bs-primary-bg-subtle: var(--bs-slate-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-slate-bg-muted);
+  --bs-primary-border: var(--bs-slate-border);
+  --bs-primary-focus-ring: var(--bs-slate-focus-ring);
+  --bs-primary-contrast: var(--bs-slate-contrast);
 }

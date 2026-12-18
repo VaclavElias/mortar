@@ -7,7 +7,7 @@ namespace Mortar.Web.Components.Shared;
 /// </summary>
 public partial class UserMenu(UserSettingsService settingsService, NavigationManager navigation) : CancellableComponent
 {
-    private Colour _primaryColour = Colour.Leaf;
+    private Colour _primaryColour = UserSettings.DefaultPrimaryColour;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -21,12 +21,12 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
         if (AuthenticationState is null || (await AuthenticationState).User.GetUserId() is null) return;
 
         var settings = await settingsService.GetAsync(DisposalToken);
-        _primaryColour = settings.PrimaryColour ?? Colour.Leaf;
+        _primaryColour = settings.PrimaryColour ?? UserSettings.DefaultPrimaryColour;
     }
 
     private async Task SetPrimaryColourAsync(Colour? colour)
     {
-        await settingsService.SetPrimaryColourAsync(colour is Colour.Leaf ? null : colour, DisposalToken);
+        await settingsService.SetPrimaryColourAsync(colour == UserSettings.DefaultPrimaryColour ? null : colour, DisposalToken);
 
         // Nothing was stored for a read-only user, and loading the page again would take the message that says so with it.
         if (IsReadOnly) return;

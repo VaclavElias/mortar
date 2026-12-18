@@ -2,70 +2,89 @@
 // `npm run css` in src/Mortar.Web writes it to wwwroot/css/mortar.css and mortar.min.css, which are committed,
 // so the app builds and runs without Node. Change this file, never the compiled ones.
 
+@use "sass:map";
 @use "themes";
 
-// Each colour gets the ramp Bootstrap builds for its own (--bs-leaf-025 to --bs-leaf-975), and each theme picks
-// its light and dark stops from one. Secondary and inverse are not named, so they stay Bootstrap's greys.
-// Leaf, slate and brick are themes of Mortar's own. Leaf is always orange, so a project can stay orange when
-// the user's main colour is another; the primary role follows it until the user picks one (see below).
+// Mortar's colours, by the names of the Colour enum in lower case; the build fails when the two differ.
+// They began with London in autumn and go round the wheel as Bootstrap's own do, each with the name of
+// Bootstrap's nearest beside it. Bootstrap's violet, yellow and pewter have none: each would sit too close
+// to a neighbour to tell apart on a badge. Each colour gets the ramp Bootstrap builds for its own
+// (--bs-leaf-025 to --bs-leaf-975); Bootstrap's ramps stay beside them.
+$colours: (
+  "leaf": #e8751a, // orange
+  "plane": #f2c230, // amber
+  "canopy": #a6c936, // lime
+  "park": #4e9a3b, // green
+  "pond": #2a9d8f, // teal
+  "sky": #5ba4cf, // cyan
+  "river": #2f6fb5, // blue
+  "dusk": #5a5fc7, // indigo
+  "heather": #8f5fb8, // purple
+  "rose": #d6568f, // pink
+  "ivy": #d7263d, // red
+  "brick": #8a5a3c, // brown
+  "slate": #3a474e // gray
+);
+
+// Every colour is a theme of its own name (theme-leaf), which is what paints something a user coloured.
+// A theme takes Bootstrap's stops from its ramp, except the few that do not read well in its colour:
+// dark text on the light colours, and other stops for the foreground of the pale and the dark ones.
+$colour-themes: (
+  "leaf": themes.from-ramp("leaf"),
+  "plane": themes.from-ramp("plane", (
+    "fg": light-dark(var(--plane-700), var(--plane-400)),
+    "contrast": var(--gray-900)
+  )),
+  "canopy": themes.from-ramp("canopy", (
+    "fg": light-dark(var(--canopy-800), var(--canopy-400)),
+    "contrast": var(--gray-900)
+  )),
+  "park": themes.from-ramp("park"),
+  "pond": themes.from-ramp("pond"),
+  "sky": themes.from-ramp("sky", (
+    "fg": light-dark(var(--sky-700), var(--sky-400)),
+    "contrast": var(--gray-900)
+  )),
+  "river": themes.from-ramp("river"),
+  "dusk": themes.from-ramp("dusk"),
+  "heather": themes.from-ramp("heather"),
+  "rose": themes.from-ramp("rose"),
+  "ivy": themes.from-ramp("ivy"),
+  "brick": themes.from-ramp("brick", (
+    "fg": light-dark(var(--brick-500), var(--brick-300)),
+    "border": light-dark(var(--brick-300), var(--brick-400))
+  )),
+  "slate": themes.from-ramp("slate", (
+    "fg": light-dark(var(--slate-500), var(--slate-200)),
+    "bg-subtle": light-dark(var(--slate-100), var(--slate-700)),
+    "bg-muted": light-dark(var(--slate-200), var(--slate-600)),
+    "border": light-dark(var(--slate-300), var(--slate-300))
+  ))
+);
+
+// Bootstrap's roles, each following one of the colours, token by token. The interface uses a role (theme-primary,
+// theme-danger), so giving a role another colour is a change to this map alone. Secondary and inverse are not
+// named, so they stay Bootstrap's greys. The primary role is the main colour until the user picks one (see below);
+// UserSettings.DefaultPrimaryColour names the same colour.
+$roles: (
+  "primary": "sky",
+  "accent": "heather",
+  "success": "park",
+  "danger": "ivy",
+  "warning": "plane",
+  "info": "river"
+);
+
 @use "bootstrap/scss/bootstrap" with (
-  $colors: (
-    "leaf": #e8751a,
-    "canopy": #a6c936,
-    "park": #4e9a3b,
-    "ivy": #d7263d,
-    "plane": #f2c230,
-    "sky": #5ba4cf,
-    "slate": #3a474e,
-    "brick": #8a5a3c
-  ),
-  $theme-colors: (
-    "primary": themes.from-theme("leaf"),
-    "accent": themes.from-ramp("canopy", (
-      "fg": light-dark(var(--canopy-800), var(--canopy-400)),
-      "contrast": var(--gray-900)
-    )),
-    "success": themes.from-ramp("park"),
-    "danger": themes.from-ramp("ivy"),
-    "warning": themes.from-ramp("plane", (
-      "fg": light-dark(var(--plane-700), var(--plane-400)),
-      "contrast": var(--gray-900)
-    )),
-    "info": themes.from-ramp("sky", (
-      "fg": light-dark(var(--sky-700), var(--sky-400)),
-      "contrast": var(--gray-900)
-    )),
-    "leaf": themes.from-ramp("leaf"),
-    "slate": themes.from-ramp("slate", (
-      "fg": light-dark(var(--slate-500), var(--slate-200)),
-      "bg-subtle": light-dark(var(--slate-100), var(--slate-700)),
-      "bg-muted": light-dark(var(--slate-200), var(--slate-600)),
-      "border": light-dark(var(--slate-300), var(--slate-300))
-    )),
-    "brick": themes.from-ramp("brick", (
-      "fg": light-dark(var(--brick-500), var(--brick-300)),
-      "border": light-dark(var(--brick-300), var(--brick-400))
-    ))
-  )
+  $colors: $colours,
+  $theme-colors: map.merge(themes.for-roles($roles), $colour-themes)
 );
 
 // The user's own main colour: App.razor puts its name on <html>, and the primary role follows that colour's theme.
-// The names are the Colour enum's, in lower case. Leaf is the default, and has a rule for an element inside a
-// page of another colour.
-$primary-choices: (
-  "leaf": "leaf",
-  "canopy": "accent",
-  "park": "success",
-  "ivy": "danger",
-  "plane": "warning",
-  "sky": "info",
-  "slate": "slate",
-  "brick": "brick"
-);
-
-@each $colour, $theme in $primary-choices {
+// The default has a rule too, for an element inside a page of another colour.
+@each $colour in map.keys($colours) {
   [data-primary=#{$colour}] {
-    @each $key, $value in themes.from-theme($theme) {
+    @each $key, $value in themes.from-theme($colour) {
       --primary-#{$key}: #{$value};
     }
   }

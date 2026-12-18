@@ -21,7 +21,7 @@
   @return map.merge($theme, $overrides);
 }
 
-// A theme that follows another one, token by token: the primary role follows leaf, or the colour the user picked.
+// A theme that follows another one, token by token: a role follows the colour it is given.
 @function from-theme($theme) {
   $tokens: ();
 
@@ -30,4 +30,15 @@
   }
 
   @return $tokens;
+}
+
+// The themes of the roles, from a map of each role's colour, such as ("primary": "sky").
+@function for-roles($roles) {
+  $themes: ();
+
+  @each $role, $colour in $roles {
+    $themes: map.set($themes, $role, from-theme($colour));
+  }
+
+  @return $themes;
 }

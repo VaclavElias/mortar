@@ -64,6 +64,20 @@ const files = {
   'mortar.min.css': withRepositoryLineEndings(minified.code.toString())
 }
 
+// Every value of the Colour enum needs its theme and its main-colour rule, or what a user coloured is not painted.
+const enumSource = fs.readFileSync(path.join(projectDirectory, '..', 'Mortar.Domain', 'Colour.cs'), 'utf8')
+const enumBody = enumSource.slice(enumSource.indexOf('{', enumSource.indexOf('enum Colour')) + 1, enumSource.lastIndexOf('}'))
+const colours = enumBody.split(',').map(name => name.trim().toLowerCase()).filter(name => name !== '')
+const unpainted = colours.filter(colour => !prefixed.css.includes(`.theme-${colour} {`) || !prefixed.css.includes(`[data-primary=${colour}] {`))
+
+if (colours.length === 0 || unpainted.length > 0) {
+  console.error(`Styles/custom.scss has no colour for these values of the Colour enum: ${unpainted.join(', ') || 'none was read from Colour.cs'}.`)
+  process.exit(1)
+}
+
+// A checkout may have either line ending, so the comparison takes no notice of them.
+const withoutCarriageReturns = text => text.replace(/\r\n/g, '\n')
+
 let isStale = false
 
 for (const [name, content] of Object.entries(files)) {
@@ -73,7 +87,7 @@ for (const [name, content] of Object.entries(files)) {
     fs.mkdirSync(outputDirectory, { recursive: true })
     fs.writeFileSync(file, content)
     console.log(`${name}: ${(Buffer.byteLength(content) / 1024).toFixed(0)} KB`)
-  } else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content) {
+  } else if (!fs.existsSync(file) || withoutCarriageReturns(fs.readFileSync(file, 'utf8')) !== withoutCarriageReturns(content)) {
     console.error(`${name} is not what Styles/custom.scss gives: run "npm run css" and commit the result.`)
     isStale = true
   }

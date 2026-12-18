@@ -23,11 +23,11 @@
     </section>
 
     <section class="vstack gap-5" aria-label="Colours">
-        <h2 class="fs-lg fw-semibold mb-0">Colours a user picks</h2>
+        <h2 class="fs-lg fw-semibold mb-0">Colours a user picks, for a project, a label and the main colour</h2>
 
         @foreach (var colour in Enum.GetValues<Colour>())
         {
-            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), RampOf(colour), $"Colour.{colour}"))
+            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), colour.Key(), $"Colour.{colour}"))
         }
     </section>
 
@@ -38,7 +38,7 @@
         <div class="d-flex flex-wrap gap-5">
             @foreach (var colour in Enum.GetValues<Colour>())
             {
-                <div class="hstack gap-3 p-4 border rounded-5 bg-body theme-primary" data-primary="@RampOf(colour)">
+                <div class="hstack gap-3 p-4 border rounded-5 bg-body theme-primary" data-primary="@colour.Key()">
                     <button type="button" class="btn-solid">@colour.DisplayName()</button>
                     <button type="button" class="btn-outline">Outline</button>
                     <span class="badge badge-subtle">Subtle</span>
@@ -49,10 +49,16 @@
 </div>
 
 @code {
-    // The roles that are not one of the user's colours. The other five are in the list of colours, by ThemeClass().
+    // Bootstrap's roles, which the interface uses. The colour each follows is the $roles map of Styles/custom.scss,
+    // said again here for the reader; the page paints whatever the stylesheet has.
     private static readonly Swatch[] _roles =
     [
-        new("Primary", "theme-primary", null, "The interface; follows the user's main colour"),
+        new("Primary", "theme-primary", null, "Sky blue, or the user's main colour"),
+        new("Accent", "theme-accent", null, "Purple"),
+        new("Success", "theme-success", null, "Green"),
+        new("Danger", "theme-danger", null, "Red"),
+        new("Warning", "theme-warning", null, "Gold"),
+        new("Info", "theme-info", null, "Blue"),
         new("Secondary", "theme-secondary", null, "Bootstrap's grey"),
         new("Inverse", "theme-inverse", null, "Bootstrap's own, dark on light and light on dark")
     ];
@@ -60,9 +66,6 @@
     private static readonly string[] _stops = ["025", "050", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950", "975"];
 
     private static readonly string[] _tokens = ["base", "bg", "bg-muted", "bg-subtle", "border", "fg", "fg-emphasis", "contrast", "focus-ring"];
-
-    // The name of a colour's ramp and of its main-colour choice, such as "leaf" in --bs-leaf-500.
-    private static string RampOf(Colour colour) => colour.ToString().ToLowerInvariant();
 
     private RenderFragment Sample(Swatch swatch) =>
         @<section class="vstack gap-4 p-5 border rounded-5 bg-body @swatch.ThemeClass" aria-label="@swatch.Name">
@@ -104,23 +107,27 @@
                 <span class="chip active">Chosen</span>
             </div>
 
-            <div class="row g-4">
-                <div class="md:col-4">
-                    <div class="card h-100">
-                        <div class="card-header">Card</div>
-                        <div class="card-body">The header in the colour.</div>
+            @* The cards and the alert are shown for a colour only: a role is one of the colours below. *@
+            @if (swatch.Ramp is not null)
+            {
+                <div class="row g-4">
+                    <div class="md:col-4">
+                        <div class="card h-100">
+                            <div class="card-header">Card</div>
+                            <div class="card-body">The header in the colour.</div>
+                        </div>
+                    </div>
+                    <div class="md:col-4">
+                        <div class="card card-subtle h-100">
+                            <div class="card-header">Subtle card</div>
+                            <div class="card-body">The header tinted.</div>
+                        </div>
+                    </div>
+                    <div class="md:col-4">
+                        <div class="alert h-100 mb-0" role="note">An alert, with <a href="theme" class="alert-link">a link</a></div>
                     </div>
                 </div>
-                <div class="md:col-4">
-                    <div class="card card-subtle h-100">
-                        <div class="card-header">Subtle card</div>
-                        <div class="card-body">The header tinted.</div>
-                    </div>
-                </div>
-                <div class="md:col-4">
-                    <div class="alert h-100 mb-0" role="note">An alert, with <a href="theme" class="alert-link">a link</a></div>
-                </div>
-            </div>
+            }
         </section>;
 
     /// <summary>

@@ -38,10 +38,3 @@
     background-color: var(--bs-primary-bg-subtle);
     outline: 1px dashed var(--bs-primary-border);
 }
-
-/* A theme class on a card header paints it solid; a project's colour is only a tint, with the icon in the colour. */
-.card-header-tint {
-    color: var(--bs-theme-fg);
-    background-color: var(--bs-theme-bg-subtle);
-    border-bottom-color: var(--bs-theme-border);
-}

@@ -6,6 +6,11 @@ namespace Mortar.Domain;
 public class UserSettings
 {
     /// <summary>
+    /// Mortar's own main colour, which the primary role of <c>Styles/custom.scss</c> follows too.
+    /// </summary>
+    public static Colour DefaultPrimaryColour => Colour.Sky;
+
+    /// <summary>
     /// The colour of the main buttons and of everything else that takes the primary colour; <c>null</c> is Mortar's own.
     /// </summary>
     public Colour? PrimaryColour { get; set; }
