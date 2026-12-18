@@ -1,5 +1,5 @@
 /* The autumn season: the colours and sizes of its artwork (Components/Seasons). App.razor links this file
-   only while the season is on. Every colour is a stop of palette.css, so light and dark both work. */
+   only while the season is on. Every colour is a stop of a ramp from Styles/custom.scss, so light and dark both work. */
 
 /* Sizes of the scene behind a page; Bootstrap has no class for these. */
 .autumn-backdrop {

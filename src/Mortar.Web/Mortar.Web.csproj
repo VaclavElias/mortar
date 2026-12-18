@@ -14,6 +14,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- npm's files, for compiling the stylesheet (Styles/custom.scss): the web SDK would publish them as content. -->
+    <Content Remove="package.json;package-lock.json" />
+    <None Include="package.json;package-lock.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Mortar.Services\Mortar.Services.csproj" />
   </ItemGroup>
 

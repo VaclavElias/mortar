@@ -1,0 +1,130 @@
+@page "/theme"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+@* Every theme colour at a glance, on what Mortar paints with one: buttons, badges, chips, cards and an alert.
+   Nothing links here; it is for whoever works on the colours in Styles/custom.scss, signed in or not, and it
+   reads nothing of a user's. The switch in the corner shows the other mode. *@
+<PageTitle>Theme - Mortar</PageTitle>
+
+<div class="vstack gap-7 text-start">
+    <PageHeader Title="Theme" Class="mb-0">
+        <span class="fg-3 fs-sm">Mortar's colours, from <code>Styles/custom.scss</code></span>
+    </PageHeader>
+
+    <section class="vstack gap-5" aria-label="Roles">
+        <h2 class="fs-lg fw-semibold mb-0">Roles</h2>
+
+        @foreach (var role in _roles)
+        {
+            @Sample(role)
+        }
+    </section>
+
+    <section class="vstack gap-5" aria-label="Colours">
+        <h2 class="fs-lg fw-semibold mb-0">Colours a user picks</h2>
+
+        @foreach (var colour in Enum.GetValues<Colour>())
+        {
+            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), RampOf(colour), $"Colour.{colour}"))
+        }
+    </section>
+
+    <section class="vstack gap-4" aria-label="Main colour">
+        <h2 class="fs-lg fw-semibold mb-0">The main colour</h2>
+        <p class="fg-3 fs-sm mb-0">What <code>theme-primary</code> becomes for a user who picked each colour (<code>data-primary</code> on the page).</p>
+
+        <div class="d-flex flex-wrap gap-5">
+            @foreach (var colour in Enum.GetValues<Colour>())
+            {
+                <div class="hstack gap-3 p-4 border rounded-5 bg-body theme-primary" data-primary="@RampOf(colour)">
+                    <button type="button" class="btn-solid">@colour.DisplayName()</button>
+                    <button type="button" class="btn-outline">Outline</button>
+                    <span class="badge badge-subtle">Subtle</span>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    // The roles that are not one of the user's colours. The other five are in the list of colours, by ThemeClass().
+    private static readonly Swatch[] _roles =
+    [
+        new("Primary", "theme-primary", null, "The interface; follows the user's main colour"),
+        new("Secondary", "theme-secondary", null, "Bootstrap's grey"),
+        new("Inverse", "theme-inverse", null, "Bootstrap's own, dark on light and light on dark")
+    ];
+
+    private static readonly string[] _stops = ["025", "050", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950", "975"];
+
+    private static readonly string[] _tokens = ["base", "bg", "bg-muted", "bg-subtle", "border", "fg", "fg-emphasis", "contrast", "focus-ring"];
+
+    // The name of a colour's ramp and of its main-colour choice, such as "leaf" in --bs-leaf-500.
+    private static string RampOf(Colour colour) => colour.ToString().ToLowerInvariant();
+
+    private RenderFragment Sample(Swatch swatch) =>
+        @<section class="vstack gap-4 p-5 border rounded-5 bg-body @swatch.ThemeClass" aria-label="@swatch.Name">
+            <div class="d-flex flex-wrap align-items-baseline gap-3">
+                <h3 class="fs-md fw-semibold mb-0">@swatch.Name</h3>
+                <code class="fs-sm">@swatch.ThemeClass</code>
+                <span class="fg-3 fs-sm">@swatch.Note</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-5">
+                @if (swatch.Ramp is not null)
+                {
+                    <div class="d-flex rounded-3 overflow-hidden border" title="The ramp, from 025 to 975">
+                        @foreach (var stop in _stops)
+                        {
+                            <span class="theme-stop" style="background-color: var(--bs-@(swatch.Ramp)-@stop);" title="--bs-@(swatch.Ramp)-@stop"></span>
+                        }
+                    </div>
+                }
+
+                <div class="d-flex rounded-3 overflow-hidden border" title="The theme's tokens">
+                    @foreach (var token in _tokens)
+                    {
+                        <span class="theme-stop" style="background-color: var(--bs-theme-@token);" title="--bs-theme-@token"></span>
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <button type="button" class="btn-solid">Solid</button>
+                <button type="button" class="btn-outline">Outline</button>
+                <button type="button" class="btn-subtle">Subtle</button>
+                <button type="button" class="btn-text">Text</button>
+                <button type="button" class="btn-solid" disabled>Disabled</button>
+                <span class="badge">Badge</span>
+                <span class="badge badge-subtle">Subtle</span>
+                <span class="badge badge-outline">Outline</span>
+                <span class="chip">Chip</span>
+                <span class="chip active">Chosen</span>
+            </div>
+
+            <div class="row g-4">
+                <div class="md:col-4">
+                    <div class="card h-100">
+                        <div class="card-header">Card</div>
+                        <div class="card-body">The header in the colour.</div>
+                    </div>
+                </div>
+                <div class="md:col-4">
+                    <div class="card card-subtle h-100">
+                        <div class="card-header">Subtle card</div>
+                        <div class="card-body">The header tinted.</div>
+                    </div>
+                </div>
+                <div class="md:col-4">
+                    <div class="alert h-100 mb-0" role="note">An alert, with <a href="theme" class="alert-link">a link</a></div>
+                </div>
+            </div>
+        </section>;
+
+    /// <summary>
+    /// A theme to show: its name, its class, its ramp when it has one of Mortar's, and what it is for.
+    /// </summary>
+    private sealed record Swatch(string Name, string ThemeClass, string? Ramp, string Note);
+}

@@ -18,7 +18,7 @@ public static class ColourExtensions
         Colour.Sky => "theme-info",
         Colour.Slate => "theme-slate",
         Colour.Brick => "theme-brick",
-        _ => throw new ArgumentOutOfRangeException(nameof(colour), colour, "This colour has no theme class. Add one here and in palette.css.")
+        _ => throw new ArgumentOutOfRangeException(nameof(colour), colour, "This colour has no theme class. Add one here and in Styles/custom.scss.")
     };
 
     public static string DisplayName(this Colour colour) => colour switch

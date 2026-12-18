@@ -1,0 +1,72 @@
+// Mortar's stylesheet: Bootstrap 6 compiled from its Sass with Mortar's colours in place of Bootstrap's.
+// `npm run css` in src/Mortar.Web writes it to wwwroot/css/mortar.css and mortar.min.css, which are committed,
+// so the app builds and runs without Node. Change this file, never the compiled ones.
+
+@use "themes";
+
+// Each colour gets the ramp Bootstrap builds for its own (--bs-leaf-025 to --bs-leaf-975), and each theme picks
+// its light and dark stops from one. Secondary and inverse are not named, so they stay Bootstrap's greys.
+// Leaf, slate and brick are themes of Mortar's own. Leaf is always orange, so a project can stay orange when
+// the user's main colour is another; the primary role follows it until the user picks one (see below).
+@use "bootstrap/scss/bootstrap" with (
+  $colors: (
+    "leaf": #e8751a,
+    "canopy": #a6c936,
+    "park": #4e9a3b,
+    "ivy": #d7263d,
+    "plane": #f2c230,
+    "sky": #5ba4cf,
+    "slate": #3a474e,
+    "brick": #8a5a3c
+  ),
+  $theme-colors: (
+    "primary": themes.from-theme("leaf"),
+    "accent": themes.from-ramp("canopy", (
+      "fg": light-dark(var(--canopy-800), var(--canopy-400)),
+      "contrast": var(--gray-900)
+    )),
+    "success": themes.from-ramp("park"),
+    "danger": themes.from-ramp("ivy"),
+    "warning": themes.from-ramp("plane", (
+      "fg": light-dark(var(--plane-700), var(--plane-400)),
+      "contrast": var(--gray-900)
+    )),
+    "info": themes.from-ramp("sky", (
+      "fg": light-dark(var(--sky-700), var(--sky-400)),
+      "contrast": var(--gray-900)
+    )),
+    "leaf": themes.from-ramp("leaf"),
+    "slate": themes.from-ramp("slate", (
+      "fg": light-dark(var(--slate-500), var(--slate-200)),
+      "bg-subtle": light-dark(var(--slate-100), var(--slate-700)),
+      "bg-muted": light-dark(var(--slate-200), var(--slate-600)),
+      "border": light-dark(var(--slate-300), var(--slate-300))
+    )),
+    "brick": themes.from-ramp("brick", (
+      "fg": light-dark(var(--brick-500), var(--brick-300)),
+      "border": light-dark(var(--brick-300), var(--brick-400))
+    ))
+  )
+);
+
+// The user's own main colour: App.razor puts its name on <html>, and the primary role follows that colour's theme.
+// The names are the Colour enum's, in lower case. Leaf is the default, and has a rule for an element inside a
+// page of another colour.
+$primary-choices: (
+  "leaf": "leaf",
+  "canopy": "accent",
+  "park": "success",
+  "ivy": "danger",
+  "plane": "warning",
+  "sky": "info",
+  "slate": "slate",
+  "brick": "brick"
+);
+
+@each $colour, $theme in $primary-choices {
+  [data-primary=#{$colour}] {
+    @each $key, $value in themes.from-theme($theme) {
+      --primary-#{$key}: #{$value};
+    }
+  }
+}
