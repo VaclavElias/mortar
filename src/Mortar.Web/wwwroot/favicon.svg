@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Mortar's mark: a gold sun over two hills that read as an M, on the leaf orange of palette.css. -->
+  <!-- Mortar's Sunlit M, with the sun between the two peaks. -->
   <rect width="32" height="32" rx="7" fill="#e8751a" />
-  <circle cx="23.5" cy="9" r="3.5" fill="#f2c230" />
-  <path d="M4 26V15l6-6 6 7 6-7 6 6v11z" fill="#fff" />
+  <circle cx="16" cy="7.5" r="3.5" fill="#ffdb63" />
+  <path d="M4 26V15l6-6 6 7 6-7 6 6v11h-6v-9l-6 7-6-7v9Z" fill="#fff" />
 </svg>
