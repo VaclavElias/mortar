@@ -1,0 +1,5 @@
+/* A row under the pointer is in the grey Bootstrap gives a list's row that is a link (list-group-item-action,
+   which would also grey its text). One that a dragged label is over keeps that colour. */
+.item-row:hover:not(.bg-subtle-primary) {
+    background-color: var(--bs-list-group-action-hover-bg);
+}

@@ -1,3 +1,9 @@
+/* An item under the pointer takes the colour of its card's header, which the list hands over as --card-item-hover-bg,
+   or the next grey on a card with no colour. One that a dragged label is over keeps that colour. */
+.card-item:hover:not(.bg-subtle-primary) {
+    background-color: var(--card-item-hover-bg, var(--bs-bg-2));
+}
+
 /* A pressed item takes the main colour. The browser draws what follows the pointer from the item as it is
    when the drag starts, so the colour travels with it. A press on its tick box or its button does not count. */
 .card-item:active:not(:has(:is(input, button):active)) {

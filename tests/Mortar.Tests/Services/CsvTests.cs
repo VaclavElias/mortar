@@ -43,4 +43,15 @@ public class CsvTests
         Csv.Read("Title\nLast").Should().BeEquivalentTo<string[]>([["Title"], ["Last"]]);
         Csv.Read("Title\n\"never closed").Should().BeEquivalentTo<string[]>([["Title"], ["never closed"]]);
     }
+
+    [Fact]
+    public void Reading_TakesSemicolonsOrTabs_WhenTheFirstLineHasMoreOfThem()
+    {
+        var read = Csv.Read("Title;Notes;Projects\r\nPaint, then varnish;\"one; two\";Home\r\n");
+
+        read.Should().BeEquivalentTo<string[]>([["Title", "Notes", "Projects"], ["Paint, then varnish", "one; two", "Home"]], options => options.WithStrictOrdering());
+
+        Csv.Read("Title\tDone\nFirst, second\tyes").Should().BeEquivalentTo<string[]>([["Title", "Done"], ["First, second", "yes"]], options => options.WithStrictOrdering());
+        Csv.Read("Title\nOne; two; three").Should().BeEquivalentTo<string[]>([["Title"], ["One; two; three"]]);
+    }
 }

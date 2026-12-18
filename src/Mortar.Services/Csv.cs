@@ -4,12 +4,16 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Writes and reads comma-separated values as a spreadsheet does (RFC 4180): a cell with a comma, a quote or
-/// a line break stands in quotes, and a quote in it is doubled.
+/// a line break stands in quotes, and a quote in it is doubled. It writes commas, and reads semicolons or tabs too,
+/// which a spreadsheet saves in the countries where the comma is the decimal mark.
 /// </summary>
 internal static class Csv
 {
     // A spreadsheet takes a cell that starts with one of these for a formula and runs it.
     private const string FormulaStarts = "=+-@\t\r";
+
+    // What can stand between the cells of a file that is read, the comma first: it wins when two are as frequent.
+    private const string Separators = ",;\t";
 
     /// <summary>
     /// Writes the rows, each ending with a line break.
@@ -28,9 +32,11 @@ internal static class Csv
 
     /// <summary>
     /// Reads the rows, without the empty lines. A byte order mark at the start is no part of the first cell.
+    /// The cells are apart by what the first line has most of: commas, semicolons or tabs.
     /// </summary>
     internal static List<List<string>> Read(string text)
     {
+        var separator = SeparatorOf(text);
         var rows = new List<List<string>>();
         var row = new List<string>();
         var cell = new StringBuilder();
@@ -41,6 +47,8 @@ internal static class Csv
             var character = text[index];
             var next = index + 1 < text.Length ? text[index + 1] : '\0';
 
+            // Inside quotes everything is the cell's own, a separator and a line break too; two quotes are one,
+            // and a single one ends the quoted part.
             if (isQuoted)
             {
                 if (character != '"')
@@ -61,7 +69,7 @@ internal static class Csv
             {
                 isQuoted = true;
             }
-            else if (character == ',')
+            else if (character == separator)
             {
                 EndCell(row, cell);
             }
@@ -78,10 +86,36 @@ internal static class Csv
             }
         }
 
+        // The last row need not end with a line break.
         EndCell(row, cell);
         EndRow(rows, ref row);
 
         return rows;
+    }
+
+    // Counted outside the quotes of the first line, the headings, where a name with a semicolon in it is unlikely.
+    private static char SeparatorOf(string text)
+    {
+        var counts = new int[Separators.Length];
+        var isQuoted = false;
+
+        foreach (var character in text)
+        {
+            if (character == '"')
+            {
+                isQuoted = !isQuoted;
+            }
+            else if (!isQuoted)
+            {
+                if (character is '\r' or '\n') break;
+
+                var found = Separators.IndexOf(character);
+
+                if (found >= 0) counts[found]++;
+            }
+        }
+
+        return Separators[Array.IndexOf(counts, counts.Max())];
     }
 
     private static string Quote(string cell)

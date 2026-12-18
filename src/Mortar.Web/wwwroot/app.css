@@ -18,14 +18,10 @@ h1:focus {
 }
 
 /* A title that opens its item, and the notes icon beside it, are no links: they say under the pointer what
-   a link says, and a title also as a link does when the pointer is over it. */
+   a link says. The row or the card's item they stand in lights up under the pointer, so they need no underline. */
 .opens-item {
     cursor: pointer;
 }
-
-    .opens-item:hover {
-        text-decoration: underline;
-    }
 
 /* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
    nothing for the roomy rows Mortar starts with. A row of a list is item-row, an item of a card card-item in

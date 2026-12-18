@@ -45,7 +45,8 @@
 
         @if (Project.Items.Count > 0)
         {
-            <ul class="card-items list-unstyled vstack gap-2 mb-0">
+            @* The list names its header's colour for the item under the pointer; a theme class here would paint the boxes too. *@
+            <ul class="card-items list-unstyled vstack gap-2 mb-0" style="@(Project.Colour is { } colour ? $"--card-item-hover-bg: var(--bs-{colour.Key()}-bg-subtle)" : null)">
                 @foreach (var item in Project.Items)
                 {
                     var labels = item.Labels.OrderBy(label => label.Name).ToList();
