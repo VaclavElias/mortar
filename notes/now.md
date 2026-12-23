@@ -12,6 +12,7 @@ What I cannot move until you act, newest last. I keep the list current and drop 
 
 - ⏸ [Sunlit M](plans/seasons.md) (0.1.19.1) is ready for review. You chose the design on 2026-12-18.
 - ⏸ [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2) is ready for review. The signed-in app still calls tasks items.
+- ⏸ Save in the item's dialog (0.1.19.3) is ready for review. "Save" above the notes, or Ctrl+Enter in them, stores them, shows them as they read and leaves the dialog open; the line beside it says "Not saved yet" and "Saved".
 
 ## 1. Roadmap
 
@@ -76,6 +77,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
+- 2026-12-23 - Save in the item's dialog (0.1.19.3), built and waiting for review. The button that said "Preview" says "Save": it stores the title and the notes, shows the notes as they read and leaves the dialog open, and with no notes the box stays. The line beside it says "Not saved yet" while the notes differ from what is stored and "Saved" once they were stored, also when the box is left. Ctrl+Enter in the notes, or Cmd+Enter, presses "Save" and puts the focus on the button, so Enter brings the box back; with no notes it leaves the focus in the box. The text is now taken before it is stored, so what is typed while the store waits is not taken for stored. The build had no warnings, all 250 tests passed and NDepend showed ND1407 alone. Checked in the browser on a new item: the hint while typing, Save, the preview with the dialog still open, Edit, more text stored by leaving the box, Ctrl+Enter with and without notes, Enter on the button after it, and the text read back after the page was loaded again. Not checked: dark mode, a narrow screen, the demo's read-only user, a shared item, Firefox and Safari, typing while a slow store waits.
 - 2026-12-18 - [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2), built and waiting for review. The introduction describes a to-do list and shows how a single task can belong to two projects. The solution built without warnings and all 250 tests passed. Checked both pages in the browser, the metadata for both welcome routes and the white paint example in the demo.
 - 2026-12-18 - [Sunlit M](plans/seasons.md) (0.1.19.1), built and waiting for review. The welcome page, header and favicon share one mark. The build had no warnings and all 250 tests passed. Checked both colour modes in the browser and verified the SVG and PNG favicon responses.
 - 2026-12-18 - [Seasons](plans/seasons.md) (0.1.19.0), committed. One park in four seasons, a night sky, a quieter signed-in view and personal choices of season and motion.

@@ -1,3 +1,5 @@
+using Microsoft.JSInterop;
+
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace Mortar.Web.Components.Shared;
 public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent
 {
     private ModalDialog? _dialog;
+    private ElementReference _saveButton;
     private Item? _item;
     private List<Project> _projects = [];
     private List<Label> _labels = [];
@@ -14,6 +17,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     private string _body = "";
     private bool _isLoaded;
     private bool _isPreview;
+    private bool _isStored;
     private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
@@ -61,18 +65,39 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         if (string.IsNullOrWhiteSpace(_title)) _title = _item.Title;
 
-        if (_title.Trim() == _item.Title && _body == _item.Body) return;
+        // The text is taken as it is now: typing can go on while it is stored, and what comes then is not stored yet.
+        var (title, body) = (_title.Trim(), _body);
 
-        await itemService.UpdateAsync(_item.Id, _title, _body, DisposalToken);
+        if (title == _item.Title && body == _item.Body) return;
 
-        _item.Title = _title.Trim();
-        _item.Body = _body;
+        await itemService.UpdateAsync(_item.Id, title, body, DisposalToken);
+
+        _item.Title = title;
+        _item.Body = body;
+
+        // Nothing was stored for a read-only user, so nothing says that it was.
+        _isStored = !IsReadOnly;
     }
 
+    // "Save" stores the text and shows the notes as they read, and "Edit" brings the box back. With no notes
+    // there is nothing to show, so the box stays.
     private async Task TogglePreviewAsync()
     {
         await SaveTextAsync();
-        _isPreview = !_isPreview;
+        _isPreview = !_isPreview && _body.Length > 0;
+
+        if (!_isPreview) return;
+
+        // Ctrl+Enter presses "Save" from the box, which now goes: the focus moves to the button, so that Enter
+        // brings the box back. After a click the button has it already.
+        try
+        {
+            await _saveButton.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and with it the button to focus.
+        }
     }
 
     private async Task ToggleDoneAsync()

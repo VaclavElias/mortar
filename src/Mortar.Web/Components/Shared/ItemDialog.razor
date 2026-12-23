@@ -1,7 +1,8 @@
 @* One item in a dialog: its title, its notes as Markdown, its projects and its labels. An item of a project shared
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
-   A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left and when the dialog
-   closes. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
+   which then shows the notes as they read and leaves the dialog open, and when the dialog closes. Ctrl+Enter in the notes is "Save".
+   The row above the notes says whether they are stored. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
     @if (_item is { } item)
@@ -33,7 +34,13 @@
 
                     @if (CanEdit)
                     {
-                        <button type="button" class="btn-text theme-secondary btn-xs ms-auto" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Preview")</button>
+                        var isUnsaved = _body != item.Body;
+
+                        @* The line is always there, empty or not, so that a screen reader hears it change. "Save" and "Edit" are one
+                           button: the press that takes the focus off the box stores the text and draws this row again, and a button
+                           that was replaced meanwhile would not get the click. *@
+                        <span class="ms-auto fs-xs @(isUnsaved ? "fg-3" : "fg-success")" role="status">@(isUnsaved ? "Not saved yet" : _isStored ? "Saved" : "")</span>
+                        <button type="button" class="@(_isPreview ? "btn-text theme-secondary" : "btn-solid theme-primary") btn-xs" title="@(_isPreview ? null : "Save (Ctrl+Enter)")" data-saves-notes @ref="_saveButton" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Save")</button>
                     }
                 </div>
 
@@ -43,7 +50,9 @@
                 }
                 else
                 {
-                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="_body" @bind:event="oninput" @onblur="SaveTextAsync"></textarea>
+                    @* Ctrl+Enter, or Cmd+Enter, presses "Save". The browser does it by name: a handler of Blazor's would be told
+                       of every key typed, and cannot keep one key alone from writing a line break. *@
+                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="_body" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
                 }
             </section>
 
