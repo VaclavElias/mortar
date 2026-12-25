@@ -111,6 +111,11 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
         modelBuilder.Entity<Item>(item =>
         {
             item.Property(i => i.Title).HasMaxLength(Item.TitleMaxLength);
+
+            // The database writes the version, and it is read back after every save. It is no concurrency token:
+            // only a change that depends on what it read compares it, by itself, so a tick is never refused.
+            item.Property(i => i.Version).HasColumnType("rowversion").ValueGeneratedOnAddOrUpdate();
+
             item.HasOne(i => i.Owner).WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.NoAction);
             item.HasOne(i => i.CreatedBy).WithMany().HasForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.NoAction);
 

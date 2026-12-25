@@ -1,0 +1,33 @@
+@* What the user typed in an item's dialog and could not be stored when the dialog went (UnsavedDrafts): a line above
+   every page for each such item. Opening the item takes its draft up again, with the choice between the two texts;
+   the notes can also be copied, or the draft dropped, which is asked about first. *@
+@inherits CancellableComponent
+@foreach (var draft in unsavedDrafts.Drafts)
+{
+    var itemId = draft.ItemId;
+
+    @if (_discardingItemId == itemId)
+    {
+        <ConfirmDelete Class="gap-3 py-2 mb-4" ConfirmText="Discard" OnConfirm="() => Discard(itemId)" OnCancel="() => _discardingItemId = null" @key="@($"discard-{itemId}")">
+            Discard what you typed for "@draft.Title.Current"?
+        </ConfirmDelete>
+    }
+    else
+    {
+        <div class="alert theme-warning flex-wrap align-items-center py-2 mb-4" role="alert" @key="@($"draft-{itemId}")">
+            <span class="flex-fill">What you typed for "@draft.Title.Current" is not saved: the item was changed elsewhere, or you may no longer change it.</span>
+            <button type="button" class="btn-solid theme-warning btn-sm" @onclick="() => _openItemId = itemId">Open the item</button>
+            @if (draft.Body.IsEdited)
+            {
+                <CopyButton Text="@draft.Body.Current" Label="Copy my notes" Class="btn-outline theme-warning btn-sm" />
+            }
+
+            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _discardingItemId = itemId">Discard</button>
+        </div>
+    }
+}
+
+@if (_openItemId is { } openItemId)
+{
+    <ItemDialog ItemId="openItemId" OnClosed="CloseItem" @key="@($"draft-item-{openItemId}")" />
+}

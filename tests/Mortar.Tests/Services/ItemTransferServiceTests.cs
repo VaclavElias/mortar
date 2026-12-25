@@ -16,7 +16,7 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House, inside", token);
         var plain = await itemService.CaptureAsync("Sort the post", token);
         var rich = await itemService.CaptureAsync("To be renamed", garden.Id, token);
-        await itemService.UpdateAsync(rich.Id, RichTitle, RichNotes, token);
+        await itemService.RewriteAsync(rich, RichTitle, RichNotes, token);
         await itemService.SetInProjectAsync(rich.Id, house.Id, true, token);
         await itemService.AddLabelByNameAsync(rich.Id, "urgent", Colour.Ivy, garden.Id, token);
         await itemService.AddLabelByNameAsync(rich.Id, "spring", Colour.Park, garden.Id, token);

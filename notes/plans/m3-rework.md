@@ -1,6 +1,6 @@
 # M3, cards you arrange and refactoring round 3
 
-Merged 2026-12-25 from the plan of that day and the feedback on it, which this page takes in whole. The maintainer agreed the six directions below. The design, the order of work and the conversion of the database wait on the maintainer's go-ahead, and nothing here is built. The masonry card wall stays dropped, by the maintainer's decision: cards that stay where they are put do what it was wanted for. The roadmap is [../now.md](../now.md).
+Merged 2026-12-25 from the plan of that day and the feedback on it, which this page takes in whole. The maintainer agreed the six directions below. A second review of the merged page is folded in as well, and the maintainer then said to go ahead. Step 1 is built and waits for the maintainer's review (version 0.2.3.0, `sql/008-item-version.sql`); nothing else here is built. The masonry card wall stays dropped, by the maintainer's decision: cards that stay where they are put do what it was wanted for. The roadmap is [../now.md](../now.md).
 
 ## Goal
 
@@ -18,7 +18,7 @@ The [About page](../../src/Mortar.Web/Components/Pages/About.razor) has the exam
 
 | | Direction | Where it lands |
 |---|---|---|
-| A1 | An item's place in a project is an entity of its own, `ItemProject`, and a project's labels go on the item through it | R13, R14; step 6. The database then keeps S8 to S10 of [m6-sharing.md](m6-sharing.md#decisions) |
+| A1 | An item's place in a project is an entity of its own, `ItemProject`, and a project's labels go on the item through it | R13, R14; step 6. The database then keeps S8 of [m6-sharing.md](m6-sharing.md#decisions), an item only in its owner's projects, and a label only on an item of its project. Who sees a private project (S9) stays with `Access` and the read models, and the way back to the inbox (S10) with the one operation that changes a placement |
 | A2 | Pages read read models, and the services are split where their responsibilities differ | R17, R18; steps 3 and 5 |
 | A3 | Two people who edit the same notes are warned, and the user's draft is kept | R8, R15, R16; step 1 |
 | A4 | Mortar's notes stay apart from an external issue's description | [For M4's plan](#for-m4s-plan) |
@@ -59,7 +59,7 @@ R1 to R12 are the plan's, changed where the feedback asked; R13 to R20 come from
 | R3 | The inbox is a card like the others and can be moved. It starts first | One rule for every card |
 | R4 | Nothing has to be arranged. Where a view has no arrangement for the number of columns shown, one is made from the arrangement changed last in that view, or else from the one changed last in "All", or else from the default order (R6): its cards are read across, the first of every column, then the second of every column, those the view does not show are left out, and the rest are dealt into the columns as cards are dealt today. It is stored only when something is moved, and then whole, as it is shown | What was arranged on a wide screen carries over to a narrower window, and a new view starts in the user's order. Until something is moved, everything looks as it does today |
 | R5 | A card that an arrangement does not hold, such as a new project's, goes to the bottom of the column with the fewest cards, the leftmost of equals. Several go in the order the projects were made, the inbox first. The ids an arrangement holds are matched against the projects the user sees in the view: one that is gone or not in the view is passed over, one that comes twice counts once, and JSON that cannot be read counts as no arrangement | A new project never moves the others, and a stored id never grants access. With no arrangement at all, as for a new user, this rule alone gives today's order |
-| R6 | An arrangement is one row of `CardArrangements` (user, view, number of columns, when it was changed) with the columns as JSON: `[[1,7],[3],[],[9]]`. The **default order** is one more row, for "All" and with no number of columns, holding one list: the script writes the order the cards have today into it, nothing overwrites it, and R4 starts from it until something is arranged | An arrangement is read and written whole and nothing searches in it. Two screens of different widths do not overwrite each other. Two tabs of one width do, and the later move wins: an arrangement is the user's own, and nothing is lost but a move |
+| R6 | An arrangement is one row of `CardArrangements` (user, view, number of columns, when it was changed) with the columns as JSON: `[[1,7],[3],[],[9]]`. The **default order** is one more row, for "All" and with no number of columns, holding one list: the script writes the order the cards have today into it, nothing overwrites it, and R4 starts from it until something is arranged. A move is applied to the arrangement as it is stored at that moment and not written from the page's copy; a move whose card or place is gone does nothing. Unique keys allow one row for a user, a view and a number of columns, "All" included, and one default order for a user. Of two arrangements changed at the same time, the one with the higher id counts as changed last | Nothing searches in an arrangement. Two screens of different widths do not overwrite each other. Two tabs of one width both move their card, the later move last, and a tab that is out of date does not undo the moves made since. Two tabs that each make the first move end in the one row |
 | R7 | A card dropped on another takes its place, and that card and those below it move down. Every column ends in a zone that takes a drop, which is all there is of an empty column. The card's menu has Move up, down, left and right, for a touch screen and the keyboard; left and right keep the card's height in the next column, or go to its end when it is shorter. "Reset this arrangement" forgets the one shown, and R4 makes one again; it is within reach on a narrow screen too, where the Layout menu is hidden today. A half-typed add box is kept by the page, by project, so it stays when its card changes column or the window its width | Where on a card the pointer is cannot be known without a script; which card it is over can. Every drag keeps a menu that does the same |
 
 ### Editing
@@ -67,7 +67,7 @@ R1 to R12 are the plan's, changed where the feedback asked; R13 to R20 come from
 | | Decision | Why |
 |---|---|---|
 | R8 | The dialog knows what the user edited: an `ItemDraft` keeps, for the title and for the notes separately, the text as it was loaded and the text as it is now. Only an edited field is saved, and only while the stored text is still what was loaded; where both changed, the user sees both and chooses. See [Editing without losing text](#editing-without-losing-text) | F3, F11. This is a rule for editing in Mortar; D12 of [foundation.md](foundation.md#decisions) is about sync |
-| R15 | `Items` gets a row version (`rowversion`). A save loads the item, compares the stored text with the draft's original in code, writes, and starts again when the row changed in between | Compared by the database, "Buy paint" equals "buy PAINT  " in the default collation (tried), so a change of capitals or of spaces at the end would pass unseen. The same column makes the second of two changes to an item's projects start again (F14) |
+| R15 | `Items` gets a row version, `Items.Version` (`rowversion`). The write that depends on what it read checks it, and no other does. A save of the text loads the item, compares the stored text with the draft's original in code, and writes only while the row has the version it read and the user may still change the item; when not, it starts again, a few times at most. A change of placements (step 6) updates its item in the same way, in the transaction that changes the placements. It is not EF Core's concurrency token | Compared by the database, "Buy paint" equals "buy PAINT  " in the default collation (tried), so a change of capitals or of spaces at the end would pass unseen. With EF Core's token every tick and every label would be refused after any other write and have to be tried again, though none of them depends on what it read: as it is, a tick and a save of the notes both go through, in either order. Removing a placement does not touch the item's row by itself, so the placement change must (F14) |
 | R16 | A change says how it ended, where that matters to the user: `Saved`, `Unchanged`, `Conflict`, `Unavailable` or `ReadOnly`. An item that is gone and one the user lost access to are both `Unavailable`. "Saved" shows only after `Saved`, and an action on several items says how many it changed and how many it passed over | F12 |
 
 ### Items and where they are
@@ -83,16 +83,16 @@ R1 to R12 are the plan's, changed where the feedback asked; R13 to R20 come from
 
 | | Decision | Why |
 |---|---|---|
-| R12 | Who the caller is is settled at the edge: a page, an endpoint or a trusted job says it once, into the scoped `CurrentUser`, and the services keep asking that. The demo's guard and `Access` hold on every path. A job for one connection is limited to its linked project, when M4 brings one | F5. Handing the caller to every method would touch every call and let a component hand over the wrong one |
+| R12 | Who the caller is is settled at the edge: a page, an endpoint or a trusted job says it once, into the scoped `CurrentUser`, and the services keep asking that. Each background job has a scope of its own. The demo's guard and `Access` hold on every path. A job for one connection is limited to its linked project, when M4 brings one | F5. Handing the caller to every method would touch every call and let a component hand over the wrong one |
 | R17 | Pages read read models and not entities: `ItemSummary` for a row, `ItemDetails` for the dialog, and the board's own. Each says the signed-in user's star and what the user may do, in a project and to the item, separately. The services are split by what they answer for, see [Services and components](#services-and-components) | F16, and with R13 an item's projects and labels are no longer two plain lists |
-| R18 | The board holds each item once: the visible projects, the ids of the items on each card and one summary for each item. A confirmed change is applied once, by the item's id, and every card that shows the item is drawn again in place | F15, [the test](#the-test) |
+| R18 | The board holds each item once: the visible projects, the ids of the items on each card and one summary for each item, with one title and one done state. A tick returns the item's state as it was stored, and that is what is applied, by the item's id, so that the same result applied twice changes nothing; every card that shows the item is drawn again in place. A card shows the labels put on the item in its own project, looked up by project and item, as is whether the user may label there; a list across projects shows every label the user sees | F15, [the test](#the-test). Step 9 brings a result a second time, as a notification |
 | R19 | `ChangeNotifier` says what changed, down to the items, within the circuit. A page updates a tick and a count in place; a new item waits behind a "New items" line while somebody is typing or dragging; an open draft is protected, and what the user sees is checked again when access changes | F4. The pages are then ready for news from elsewhere, whoever delivers it |
 
 ### Search and the database
 
 | | Decision | Why |
 |---|---|---|
-| R11 | A saved search is a name and the text of the search box, kept from the search page and listed in a section of its own in the sidebar. One that is started from a project's page can keep that project too, by its id: it stays in that project through a rename, says that it is not available when the project is deleted or access is lost, and searches everywhere once the user takes the project off. It replaces "saved views: a filter with a layout" of the first roadmap | The search has filters already, so nothing new has to be learnt. `project:website` finds by name, and two projects can be called Website (F6). A card view stays what it is, a set of projects |
+| R11 | A saved search is a name and the text of the search box, kept from the search page and listed in a section of its own in the sidebar. One that is started from a project's page can keep that project too, by its id: it stays in that project through a rename, says that it is not available when the project is deleted or access is lost, and searches everywhere only once the user takes the project off, never by itself. The id travels apart from the words, in the address too (`/search?projectId=42&q=login`), the list's key has both, and the project's name is read from the id; `project:website` typed by hand stays a search by name. A project's scope leaves the archived items out unless `in:archive` is asked for, as its page does. It replaces "saved views: a filter with a layout" of the first roadmap | The search has filters already, so nothing new has to be learnt. `project:website` finds by name, and two projects can be called Website (F6). A card view stays what it is, a set of projects |
 | R20 | The database is converted by numbered scripts that change it in place, each one transaction that checks what it did and stops on a mismatch. A table whose rows are copied into a new one is kept until a later script. See [Converting the database](#converting-the-database) | No table of this design changes shape under its own name. Renaming the old tables and copying from them, as the maintainer suggested, or a fresh database, stay open if the rehearsal shows that one of them is simpler |
 
 ## Steps
@@ -101,7 +101,7 @@ Each is left for review by itself, and the check says what it has to prove. A st
 
 | Step | Work | Findings and decisions | Script | Check |
 |---|---|---|---|---|
-| 1 | **Protect edits.** `ItemDraft`, one save at a time, the row version, and the outcomes of the dialog's saves | F3, F11, F12; R8, R15, R16 | Adds `Items.Version` | Two tabs; a star while editing; the same notes changed in both; access lost; Save, close and Back |
+| 1 | **Protect edits.** Built, waiting for review. `ItemDraft`, one save at a time, the row version, and the outcomes of the dialog's saves | F3, F11, F12; R8, R15, R16 | `008-item-version.sql` adds `Items.Version`. It takes nothing away: the version before keeps running after it | Two tabs; a star while editing; the same notes changed in both; access lost; Save, close and Back. What was run is under [Review so far](#review-so-far) |
 | 2 | **Upgrade and concurrency tests.** A test builds a database at version 7 from the scripts, fills it by SQL, runs the later scripts and checks what came out; another runs two changes at the same moment | R20 | None | An empty database still builds; each later script brings its own conversion test |
 | 3 | **The board.** `BoardQueries` as the first read model, the board's state by item id, `CardItem`, one `DoneTick` with what it does after the demo's refused tick, and the add boxes' text kept by the page | F9, F15; R17, R18 | None | [The test](#the-test), with neither row moving |
 | 4 | **Arrange the cards.** `CardArrangementService`; `CardDrag` is rewritten, since a drop now has a column and a place; "Move earlier" and "Move later" give way to the four moves. Placing the cards is plain code beside `CardColumns`, tested without a database. The demo's order moves into `DemoContent` | F1; R1 to R7 | Adds `CardArrangements` with each user's default order, drops both `Position` columns | Different widths, views, empty columns, reset, two tabs at one width, the add boxes' text |
@@ -114,15 +114,33 @@ Each is left for review by itself, and the check says what it has to prove. A st
 
 Step 1 is first because notes can be lost until it is done. Steps 3 and 4 bring what was asked for, and the cards are built once, on the board's new state. Step 5 comes before step 6 so that the change of tables reaches the queries and the services and not every component. Step 10 depends on no other step and can move earlier: the sooner it is done, the less every later session reads.
 
+### More to prove, from the second review
+
+A test of two changes at the same moment pauses one between its read and its write, lets the other commit and lets the first go on. Two tasks started together can pass without ever meeting.
+
+| Step | Also |
+|---|---|
+| 1 | Proved, see [Review so far](#review-so-far). A tick against a save of the notes, in both orders: both are stored. "Replace with mine" replaces the text the user was shown, and a third edit that came meanwhile is shown first. Access taken away after the save has read the item: nothing is written and the stored text is not handed back. Escape and a click beside the dialog, which close it before the save has answered |
+| 2 | Writes between the releases: after step 6's script a label is put on and a converted one taken off, step 7's script runs, and both changes are still there. One wrong old assignment makes step 6's script fail and leaves the data and `SchemaVersions` as they were |
+| 3 | A member of both projects sees a blue "urgent" on the Shopping card and a red one on Home DIY. The paint counts once under "urgent" in the sidebar while it is open and not at all once ticked. With Home DIY taken away the paint stays, with the blue badge alone; looked at after a reload, until changes are delivered across circuits |
+| 4 | The first move made from two tabs before a row exists. Before the two `Position` columns go, each user's exact sequence is compared with the order of today's board: the inbox, the shared projects and equal positions included |
+| 5 | `ReadOnlyUserTests` finds the changing methods on a fixed list of services: every new service that changes something joins it, and its snapshot grows with arrangements, placements, labels on placements and saved searches. Nobody set as the caller, and two callers one after the other |
+| 6 | The new version and the script go in together although `ItemLabels` stays: the version before writes no `ItemProjects.OwnerId` and puts labels in the old table. The old version is stopped before the copy, the triples of item, project and label are compared both ways, and once the new version writes, the old table is no way back. The three races of [Changes at the same moment](#changes-at-the-same-moment) |
+| 7 | The version before is retired before `ItemLabels` goes. Script 001's `IX_Items_OwnerId_IsArchived` and the defaults of the two bits go with them, and the index is made again for `ArchivedAt`. Deleting a view takes its arrangements; deleting one's data takes arrangements and saved searches and leaves the memberships; the demo is rebuilt with them |
+| 8 | Two searches with the same words in two projects called Website, one renamed, then deleted: its search says that it is not available until the project is taken off |
+
 ## Editing without losing text
 
-R8 and R16 in detail.
+R8, R15 and R16 as step 1 built them.
 
-- **The draft.** It remembers the title and the notes as they were loaded, each by itself. A reload, as after a star, brings a field the user has not touched up to date, and keeps both texts of one the user has.
-- **Saving.** Only an edited field is saved, so a title changed in one tab and notes changed in another both go through. Where the stored notes already are what the draft holds, nothing is left to save.
-- **A conflict.** The stored notes and the draft have both changed, and differ. The dialog shows both, and the user copies the draft, takes the stored text or knowingly replaces it.
-- **One save at a time.** Leaving a box, "Save", closing and Back wait for each other, so an older save cannot finish over a newer one, and what is typed during a save is kept.
-- **Leaving.** A conflict that is found as the page is left has no dialog to show it. Proposed: the draft is kept for the circuit, and a strip in the shell offers to open the item with it. To be tried with Back before a longer life for the draft is chosen.
+- **The draft.** `ItemDraft` holds the title and the notes as a `DraftText` each: the text the edit began from, the text in the box, and the stored text when the two are in conflict. A reload, as after a star, brings a text the user has not touched up to date, and keeps both texts of one the user has. A title is trimmed, and an emptied one goes back to what it was.
+- **Saving.** `ItemService.SaveTextAsync` takes an `ItemTextEdit`, for each text where the edit began and what it is now, and answers with an `ItemTextResult`: how it ended and the texts that are stored. A text that was not edited is left alone, so a title changed in one tab and notes changed in another both go through; one that is stored already is not written again; one whose stored text is still where the edit began is written; any other is a conflict and is not written, and does not hold the other text back. The texts are compared in code, letter by letter, and the write names the row version it read (`ItemTextWriter`): when the row changed meanwhile, by a tick for one, the save reads again, three writes at most. If the row changed under every one of them nothing is written and the answer is `Unchanged`, so the draft is still an edit and goes with the next save.
+- **A conflict.** `TextConflict` shows the stored text beside the user's own, which stays in its box. "Replace with mine" makes the text that was shown the one the edit begins from, so it replaces that text and no other: a third text that came meanwhile is shown first. "Use the stored notes" gives the user's up, and "Copy mine" copies it.
+- **One at a time.** A save and a reload wait for the one before, in the dialog's own queue: leaving a box, "Save", a star, closing and Back cannot overtake each other, and what is typed during a save is in the next one.
+- **Gone.** An item that is gone and one the user may no longer change are both `Unavailable`, and no stored text comes back with that answer. The dialog stays, says so and offers to copy the notes.
+- **Leaving.** Escape, a click beside the dialog and Back close it before the save has answered. A draft that still has an edit then is kept for the circuit by `UnsavedDrafts`, and `DraftBar`, a strip above every page, offers to open the item, which takes the draft up again with the choice, to copy the notes, or to discard the draft, which is asked about first. What the demo's user typed is not kept. The strip's dialog is not the page's, so the page under it hears `DataChange.ItemsElsewhere` when it closes and loads again.
+
+Open: the kept draft lives as long as the circuit, so a page that is loaded anew has lost it. Whether it should outlive that, in the browser's storage for one, waits on how the strip does in use.
 
 ## What belongs where
 
@@ -148,6 +166,18 @@ Tried on LocalDB on 2026-12-25, in a database made for it and dropped again:
 - Deleting a label that is on an item was refused, so `LabelService` takes the label off its items first.
 
 A date, who placed an item and an order of the items in a project are added when something uses them.
+
+The second review mapped the two tables in a model of EF Core 11.0.1 by itself, with `HasForeignKey` and `HasPrincipalKey` written out: both keys that share `OwnerId` and both that share `ProjectId` were accepted, with no shadow properties, and new rows got their keys through an item, a project, a label and both links. It read the SQL and the tracked state and saved nothing to a database, so step 6 starts with the whole mapping and runs it against the scripts.
+
+### Changes at the same moment
+
+The keys keep an item with its owner and a label with its project. They do not keep an item in a project, and removing a tracked placement leaves the item's own row untouched (seen in the second review's model), so the row version of R15 moves only when the operation writes to the item.
+
+| Two changes | What must come out | How |
+|---|---|---|
+| Shopping and Home DIY, the item's last two projects, are taken off it at once | The item is in its owner's inbox, once | Every real change of placements updates its item under the version it read, in the same transaction. The one that loses loads every placement again, those its user does not see too, and takes its project off again. Tested with a clock that stands still, so that nothing rests on `UpdatedAt` changing |
+| A project is deleted while an item is captured in it or moved to it | The addition is refused, or the new item is in its rightful place afterwards | Additions to a project wait for its deletion and the deletion for them, from the first read of the project's placements to the commit. The versions of the items read at the start say nothing of one that comes later |
+| A label is deleted while somebody puts it on an item | The label and its uses go together, or both stay | One transaction in `LabelService` around the uses and the label |
 
 ## Converting the database
 
@@ -179,6 +209,7 @@ Split by what a class answers for, as each step comes to its area. Files are gro
 - What a user may do in one project is kept apart from whether the user may change the item itself.
 - A board with many projects and long notes is measured before anything is cached or a preview of the notes stored. The whole Markdown stays at hand for the dialog and for copying the selected rows.
 - A service checks access again on every change, whatever the page believed.
+- Each new record that is a user's own, an arrangement or a saved search, is added to `UserData` and to the account's tests. Files move to their folders a few at a time, and a page keeps the `[Authorize]` it has from `Pages/_Imports.razor`.
 
 ## Later: live pages
 
@@ -206,7 +237,7 @@ Each is the assistant's proposal, for the maintainer to overrule.
 - **A row version** in place of comparing the text as part of the write (R15), which the database does not do exactly.
 - **Scripts that change the tables in place** (R20), with renaming and copying kept as the way out.
 - **The caller set once at the edge**, into the scoped service, and not handed to every method (R12).
-- **Two tabs that move cards**: the later one wins, with no question (R6).
+- **Two tabs that move cards**: no question is asked; each move is applied to the arrangement as it is stored (R6).
 - **The rules of sync** are a section for M4's plan here and no step of M3.
 - **One namespace for each project**, with the folders.
 
@@ -226,10 +257,17 @@ Each is the assistant's proposal, for the maintainer to overrule.
 - The browser says how wide the window is only after the page has started, so the number of columns is not known at first. Proposed: the cards wait for it on the first page load, and the circuit remembers it afterwards. To be looked at on a slow connection.
 - How an empty column and the zone at the end of a long column show while a card is dragged, and whether they are easy to hit. Nothing shows them while nothing is dragged.
 - Where "Reset this arrangement" goes on a narrow screen.
-- Whether EF Core maps the two keys of `ItemProject` that share `OwnerId`. If not, the script keeps them and the model maps the plain ones.
-- Which labels an item shows on a card. Today it shows all it carries, those of its other projects too. Proposed: a card shows the labels put on in its own project, and a list across projects shows all, as now.
+- How additions to a project and its deletion wait for each other (step 6): a lock on the project's row for the length of the transaction is the first thing to try.
 - "The owner or a member" written once in `Access` (F2), if EF Core translates one shared expression inside the rules for items and labels. Left as it is if not.
 
 ## Review so far
 
-The findings come from reading the services, the components, the scripts and the tests; F15 was read in the code and not run in a browser. The keys of R13 and the comparison of R15 were tried on LocalDB. The checks of the steps, the conversion and EF Core's mapping of the new tables have still to be exercised.
+The findings come from reading the services, the components, the scripts and the tests; F15 was read in the code and not run in a browser. The keys of R13 and the comparison of R15 were tried on LocalDB. The checks of steps 2 to 10, the conversion and EF Core's mapping of the new tables have still to be exercised.
+
+### Step 1, on 2026-12-25
+
+- **Build and tests.** No warnings; 308 tests pass, 22 of them new. `ItemDraftTests` checks the draft without a database. `ItemTextTests` checks the save against LocalDB, and its races are made to happen: `BeforeCommand`, an interceptor of the tests, runs the second change just before the first one's `UPDATE` is sent. A tick between a save's read and its write, and a save between a tick's read and its write: both stored. Access taken away after the save has read the item: nothing written, no text handed back. A row that changes under every write: left alone after three, the edit still standing. "Replace with mine" with a third edit meanwhile: shown first. A capital and a space at the end count as a change.
+- **NDepend.** The accepted ND1407 on `Mortar.Domain` alone. `ItemTextWriter` is suppressed for ND1803 with its reason.
+- **The script.** `008-item-version.sql` run on a database at version 7 that held items: each got a version, a second run is refused, and an insert and an update written as the version before writes them still work.
+- **In the browser,** on a database made for it, two tabs of one user: a title changed in one and notes in the other both stayed; a conflict in the notes and in the title, with each of the three ways out; a star during a conflict; Escape and Back with a conflict, the strip, opening the item from it, discarding; the row under the strip's dialog loading again; an item deleted under an open dialog; the demo's user, who gets the refusal and no strip; the dialog and the strip in the dark mode.
+- **Not run.** A click beside the dialog by itself: it raises the same close event as Escape. Access taken away from a member, in a browser: the test covers it, and the dialog was seen with an item that was deleted. A narrow screen, and Firefox.

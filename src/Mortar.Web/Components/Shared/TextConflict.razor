@@ -1,0 +1,58 @@
+@* What a user reads when the title or the notes of an item were changed elsewhere while the user was editing them:
+   the text that is stored now, and the ways out. The user's own text stays in its box. "Replace with mine" stores
+   it over the text shown here and over no other: if the stored text changed once more, that one is shown first. *@
+<div class="alert theme-warning flex-column align-items-stretch mb-0" role="alert">
+    <div>
+        <strong>@(IsNotes ? "The notes were" : "The title was") changed elsewhere while you were editing.</strong>
+        @(IsNotes ? "Yours are in the box below and are not saved." : "Yours is in its box and is not saved.") This is stored now:
+    </div>
+
+    @if (IsNotes)
+    {
+        <textarea class="form-control" rows="5" readonly aria-label="The notes as they are stored">@Text.Conflicting</textarea>
+    }
+    else
+    {
+        <input type="text" class="form-control" readonly aria-label="The title as it is stored" value="@Text.Conflicting" />
+    }
+
+    <div class="d-flex flex-wrap gap-3">
+        <button type="button" class="btn-solid theme-warning btn-sm" @onclick="KeepMineAsync">Replace with mine</button>
+        <button type="button" class="btn-outline theme-warning btn-sm" @onclick="TakeStoredAsync">Use the stored @(IsNotes ? "notes" : "title")</button>
+        <CopyButton Text="@Text.Current" Label="Copy mine" Class="btn-text theme-warning btn-sm" />
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The title or the notes of the draft, with the conflicting text in it.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required DraftText Text { get; set; }
+
+    /// <summary>
+    /// The notes, which have several lines, and not the title.
+    /// </summary>
+    [Parameter]
+    public bool IsNotes { get; set; }
+
+    /// <summary>
+    /// The user chose, and the draft says what: whoever shows this stores the draft again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnResolved { get; set; }
+
+    private async Task KeepMineAsync()
+    {
+        Text.KeepMine();
+
+        await OnResolved.InvokeAsync();
+    }
+
+    private async Task TakeStoredAsync()
+    {
+        Text.TakeStored();
+
+        await OnResolved.InvokeAsync();
+    }
+}

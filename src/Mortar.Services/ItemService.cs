@@ -154,24 +154,25 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
-    /// Changes an item's title and its body, which is Markdown. The title is trimmed and must not be empty.
+    /// Stores what the user edited of an item's title and of its notes, which are Markdown, each by itself, and
+    /// says how it ended. A text the user did not touch is not written, so a title changed in one place and notes
+    /// changed in another both stay. A text that somebody else changed since the edit began is not overwritten:
+    /// the save is a <see cref="ChangeOutcome.Conflict"/> and hands back what is stored (<see cref="ItemTextWriter"/>).
+    /// The title is trimmed and must not be empty.
     /// </summary>
-    public async Task UpdateAsync(int itemId, string title, string body, CancellationToken token = default)
+    public async Task<ItemTextResult> SaveTextAsync(ItemTextEdit edit, CancellationToken token = default)
     {
-        ArgumentNullException.ThrowIfNull(body);
+        var checkedEdit = ItemTextWriter.Checked(edit);
 
-        var trimmedTitle = RequiredText.Trim(title, Item.TitleMaxLength, "title");
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return new ItemTextResult(ChangeOutcome.ReadOnly);
 
-        if (body.Length > Item.BodyMaxLength)
-        {
-            throw new ArgumentException($"A body has at most {Item.BodyMaxLength} characters.", nameof(body));
-        }
+        await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        await ChangeAsync([itemId], item =>
-        {
-            item.Title = trimmedTitle;
-            item.Body = body;
-        }, token);
+        var (result, isWritten) = await ItemTextWriter.WriteAsync(context, userId, checkedEdit, timeProvider.GetUtcNow().UtcDateTime, token);
+
+        if (isWritten) changes.Notify(DataChange.Items);
+
+        return result;
     }
 
     public Task SetDoneAsync(int itemId, bool isDone, CancellationToken token = default) =>

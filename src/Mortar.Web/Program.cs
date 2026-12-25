@@ -20,6 +20,7 @@ var connectionString = builder.Configuration.GetConnectionString("Mortar")
 
 builder.Services.AddMortarServices(connectionString);
 builder.Services.AddScoped<LabelDrag>();
+builder.Services.AddScoped<UnsavedDrafts>();
 builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
 

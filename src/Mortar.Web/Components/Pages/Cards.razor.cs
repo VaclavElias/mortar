@@ -70,11 +70,12 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar, or an item was added. A change to an item
-    // that exists is drawn by the card that made it, and a label has no change the cards show.
+    // A project or a view changed, here, in the row of tabs or in the sidebar, an item was added, or one was changed in
+    // a dialog of the shell's. Any other change to an item that exists is drawn by the card that made it, and a label
+    // has no change the cards show.
     private void OnDataChanged(DataChange change)
     {
-        if (change is DataChange.Projects or DataChange.Views or DataChange.ItemCaptured) OnChanged();
+        if (change is DataChange.Projects or DataChange.Views or DataChange.ItemCaptured or DataChange.ItemsElsewhere) OnChanged();
     }
 
     // Also when a label dragged from the sidebar was dropped or let go. The event comes from other code, so go back

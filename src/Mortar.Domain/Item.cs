@@ -45,6 +45,12 @@ public class Item
 
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>
+    /// A value the database changes with every write to the item's row. A change that must not overwrite one
+    /// it has not seen reads it and writes only while it is still the same.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
+
     public List<Project> Projects { get; } = [];
 
     public List<Label> Labels { get; } = [];

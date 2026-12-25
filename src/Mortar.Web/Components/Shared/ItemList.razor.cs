@@ -148,12 +148,12 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         StateHasChanged();
     });
 
-    // A label changed in the bar above the list, or an item was added, here or from the sidebar: the event comes
-    // from that code, so go back through the renderer. A change to an item that exists is not a reason to load:
-    // the row that made it says so itself, and a ticked item keeps its place.
+    // A label changed in the bar above the list, an item was added, here or from the sidebar, or one was changed in
+    // a dialog of the shell's: the event comes from that code, so go back through the renderer. Any other change to
+    // an item that exists is not a reason to load: the row that made it says so itself, and a ticked item keeps its place.
     private void OnChanged(DataChange change)
     {
-        if (change is not (DataChange.Labels or DataChange.ItemCaptured)) return;
+        if (change is not (DataChange.Labels or DataChange.ItemCaptured or DataChange.ItemsElsewhere)) return;
 
         _ = InvokeAsync(async () =>
         {

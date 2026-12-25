@@ -38,7 +38,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var announced = new List<DataChange>();
         services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
 
-        await itemService.UpdateAsync(item.Id, "Renew the insurance", "Notes", token);
+        await itemService.RewriteAsync(item, "Renew the insurance", "Notes", token);
         await itemService.SetDoneAsync(item.Id, true, token);
         await itemService.SetStarredAsync(item.Id, true, token);
         await itemService.SetStarredAsync(item.Id, false, token);
@@ -274,7 +274,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var captured = await itemService.CaptureAsync("Fix the guter", house.Id, token);
         await itemService.SetLabelAsync(captured.Id, urgent.Id, true, token);
 
-        await itemService.UpdateAsync(captured.Id, "  Fix the gutter ", "Call **two** roofers.", token);
+        await itemService.RewriteAsync(captured, "  Fix the gutter ", "Call **two** roofers.", token);
 
         var item = await itemService.GetAsync(captured.Id, token);
 
@@ -286,7 +286,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
-    public async Task AnUpdate_WithAnEmptyTitleOrTooLongABody_IsRefused_AndAnotherUsersItemIsNotReadOrChanged()
+    public async Task ASave_WithAnEmptyTitleOrTooLongABody_IsRefused_AndAnotherUsersItemIsNotReadOrChanged()
     {
         var token = TestContext.Current.CancellationToken;
         await using var ownerServices = await database.SignInNewUserAsync(token);
@@ -295,12 +295,13 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
         var item = await ownerItems.CaptureAsync("Private", token);
 
-        var emptyTitle = () => ownerItems.UpdateAsync(item.Id, "   ", "", token);
-        var longBody = () => ownerItems.UpdateAsync(item.Id, "Private", new string('x', Item.BodyMaxLength + 1), token);
-        await strangerItems.UpdateAsync(item.Id, "Taken", "Mine now", token);
+        var emptyTitle = () => ownerItems.RewriteAsync(item, "   ", "", token);
+        var longBody = () => ownerItems.RewriteAsync(item, "Private", new string('x', Item.BodyMaxLength + 1), token);
+        var taken = await strangerItems.RewriteAsync(item, "Taken", "Mine now", token);
 
         await emptyTitle.Should().ThrowAsync<ArgumentException>();
         await longBody.Should().ThrowAsync<ArgumentException>();
+        taken.Should().Be(new ItemTextResult(ChangeOutcome.Unavailable));
         (await strangerItems.GetAsync(item.Id, token)).Should().BeNull();
         (await ownerItems.GetAsync(item.Id, token)).Should().Match<Item>(stored => stored.Title == "Private" && stored.Body == "");
     }
@@ -398,7 +399,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var itemService = services.GetRequiredService<ItemService>();
         var inTitle = await itemService.CaptureAsync("Call the plumber about the boiler", token);
         var inBody = await itemService.CaptureAsync("Kitchen", token);
-        await itemService.UpdateAsync(inBody.Id, "Kitchen", "The PLUMBER said the boiler is fine.", token);
+        await itemService.RewriteAsync(inBody, "Kitchen", "The PLUMBER said the boiler is fine.", token);
         var archived = await itemService.CaptureAsync("Boiler manual from the plumber", token);
         await itemService.SetArchivedAsync(archived.Id, true, token);
         await itemService.CaptureAsync("Call the plumber", token);

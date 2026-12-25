@@ -2,10 +2,11 @@
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
    which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save".
-   The row above the notes says whether they are stored. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
+   elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
-    @if (_item is { } item)
+    @if (_item is { } item && _draft is { } draft)
     {
         @* On a narrow screen the header is two lines: the title and the close button, then the tick, the star and the archive
            button. The order classes put the first two in front and the empty block after them breaks the line; from md up
@@ -13,7 +14,7 @@
         <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
             <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!CanEdit)" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
 
-            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="_title" @bind:event="oninput" @onblur="SaveTextAsync" />
+            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" />
 
             <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
@@ -28,31 +29,53 @@
         </div>
 
         <div class="dialog-body vstack gap-6">
+            @* The item went, or the user's right to change it, while something typed was not stored: the dialog stays, so
+               that the text can be copied. *@
+            @if (_outcome == ChangeOutcome.Unavailable && draft.HasEdits)
+            {
+                <div class="alert theme-danger flex-wrap align-items-center mb-0" role="alert">
+                    <span class="flex-fill">What you typed cannot be saved: the item is gone, or you may no longer change it.</span>
+
+                    @if (draft.Body.IsEdited)
+                    {
+                        <CopyButton Text="@draft.Body.Current" Label="Copy my notes" Class="btn-outline theme-danger btn-sm" />
+                    }
+                </div>
+            }
+
+            @if (draft.Title.Conflicting is not null)
+            {
+                <TextConflict Text="draft.Title" OnResolved="SaveTextAsync" />
+            }
+
             <section class="vstack gap-2">
                 <div class="d-flex align-items-center gap-3">
                     <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Notes</h2>
 
                     @if (CanEdit)
                     {
-                        var isUnsaved = _body != item.Body;
-
                         @* The line is always there, empty or not, so that a screen reader hears it change. "Save" and "Edit" are one
                            button: the press that takes the focus off the box stores the text and draws this row again, and a button
                            that was replaced meanwhile would not get the click. *@
-                        <span class="ms-auto fs-xs @(isUnsaved ? "fg-3" : "fg-success")" role="status">@(isUnsaved ? "Not saved yet" : _isStored ? "Saved" : "")</span>
+                        <span class="ms-auto fs-xs @(draft.Body.IsEdited ? "fg-3" : "fg-success")" role="status">@NotesStatus</span>
                         <button type="button" class="@(_isPreview ? "btn-text theme-secondary" : "btn-solid theme-primary") btn-xs" title="@(_isPreview ? null : "Save (Ctrl+Enter)")" data-saves-notes @ref="_saveButton" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Save")</button>
                     }
                 </div>
 
+                @if (draft.Body.Conflicting is not null)
+                {
+                    <TextConflict Text="draft.Body" IsNotes OnResolved="SaveTextAsync" />
+                }
+
                 @if (_isPreview)
                 {
-                    <div class="item-body p-4 rounded-3 bg-1">@((MarkupString)MarkdownRenderer.ToHtml(_body))</div>
+                    <div class="item-body p-4 rounded-3 bg-1">@((MarkupString)MarkdownRenderer.ToHtml(draft.Body.Current))</div>
                 }
                 else
                 {
                     @* Ctrl+Enter, or Cmd+Enter, presses "Save". The browser does it by name: a handler of Blazor's would be told
                        of every key typed, and cannot keep one key alone from writing a line break. *@
-                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="_body" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
+                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="draft.Body.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
                 }
             </section>
 

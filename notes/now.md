@@ -10,8 +10,9 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ Review the [merged M3 plan](plans/m3-rework.md) with the [second review](plans/m3-rework-feedback-v2.md), especially how placement changes check the item's version and how step 6 switches over. The six directions are agreed. The design, sequence and database conversion await your go-ahead. Implementation has yet to start.
-- ⏸ To decide: [plans/m3-rework-feedback.md](plans/m3-rework-feedback.md) is taken in whole by the plan and can be deleted. I did not make it, so I left it.
+- ⏸ Review step 1 of M3, edits protected (0.2.3.0), and run `sql\008-item-version.sql`: it adds a column and takes nothing away, so the version that runs now keeps working after it, and the new one needs it. To try: the same item open in two tabs, the title changed in one and the notes in the other; then the notes changed in both, and Escape or Back with the warning on the screen. What was run and what was not → [plans/m3-rework.md](plans/m3-rework.md#review-so-far).
+- ⏸ To decide: [plans/m3-rework-feedback.md](plans/m3-rework-feedback.md) and [plans/m3-rework-feedback-v2.md](plans/m3-rework-feedback-v2.md) are both taken into the plan and can be deleted. I made neither, so I left them.
+- ⏸ To decide, small: `ItemListBar` and the members page each copy to the clipboard with code of their own, and could use the new `CopyButton`. Not done, being outside the step.
 
 ## 1. Roadmap
 
@@ -49,8 +50,8 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ A project's colour in the sidebar (2026-12-25).
     - ✅ Added after it, by your request: filters in the search (2026-12-25).
     - ✅ Added after it, by your request: a title and its notes typed in one line (2026-12-25).
-- ⏸ **M3, cards you arrange and refactoring round 3** - proposed 2026-12-25, merged with its feedback the same day → [plans/m3-rework.md](plans/m3-rework.md); the six directions are agreed and the masonry card wall stays dropped:
-    - ⬜ Step 1, edits protected: notes are not overwritten, a conflict is shown, "Saved" is true.
+- 🟡 **M3, cards you arrange and refactoring round 3** - proposed 2026-12-25, merged with its feedback the same day and with a second review after it → [plans/m3-rework.md](plans/m3-rework.md); the six directions are agreed, the go-ahead was given and the masonry card wall stays dropped:
+    - ⏸ Step 1, edits protected: notes are not overwritten, a conflict is shown, "Saved" is true (2026-12-25; `sql\008-item-version.sql`; waits on your review).
     - ⬜ Step 2, tests that upgrade a database and run two changes at once.
     - ⬜ Step 3, the board holds each item once, so a tick shows on every card.
     - ⬜ Step 4, every card stays in the column and the place you give it, for each number of columns.
@@ -87,6 +88,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
+- 2026-12-25 - M3 step 1, edits protected (0.2.3.0; `sql\008-item-version.sql`; waits on review). The second review was folded into the plan first. `ItemService.SaveTextAsync` takes the place of `UpdateAsync`: it stores only the text that was edited, overwrites nothing that changed since the edit began, and says how it ended. `Items.Version` is a row version that this save alone checks, so a tick and a save of the notes both go through. The dialog keeps an `ItemDraft`, shows a conflict with `TextConflict`, and saves and reloads one at a time; a draft that could not be stored when the dialog went is kept for the circuit and offered by `DraftBar` above every page. Validated: no warnings, 308 tests with 22 new, the races made to happen by an interceptor; NDepend with ND1407 alone; the script on a database at version 7 with items; in the browser two tabs, conflicts in the notes and the title, Escape, Back, the strip, a deleted item, the demo's user and the dark mode. Not run: a click beside the dialog by itself, access taken from a member in a browser, a narrow screen, Firefox.
 - 2026-12-25 - [Second review of the merged M3 plan](plans/m3-rework-feedback-v2.md). An isolated EF Core 11.0.1 model generated the composite keys and tracked a placement removal without changing the item. No database was connected. Mortar's mappings, concurrent writes and SQL upgrades remain to be tested.
 - 2026-12-25 - M3 feedback drafted separately from the current plan. The links, file formatting and unchanged original plan were checked. No application or database changes.
 - 2026-12-25 - Notes typed and left with Back are stored (0.2.2.2). `ItemDialog` stores its title and notes when it is taken away with its page, not only when it closes.

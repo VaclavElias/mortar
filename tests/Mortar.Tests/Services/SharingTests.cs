@@ -94,7 +94,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         var added = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
         var existing = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await memberItems.UpdateAsync(existing.Id, "Order the white paint", "Two tins.", token);
+        await memberItems.RewriteAsync(existing, "Order the white paint", "Two tins.", token);
         await memberItems.SetDoneAsync(existing.Id, true, token);
 
         await using var context = database.CreateContext();
@@ -117,7 +117,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
         var label = await sharing.Owner.GetRequiredService<LabelService>().CreateAsync(sharing.SharedId, "soon", Colour.Sky, token);
 
-        await memberItems.UpdateAsync(item.Id, "Changed", "Changed", token);
+        var saved = await memberItems.RewriteAsync(item, "Changed", "Changed", token);
         await memberItems.SetDoneAsync(item.Id, true, token);
         await memberItems.SetStarredAsync(item.Id, true, token);
         await memberItems.SetArchivedAsync(item.Id, true, token);
@@ -132,6 +132,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         await capture.Should().ThrowAsync<InvalidOperationException>();
         await createLabel.Should().ThrowAsync<InvalidOperationException>();
+        saved.Should().Be(new ItemTextResult(ChangeOutcome.Unavailable));
 
         var stored = await ownerItems.GetAsync(item.Id, token);
 

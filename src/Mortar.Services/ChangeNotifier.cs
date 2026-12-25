@@ -9,5 +9,11 @@ public sealed class ChangeNotifier
 {
     public event Action<DataChange>? Changed;
 
+    /// <summary>
+    /// Says that an item was changed in a dialog of the shell's, which the page under it knows nothing of
+    /// (<see cref="DataChange.ItemsElsewhere"/>). Every other change is said by the service that stored it.
+    /// </summary>
+    public void NotifyItemsElsewhere() => Notify(DataChange.ItemsElsewhere);
+
     internal void Notify(DataChange change) => Changed?.Invoke(change);
 }

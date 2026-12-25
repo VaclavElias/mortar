@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(7);
+        version.Should().Be(8);
     }
 
     [Fact]
@@ -101,6 +101,14 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             invitation.TokenHash.Should().Equal(Enumerable.Range(1, 32).Select(number => (byte)number));
             invitation.Role.Should().Be(ProjectRole.Viewer);
             invitation.ExpiresAt.Should().Be(_now.AddDays(7));
+
+            // The database gives the row its version, a new one with every write, and it is read back after a save.
+            var version = item.Version;
+            item.IsDone = true;
+            await context.SaveChangesAsync(token);
+
+            version.Should().HaveCount(8);
+            item.Version.Should().HaveCount(8).And.NotEqual(version);
         }
     }
 

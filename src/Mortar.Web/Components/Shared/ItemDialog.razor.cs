@@ -4,20 +4,23 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// One item in a dialog, to read and to change. Whoever shows it gives the item's id, takes the dialog away
-/// when <see cref="OnClosed"/> is raised and reloads what it lists.
+/// when <see cref="OnClosed"/> is raised and reloads what it lists. The title and the notes are an
+/// <see cref="ItemDraft"/>: only what the user edited is stored, a text that was changed elsewhere meanwhile is
+/// shown and not overwritten, and what could not be stored when the dialog goes is kept by <see cref="UnsavedDrafts"/>.
 /// </summary>
-public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent, IAsyncDisposable
+public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
 {
     private ModalDialog? _dialog;
     private ElementReference _saveButton;
     private Item? _item;
+    private ItemDraft? _draft;
     private List<Project> _projects = [];
     private List<Label> _labels = [];
-    private string _title = "";
-    private string _body = "";
+    private Task _turn = Task.CompletedTask;
+    private ChangeOutcome? _outcome;
     private bool _isLoaded;
     private bool _isPreview;
-    private bool _isStored;
+    private bool _hasLeft;
     private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
@@ -38,16 +41,28 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         ? creator.DisplayName
         : null;
 
+    // What the line beside "Save" says of the notes. "Saved" is said only after a save that stored something.
+    private string NotesStatus => _draft switch
+    {
+        { Body.Conflicting: not null } => "Not saved: changed elsewhere",
+        { Body.IsEdited: true } => "Not saved yet",
+        _ => _outcome == ChangeOutcome.Saved ? "Saved" : ""
+    };
+
     protected override async Task OnInitializedAsync()
     {
         _projects = await projectService.GetProjectsAsync(DisposalToken);
         _labels = await labelService.GetLabelsAsync(DisposalToken);
         _item = await itemService.GetAsync(ItemId, DisposalToken);
-
-        _title = _item?.Title ?? "";
-        _body = _item?.Body ?? "";
-        _isPreview = _body.Length > 0 || !CanEdit;
         _isLoaded = true;
+
+        if (_item is not { } item) return;
+
+        // What could not be stored when the item's dialog last went is taken up again, and shown what is stored now.
+        _draft = (CanEdit ? unsavedDrafts.Take(item.Id) : null) ?? new ItemDraft(item.Id, item.Title, item.Body);
+        _draft.See(item.Title, item.Body);
+
+        _isPreview = !CanEdit || (item.Body.Length > 0 && !_draft.Body.IsEdited);
     }
 
     // The page can be left with the dialog open, by the browser's Back: what is typed is stored then too.
@@ -56,44 +71,92 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         Dispose();
 
-        await SaveTextAsync();
+        await LeaveAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
 
     private async Task OnDialogClosedAsync()
     {
-        await SaveTextAsync();
+        await LeaveAsync();
         await OnClosed.InvokeAsync();
     }
 
-    // An emptied title goes back to what it was: an item always has one.
-    private async Task SaveTextAsync()
+    // Stores what is typed as the dialog goes, once, whether it was closed or left with its page. Escape closes the
+    // dialog before the answer is here, so what could not be stored has no dialog to say so: it is kept for the
+    // circuit, and the shell offers it again (DraftBar). What a read-only user typed is nobody's to keep.
+    private async Task LeaveAsync()
     {
-        if (_item is null) return;
+        if (_hasLeft) return;
 
-        if (string.IsNullOrWhiteSpace(_title)) _title = _item.Title;
+        _hasLeft = true;
+        await SaveTextAsync();
 
-        // The text is taken as it is now: typing can go on while it is stored, and what comes then is not stored yet.
-        var (title, body) = (_title.Trim(), _body);
+        if (!IsReadOnly && _draft is { HasEdits: true } draft) unsavedDrafts.Keep(draft);
+    }
 
-        if (title == _item.Title && body == _item.Body) return;
+    private Task SaveTextAsync() => InTurnAsync(StoreTextAsync);
 
-        await itemService.UpdateAsync(_item.Id, title, body);
+    private Task ReloadItemAsync() => InTurnAsync(LoadItemAsync);
 
-        _item.Title = title;
-        _item.Body = body;
+    // One at a time: a save or a reload waits for the one before it, however that ended, so an older answer
+    // never comes in over a newer one. What is typed meanwhile is in the next save.
+    private Task InTurnAsync(Func<Task> work)
+    {
+        _turn = RunAfterAsync(_turn, work);
 
-        // Nothing was stored for a read-only user, so nothing says that it was.
-        _isStored = !IsReadOnly;
+        return _turn;
+    }
+
+    private static async Task RunAfterAsync(Task earlier, Func<Task> work)
+    {
+        // Completes when the earlier one has, without its error: whoever asked for that one hears of it.
+        await Task.WhenAny(earlier);
+        await work();
+    }
+
+    private async Task StoreTextAsync()
+    {
+        if (_draft is not { } draft) return;
+
+        var edit = draft.ToEdit();
+
+        if (!edit.HasEdits) return;
+
+        var result = await itemService.SaveTextAsync(edit);
+
+        draft.Apply(edit, result);
+        _outcome = result.Outcome;
+    }
+
+    // What is typed is stored first, then the item is read again: a text the user has not touched follows what
+    // is stored, and one the user is editing stays. An item that is gone while something typed is not stored
+    // stays on the screen, so the text can be copied.
+    private async Task LoadItemAsync()
+    {
+        await StoreTextAsync();
+
+        var item = await itemService.GetAsync(ItemId, DisposalToken);
+
+        if (item is null && _draft is { HasEdits: true })
+        {
+            _outcome = ChangeOutcome.Unavailable;
+
+            return;
+        }
+
+        _item = item;
+
+        if (item is not null) _draft?.See(item.Title, item.Body);
     }
 
     // "Save" stores the text and shows the notes as they read, and "Edit" brings the box back. With no notes
-    // there is nothing to show, so the box stays.
+    // there is nothing to show, so the box stays, as it does while the notes are not stored: after a conflict,
+    // or without access.
     private async Task TogglePreviewAsync()
     {
         await SaveTextAsync();
-        _isPreview = !_isPreview && _body.Length > 0;
+        _isPreview = !_isPreview && _draft is { Body: { IsEdited: false, Current.Length: > 0 } };
 
         if (!_isPreview || DisposalToken.IsCancellationRequested) return;
 
@@ -150,13 +213,5 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         await itemService.SetLabelAsync(_item.Id, label.Id, !isOn);
         await ReloadItemAsync();
-    }
-
-    // What is typed in the two boxes is kept: only the stored text is read again, to compare against.
-    private async Task ReloadItemAsync()
-    {
-        await SaveTextAsync();
-
-        _item = await itemService.GetAsync(ItemId, DisposalToken);
     }
 }

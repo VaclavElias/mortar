@@ -27,8 +27,10 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("NDepend", "ND1001:AvoidTypesWithTooManyMethods", Target = "Mortar.Services:Mortar.Services.ItemService", Justification = "One-line overloads over three workers; splitting it would spread the inbox rule.")]
 
 // The demo's content is a long list kept apart from the service that stores it, and each item is one line of it.
-// The search patterns are a rule of their own with tests of their own.
+// The search patterns are a rule of their own with tests of their own. So is the save of a title and its notes,
+// which overwrites nothing its user has not seen.
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "One type per file: the content stays apart from DemoService, its only user.")]
+[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.ItemTextWriter", Justification = "One type per file: the rule of the save stays apart from ItemService, its only user, which is large already.")]
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.SearchPattern", Justification = "The tests check the patterns without a database, which a private nested type would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1800:MethodsThatCouldHaveALowerVisibility", Scope = "deep", Target = "Mortar.Services:Mortar.Services.SearchQuery", Justification = "The tests check how a search is read without a database, which private members would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.Csv", Justification = "The tests check the reading and the writing without a database, which a private nested type would not let them.")]

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Mortar.Infrastructure;
 
 namespace Mortar.Tests.Database;
@@ -71,6 +72,18 @@ public sealed class DatabaseFixture : IAsyncLifetime
             .AddLogging()
             .AddMortarServices(ConnectionString)
             .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user, isReadOnly))
+            .BuildServiceProvider();
+
+    /// <summary>
+    /// The same, with an interceptor on every command these services send to the database, such as
+    /// <see cref="BeforeCommand"/>: a test puts another change between a change's read and its write with it.
+    /// </summary>
+    public ServiceProvider CreateServicesFor(User user, IInterceptor interceptor) =>
+        new ServiceCollection()
+            .AddLogging()
+            .AddMortarServices(ConnectionString)
+            .ConfigureDbContext<MortarDbContext>(options => options.AddInterceptors(interceptor))
+            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user))
             .BuildServiceProvider();
 
     public async ValueTask InitializeAsync()

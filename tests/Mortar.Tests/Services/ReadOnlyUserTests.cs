@@ -17,7 +17,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
     {
         ["ItemService.CaptureAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ItemService>().CaptureAsync("New", token),
         ["ItemService.CaptureAsync(String, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().CaptureAsync("New", seed.GardenId, token),
-        ["ItemService.UpdateAsync(Int32, String, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().UpdateAsync(seed.InboxItemId, "Changed", "Notes", token),
+        ["ItemService.SaveTextAsync(ItemTextEdit, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SaveTextAsync(new ItemTextEdit(seed.InboxItemId, new TextEdit("Sort the post", "Changed"), new TextEdit("", "Notes")), token),
         ["ItemService.SetDoneAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync(seed.InboxItemId, true, token),
         ["ItemService.SetDoneAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token),
         ["ItemService.SetStarredAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetStarredAsync(seed.InboxItemId, true, token),

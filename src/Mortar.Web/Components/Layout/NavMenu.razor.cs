@@ -105,10 +105,11 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     }
 
     // Something of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
-    // An item that was ticked, starred, archived, moved or labelled changes the counts and nothing else of the sidebar.
+    // An item that was ticked, starred, archived, moved or labelled changes the counts and nothing else of the sidebar,
+    // wherever it was changed.
     private void OnChanged(DataChange change) => _ = InvokeAsync(async () =>
     {
-        if (change == DataChange.Items)
+        if (change is DataChange.Items or DataChange.ItemsElsewhere)
         {
             _openCounts = await itemService.GetOpenCountsAsync(DisposalToken);
         }
