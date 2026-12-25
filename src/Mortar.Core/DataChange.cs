@@ -6,9 +6,15 @@ namespace Mortar.Core;
 public enum DataChange
 {
     /// <summary>
-    /// A project was created, renamed, coloured, moved or deleted, or the user joined one or left it.
+    /// A project was created, renamed, coloured or deleted, or the user joined one or left it.
     /// </summary>
     Projects,
+
+    /// <summary>
+    /// A card of the cards page was put in another place, or an arrangement was reset: the cards page sets
+    /// its cards out again.
+    /// </summary>
+    CardsArranged,
 
     /// <summary>
     /// A view was created, renamed or deleted, or a project was put in one or taken out.

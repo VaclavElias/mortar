@@ -3,18 +3,20 @@
     var items = Board.ItemsOn(Card).ToList();
     var isAdding = AddBoxes.IsOpen(Card.ProjectId);
     var newText = AddBoxes.TextOf(Card.ProjectId);
+    var canMove = Place.Arrangement is not null;
 }
 
 @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
    to be allowed, and the drop too, or Firefox opens what a dragged header holds. A card is picked up by its header,
-   except the inbox, which stays first; the name is not draggable itself, or the browser would drag the link alone. *@
+   the inbox like any other, once the page knows which arrangement it shows; the name is not draggable itself,
+   or the browser would drag the link alone. *@
 <section class="card card-subtle @(Drag.IsOver(Card) ? "border-primary" : "") @(Drag.IsMoving(Card) ? "opacity-50" : "")" aria-label="@Card.Name" ondragover="event.preventDefault();" @ondragenter="() => ChangeDragAsync(() => Drag.Enter(Card))" @ondrop="DropAsync" @ondrop:preventDefault="true">
-    <header class="card-header flex-row align-items-center gap-3 @Card.Colour?.ThemeClass()" draggable="@(Card.IsInbox ? "false" : "true")" title="@(Card.IsInbox ? null : "Drag onto another card to move this one")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Card))" @ondragend="() => ChangeDragAsync(Drag.End)">
+    <header class="card-header flex-row align-items-center gap-3 @Card.Colour?.ThemeClass()" draggable="@(canMove ? "true" : "false")" title="@(canMove ? "Drag onto another card, or to the end of a column, to move this one" : null)" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Card))" @ondragend="() => ChangeDragAsync(Drag.End)">
         <Icon Name="@(Card.IsInbox ? IconName.Inbox : IconName.Folder)" />
 
         @if (Card.IsInbox)
         {
-            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="inbox">Inbox</a>
+            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="inbox" draggable="false">Inbox</a>
         }
         else
         {
@@ -26,18 +28,18 @@
         </button>
         <span class="badge theme-secondary">@items.Count</span>
 
-        @* The menu does what the drag does, for a touch screen and the keyboard. *@
-        @if (!Card.IsInbox)
+        @* The menu does what the drag does, for a touch screen and the keyboard: a place up or down the column,
+           or into the column beside it. *@
+        @if (canMove)
         {
-            var earlier = Board.Before(Card);
-            var later = Board.After(Card);
-
             <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Move @Card.Name" title="Move this card">
                 <Icon Name="IconName.More" />
             </button>
             <div class="menu">
-                <button type="button" class="menu-item" disabled="@(earlier is null)" @onclick="() => MoveAsync(earlier)"><Icon Name="IconName.ArrowLeft" /> Move earlier</button>
-                <button type="button" class="menu-item" disabled="@(later is null)" @onclick="() => MoveAsync(later)"><Icon Name="IconName.ArrowRight" /> Move later</button>
+                @foreach (var (direction, icon, text) in _moves)
+                {
+                    <button type="button" class="menu-item" disabled="@(!Place.CanMove(direction))" @onclick="() => MoveAsync(direction)" @key="direction"><Icon Name="icon" /> @text</button>
+                }
             </div>
         }
     </header>

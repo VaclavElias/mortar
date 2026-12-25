@@ -1,0 +1,5 @@
+/* The end of a column, where a dragged card can be dropped: a dashed edge, which Bootstrap has no class for.
+   Its own variable gives the border its style, so the border's colour stays Bootstrap's to set. */
+.card-column-end {
+    --bs-border-style: dashed;
+}

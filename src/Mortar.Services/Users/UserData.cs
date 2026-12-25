@@ -8,11 +8,15 @@ internal static class UserData
 {
     /// <summary>
     /// Deletes the users' items, views and projects, with the labels, members and invitations of those projects,
-    /// and the stars the users gave. The inbox stays unless <paramref name="withInbox"/> says otherwise.
+    /// where the users put their cards, and the stars the users gave. The inbox stays unless
+    /// <paramref name="withInbox"/> says otherwise.
     /// </summary>
     internal static async Task DeleteAsync(MortarDbContext context, IReadOnlyCollection<int> userIds, bool withInbox, CancellationToken token)
     {
         await context.Items.Where(item => userIds.Contains(item.OwnerId)).ExecuteDeleteAsync(token);
+
+        // A view takes its arrangements with it; those of all the cards and the default order go here.
+        await context.CardArrangements.Where(arrangement => userIds.Contains(arrangement.UserId)).ExecuteDeleteAsync(token);
         await context.Views.Where(view => userIds.Contains(view.OwnerId)).ExecuteDeleteAsync(token);
         await context.Projects.Where(project => userIds.Contains(project.OwnerId) && (withInbox || !project.IsInbox)).ExecuteDeleteAsync(token);
         await context.ItemStars.Where(star => userIds.Contains(star.UserId)).ExecuteDeleteAsync(token);

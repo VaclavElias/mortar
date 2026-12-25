@@ -1,27 +1,52 @@
 namespace Mortar.Core;
 
 /// <summary>
-/// The cards page as it is read (<c>BoardQueries</c>) and as the page holds it: the cards in the user's
-/// order, and each item once, by its id. An item that is on two cards is one item here, so what changes of it
-/// shows on both.
+/// The cards page as it is read (<c>BoardQueries</c>) and as the page holds it: the cards, where each goes for
+/// any number of columns, and each item once, by its id. An item that is on two cards is one item here, so what
+/// changes of it shows on both.
 /// </summary>
 public sealed class Board
 {
     private readonly Dictionary<int, BoardItem> _items;
+    private readonly Dictionary<int, BoardCard> _cards;
+    private readonly CardPlaces _places;
 
-    public Board(IReadOnlyList<BoardCard> cards, IEnumerable<BoardItem> items)
+    /// <param name="cards">The cards the page shows.</param>
+    /// <param name="items">The items on them, each once.</param>
+    /// <param name="places">Where the cards go. Without it nothing is arranged, and the cards are dealt as they are given.</param>
+    public Board(IReadOnlyList<BoardCard> cards, IEnumerable<BoardItem> items, CardPlaces? places = null)
     {
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(items);
 
-        Cards = cards;
+        _cards = cards.ToDictionary(card => card.ProjectId);
+        _places = places ?? new CardPlaces(null, cards.Select(card => card.ProjectId).ToList(), []);
         _items = items.ToDictionary(item => item.Id);
+
+        Cards = CardsOf(_places.Cards);
     }
 
     /// <summary>
-    /// The cards: the inbox, then the others in the user's order.
+    /// The cards in the order they are dealt in at a width the user arranged nothing for (<see cref="CardPlaces.Cards"/>).
     /// </summary>
     public IReadOnlyList<BoardCard> Cards { get; }
+
+    /// <summary>
+    /// Whether the view shown has an arrangement of its own for any number of columns. While it has none, the
+    /// cards read across in the order of <see cref="Cards"/> at every width.
+    /// </summary>
+    public bool HasArrangements => _places.HasArrangements;
+
+    /// <summary>
+    /// Whether the view shown has an arrangement of its own for this number of columns, which a reset would forget.
+    /// </summary>
+    public bool IsArranged(int columnCount) => _places.IsArranged(columnCount);
+
+    /// <summary>
+    /// The cards in their columns, from left to right, each column from the top.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<BoardCard>> ColumnsFor(int columnCount) =>
+        _places.For(columnCount).ConvertAll(CardsOf);
 
     /// <summary>
     /// The item of an id, or null when the board holds none.
@@ -36,31 +61,6 @@ public sealed class Board
         ArgumentNullException.ThrowIfNull(card);
 
         return card.ItemIds.Select(Find).OfType<BoardItem>();
-    }
-
-    /// <summary>
-    /// The card a move earlier goes past, the one before this among the cards shown, which in a view are the
-    /// view's: none for the first card and for the one after the inbox, which is no place to move to.
-    /// </summary>
-    public BoardCard? Before(BoardCard card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        var place = PlaceOf(card);
-
-        return place > 0 && !Cards[place - 1].IsInbox ? Cards[place - 1] : null;
-    }
-
-    /// <summary>
-    /// The card a move later goes past, the one after this among the cards shown: none for the last card.
-    /// </summary>
-    public BoardCard? After(BoardCard card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        var place = PlaceOf(card);
-
-        return place >= 0 && place < Cards.Count - 1 ? Cards[place + 1] : null;
     }
 
     /// <summary>
@@ -79,13 +79,6 @@ public sealed class Board
         return true;
     }
 
-    private int PlaceOf(BoardCard card)
-    {
-        for (var place = 0; place < Cards.Count; place++)
-        {
-            if (Cards[place].ProjectId == card.ProjectId) return place;
-        }
-
-        return -1;
-    }
+    private IReadOnlyList<BoardCard> CardsOf(IEnumerable<int> projectIds) =>
+        projectIds.Select(projectId => _cards.GetValueOrDefault(projectId)).OfType<BoardCard>().ToList();
 }

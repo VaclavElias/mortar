@@ -56,6 +56,23 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task TheDemosCards_AreDealtInTheOrderOfItsContent_WithNothingArranged()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = CreateServices(new Clock(_start));
+        var demoService = services.GetRequiredService<DemoService>();
+        await demoService.EnsureAsync(token);
+        var user = await demoService.GetUserAsync(token);
+        await using var visitor = database.CreateServicesFor(user!, isReadOnly: true);
+
+        var board = await visitor.GetRequiredService<BoardQueries>().GetAsync(null, token);
+
+        board.HasArrangements.Should().BeFalse();
+        board.Cards.Select(card => card.Name).Should().Equal("Inbox", "Household", "Shopping", "Home DIY", "The cabin", "Website relaunch", "Lisbon with friends", "Reading");
+        (await CountAsync($"SELECT COUNT(*) FROM dbo.CardArrangements WHERE UserId = {user!.Id}")).Should().Be(0);
+    }
+
+    [Fact]
     public async Task ASecondStart_BuildsNothing()
     {
         var token = TestContext.Current.CancellationToken;

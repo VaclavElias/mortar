@@ -243,10 +243,11 @@ internal sealed class DemoContent
         Add("Sort the shelf by the door", 20, [reading], ["someday"]);
     }
 
-    // A project has the default labels and then its own.
+    // A project has the default labels and then its own. Each is made a minute after the one before, and the
+    // demo arranges nothing, so the cards are dealt in the order the projects are added here.
     private Project AddProject(string name, Colour colour, params (string Name, Colour Colour)[] ownLabels)
     {
-        var project = new Project { Name = name, Colour = colour, Position = User.Projects.Count, CreatedAt = _now.AddDays(-30).AddMinutes(User.Projects.Count) };
+        var project = new Project { Name = name, Colour = colour, CreatedAt = _now.AddDays(-30).AddMinutes(User.Projects.Count) };
         project.Labels.AddRange(DefaultLabels.Create());
         project.Labels.AddRange(ownLabels.Select(label => new Label { Name = label.Name, Colour = label.Colour }));
 

@@ -2,7 +2,7 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Lists the projects the signed-in user owns or is a member of, each with the user's <see cref="Project.Role"/>,
-/// and creates, renames and deletes the user's own. The inbox is a project too, but it is never renamed,
+/// and creates, renames, colours and deletes the user's own. The inbox is a project too, but it is never renamed,
 /// deleted or shared.
 /// </summary>
 public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
@@ -49,7 +49,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Creates a project with the default labels, last in the user's order.
+    /// Creates a project with the default labels. Its card goes where a new card goes: under the shortest column.
     /// </summary>
     public async Task<Project> CreateAsync(string name, CancellationToken token = default)
     {
@@ -58,8 +58,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var position = await Access.NextPositionAsync(context, userId, token);
-        var project = new Project { OwnerId = userId, Name = trimmedName, Position = position, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
+        var project = new Project { OwnerId = userId, Name = trimmedName, CreatedAt = timeProvider.GetUtcNow().UtcDateTime };
         project.Labels.AddRange(DefaultLabels.Create());
 
         context.Projects.Add(project);
@@ -86,45 +85,6 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public Task SetColourAsync(int projectId, Colour? colour, CancellationToken token = default) =>
         ChangeOwnAsync(projectId, project => project.Colour = colour, token);
-
-    /// <summary>
-    /// Moves a project to the place another one has in the user's order: the other one and those between the two
-    /// each move one place towards where it came from. The inbox stays first, so it is neither moved nor a place
-    /// to move to. A project that is gone or not the user's to see changes nothing. The order is the user's own:
-    /// a project shared with the user moves among the user's cards and stays where it is for everybody else.
-    /// </summary>
-    public async Task MoveAsync(int projectId, int targetProjectId, CancellationToken token = default)
-    {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var visible = await context.Projects
-            .VisibleTo(userId)
-            .Where(project => !project.IsInbox)
-            .WithMembershipOf(userId)
-            .ToListAsync(token);
-
-        var projects = visible.OrderBy(project => Access.PositionFor(project, userId)).ThenBy(project => project.Id).ToList();
-        var from = projects.FindIndex(project => project.Id == projectId);
-        var to = projects.FindIndex(project => project.Id == targetProjectId);
-
-        if (from < 0 || to < 0 || from == to) return;
-
-        var moved = projects[from];
-        projects.RemoveAt(from);
-        projects.Insert(to, moved);
-
-        // Numbered again from 1, which also closes the gaps deleted projects left.
-        for (var index = 0; index < projects.Count; index++)
-        {
-            Access.SetPosition(projects[index], userId, index + 1);
-        }
-
-        await context.SaveChangesAsync(token);
-
-        changes.Notify(DataChange.Projects);
-    }
 
     /// <summary>
     /// Deletes a project with its labels and its members, which only its owner does. Its items stay: one that

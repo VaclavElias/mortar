@@ -10,7 +10,11 @@ namespace Mortar.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService)];
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService), typeof(CardArrangementService)];
+
+    // The arrangement the seed's user has, of all the cards in two columns, and one the user has not.
+    private static readonly ArrangementKey _arranged = new(null, 2);
+    private static readonly ArrangementKey _notArranged = new(null, 3);
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -31,8 +35,11 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ProjectService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ProjectService>().CreateAsync("New", token),
         ["ProjectService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().RenameAsync(seed.GardenId, "Changed", token),
         ["ProjectService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().SetColourAsync(seed.GardenId, Colour.Sky, token),
-        ["ProjectService.MoveAsync(Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().MoveAsync(seed.ShedId, seed.GardenId, token),
         ["ProjectService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().DeleteAsync(seed.GardenId, token),
+        ["CardArrangementService.MoveOntoAsync(ArrangementKey, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<CardArrangementService>().MoveOntoAsync(_notArranged, seed.ShedId, seed.GardenId, token),
+        ["CardArrangementService.MoveToEndAsync(ArrangementKey, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<CardArrangementService>().MoveToEndAsync(_arranged, seed.ShedId, 1, token),
+        ["CardArrangementService.MoveAsync(ArrangementKey, Int32, CardDirection, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<CardArrangementService>().MoveAsync(_arranged, seed.ShedId, CardDirection.Left, token),
+        ["CardArrangementService.ResetAsync(ArrangementKey, CancellationToken)"] = (_, services, token) => services.GetRequiredService<CardArrangementService>().ResetAsync(_arranged, token),
         ["LabelService.CreateAsync(Nullable`1, String, Colour, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().CreateAsync(seed.GardenId, "new", Colour.Sky, token),
         ["LabelService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().RenameAsync(seed.LabelId, "changed", token),
         ["LabelService.SetColourAsync(Int32, Colour, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<LabelService>().SetColourAsync(seed.LabelId, Colour.Ivy, token),
@@ -140,7 +147,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
     // A user with two projects, an item in the inbox and one in a project, a label of that project and a view of it.
     // A friend is a viewer of the first project, which has an invitation too, and shares one project of their own
-    // with the user and holds an invitation to another.
+    // with the user and holds an invitation to another. In two columns the user put the shed's card above the
+    // garden's, at the top of the second column, so it can still go left and to that column's end.
     private async Task<Seed> SeedAsync(CancellationToken token)
     {
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
@@ -168,6 +176,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         await database.AddMemberAsync(garden.Id, friend.Id, ProjectRole.Viewer, token);
         await database.AddMemberAsync(allotment.Id, user.Id, ProjectRole.Viewer, token);
+        await services.GetRequiredService<CardArrangementService>().MoveOntoAsync(_arranged, shed.Id, garden.Id, token);
 
         await using var context = database.CreateContext();
 
@@ -187,6 +196,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
         var members = await context.ProjectMembers.AsNoTracking().Where(member => member.UserId == userId || member.Project!.OwnerId == userId).OrderBy(member => member.ProjectId).ThenBy(member => member.UserId).ToListAsync(token);
         var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
+        var arrangements = await context.CardArrangements.AsNoTracking().Where(arrangement => arrangement.UserId == userId).OrderBy(arrangement => arrangement.Id).ToListAsync(token);
 
         var snapshot = new StringBuilder();
         snapshot.AppendLine(user is null ? "no user" : $"settings {user.Settings.PrimaryColour} {user.Settings.CardLabels} {user.Settings.CardLayout} {user.Settings.CardsViewId} {user.Settings.Density} {user.Settings.Season} {user.Settings.ReduceMotion}");
@@ -194,7 +204,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         foreach (var project in projects)
         {
             var labels = project.Labels.OrderBy(label => label.Id).Select(label => $"{label.Id}:{label.Name}:{label.Colour}");
-            snapshot.AppendLine($"project {project.Id} {project.Name} {project.Colour} {project.Position} [{string.Join(", ", labels)}]");
+            snapshot.AppendLine($"project {project.Id} {project.Name} {project.Colour} [{string.Join(", ", labels)}]");
         }
 
         foreach (var item in items)
@@ -211,7 +221,12 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         foreach (var member in members)
         {
-            snapshot.AppendLine($"member {member.ProjectId} {member.UserId} {member.Role} {member.Position}");
+            snapshot.AppendLine($"member {member.ProjectId} {member.UserId} {member.Role}");
+        }
+
+        foreach (var arrangement in arrangements)
+        {
+            snapshot.AppendLine($"arrangement {arrangement.Id} {arrangement.ViewId} {arrangement.ColumnCount} {arrangement.Columns}");
         }
 
         snapshot.AppendLine($"invitations [{string.Join(", ", invitationIds)}]");

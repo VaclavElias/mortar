@@ -300,7 +300,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
     }
 
     [Fact]
-    public async Task AMembersOrderOfTheCards_IsTheMembersOwn()
+    public async Task AMembersArrangementOfTheCards_IsTheMembersOwn_AViewersToo()
     {
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
@@ -309,16 +309,20 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var second = await memberProjects.CreateAsync("Second", token);
         var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
         var ownerBoard = sharing.Owner.GetRequiredService<BoardQueries>();
+        var oneColumn = new ArrangementKey(null, 1);
         var ownerBefore = (await ownerBoard.GetAsync(null, token)).Cards.Select(card => card.ProjectId).ToList();
 
-        await memberProjects.MoveAsync(sharing.SharedId, second.Id, token);
+        // The shared project came to the member before the two the member made, so its card stands before theirs.
+        (await memberBoard.GetAsync(null, token)).Cards.Where(card => !card.IsInbox).Select(card => card.ProjectId).Should().Equal(sharing.SharedId, first.Id, second.Id);
 
-        (await memberBoard.GetAsync(null, token)).Cards.Where(card => !card.IsInbox).Select(card => card.ProjectId).Should().Equal(first.Id, second.Id, sharing.SharedId);
-        (await ownerBoard.GetAsync(null, token)).Cards.Select(card => card.ProjectId).Should().Equal(ownerBefore);
+        await sharing.Member.GetRequiredService<CardArrangementService>().MoveOntoAsync(oneColumn, sharing.SharedId, second.Id, token);
+
+        (await memberBoard.GetAsync(null, token)).ColumnsFor(1)[0].Where(card => !card.IsInbox).Select(card => card.ProjectId).Should().Equal(first.Id, second.Id, sharing.SharedId);
+        (await ownerBoard.GetAsync(null, token)).Should().Match<Board>(board => !board.HasArrangements && board.Cards.Select(card => card.ProjectId).SequenceEqual(ownerBefore));
 
         var third = await memberProjects.CreateAsync("Third", token);
 
-        (await memberBoard.GetAsync(null, token)).Cards[^1].ProjectId.Should().Be(third.Id);
+        (await memberBoard.GetAsync(null, token)).ColumnsFor(1)[0][^1].ProjectId.Should().Be(third.Id);
     }
 
     [Fact]

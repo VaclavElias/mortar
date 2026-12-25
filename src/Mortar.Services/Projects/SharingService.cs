@@ -116,8 +116,8 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Accepts an invitation: the user becomes a member of its project, last among the user's cards, and the
-    /// invitation is used up. Returns the project's id, or null when no invitation of that token still works
+    /// Accepts an invitation: the user becomes a member of its project, whose card is new among the user's, and
+    /// the invitation is used up. Returns the project's id, or null when no invitation of that token still works
     /// and for a read-only user. Somebody who is in the project already gets its id and uses nothing up.
     /// </summary>
     public async Task<int?> AcceptAsync(string invitationToken, CancellationToken token = default)
@@ -141,9 +141,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         if (isIn) return project.Id;
 
-        var position = await Access.NextPositionAsync(context, userId, token);
-
-        context.ProjectMembers.Add(new ProjectMember { ProjectId = project.Id, UserId = userId, Role = invitation.Role, Position = position, AddedAt = now });
+        context.ProjectMembers.Add(new ProjectMember { ProjectId = project.Id, UserId = userId, Role = invitation.Role, AddedAt = now });
         context.ProjectInvitations.Remove(invitation);
 
         try

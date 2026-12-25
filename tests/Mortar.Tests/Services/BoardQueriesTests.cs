@@ -2,7 +2,7 @@ namespace Mortar.Tests.Services;
 
 /// <summary>
 /// The cards page as it is read: the cards, the ids of the items on each, and every item once. What a member
-/// sees of it is in <see cref="SharingTests"/>, and its order in <see cref="ProjectServiceTests"/>.
+/// sees of it is in <see cref="SharingTests"/>, and where the cards go in <see cref="CardArrangementServiceTests"/>.
 /// </summary>
 public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {

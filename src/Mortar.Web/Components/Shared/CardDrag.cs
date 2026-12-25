@@ -1,12 +1,14 @@
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// What is dragged on the cards page, an item or a whole card, and the card it is over. The page keeps one, hands it to every card
-/// for as long as it lives and asks it when something is dropped; the browser's own drag data is not needed.
+/// What is dragged on the cards page, an item or a whole card, and what it is over: a card, or the end of a column,
+/// which only a card can be dropped on. The page keeps one, hands it to every card and to the grid for as long as
+/// it lives, and whatever takes a drop asks it what was dropped; the browser's own drag data is not needed.
 /// </summary>
 public sealed class CardDrag
 {
     private int? _overProjectId;
+    private int? _overColumn;
 
     /// <summary>
     /// The dragged item with the card it was picked up from, while an item is dragged.
@@ -24,23 +26,32 @@ public sealed class CardDrag
         Card = null;
     }
 
-    // The inbox is always the first card, so it is not picked up.
     public void Start(BoardCard card)
     {
-        if (card.IsInbox) return;
-
         Card = card;
         Item = null;
     }
 
     /// <summary>
-    /// What is dragged is over a card now. A dragged card cannot take the inbox's place, so the inbox is not lit for one.
+    /// What is dragged is over a card now: an item goes into it, and a card takes its place.
     /// </summary>
     public void Enter(BoardCard card)
     {
         if (Item is null && Card is null) return;
 
-        _overProjectId = Card is not null && card.IsInbox ? null : card.ProjectId;
+        _overProjectId = card.ProjectId;
+        _overColumn = null;
+    }
+
+    /// <summary>
+    /// A dragged card is over the end of a column now, counted from 0 at the left. An item has no place there.
+    /// </summary>
+    public void EnterEndOf(int column)
+    {
+        if (Card is null) return;
+
+        _overColumn = column;
+        _overProjectId = null;
     }
 
     public void End()
@@ -48,9 +59,12 @@ public sealed class CardDrag
         Item = null;
         Card = null;
         _overProjectId = null;
+        _overColumn = null;
     }
 
     public bool IsOver(BoardCard card) => _overProjectId == card.ProjectId;
+
+    public bool IsOverEndOf(int column) => _overColumn == column;
 
     /// <summary>
     /// Whether the item, as shown on this card, is the one being dragged away.

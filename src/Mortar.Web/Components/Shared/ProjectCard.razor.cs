@@ -4,13 +4,23 @@ using Microsoft.JSInterop;
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// One project as a card on the cards page: its header, by which it is dragged, the box that captures straight
-/// into the project, and its items, each a <see cref="CardItem"/>. What crosses cards is the page's to hold: the
-/// card tells <see cref="Drag"/> what is picked up and asks it what was dropped here, which it then moves; it hands
-/// a tick's answer to <see cref="OnTicked"/> and keeps what is typed in its add box in <see cref="AddBoxes"/>.
+/// One project as a card on the cards page: its header, by which it is dragged, its menu, which moves it as a drag
+/// does, the box that captures straight into the project, and its items, each a <see cref="CardItem"/>. What crosses
+/// cards is the page's to hold: the card tells <see cref="Drag"/> what is picked up and asks it what was dropped
+/// here, an item, which it moves into its project, or a card, which takes its place; it hands a tick's answer to
+/// <see cref="OnTicked"/> and keeps what is typed in its add box in <see cref="AddBoxes"/>.
 /// </summary>
-public partial class ProjectCard(ItemService itemService, ProjectService projectService) : CancellableComponent
+public partial class ProjectCard(ItemService itemService, CardArrangementService arrangementService) : CancellableComponent
 {
+    // The moves of the card's menu, in its order.
+    private static readonly (CardDirection Direction, IconName Icon, string Text)[] _moves =
+    [
+        (CardDirection.Up, IconName.ArrowUp, "Move up"),
+        (CardDirection.Down, IconName.ArrowDown, "Move down"),
+        (CardDirection.Left, IconName.ArrowLeft, "Move left"),
+        (CardDirection.Right, IconName.ArrowRight, "Move right")
+    ];
+
     private bool _isFocusDue;
     private ElementReference _titleInput;
 
@@ -18,13 +28,13 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     private bool IsReadOnly { get; set; }
 
     /// <summary>
-    /// The project as a card, as <see cref="BoardQueries.GetAsync"/> gives it.
+    /// The project as a card, as <see cref="BoardQueries.GetAsync"/> gives it, with where it stands on the page.
     /// </summary>
     [Parameter, EditorRequired]
-    public required BoardCard Card { get; set; }
+    public required CardPlace Place { get; set; }
 
     /// <summary>
-    /// The board the card is on, which holds the card's items and says which cards a move goes past.
+    /// The board the card is on, which holds the card's items.
     /// </summary>
     [Parameter, EditorRequired]
     public required Board Board { get; set; }
@@ -71,6 +81,8 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     [Parameter]
     public EventCallback OnItemsChanged { get; set; }
 
+    private BoardCard Card => Place.Card;
+
     // The add box exists only after the render that follows its button, so it is focused here: after the button
     // alone, and not when a card with an open box is drawn anew in another column.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -98,17 +110,17 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
         await OnDragChanged.InvokeAsync();
     }
 
-    // The cards load again when they hear of the move from the service.
-    private async Task MoveAsync(BoardCard? target)
+    // The cards load again when the page hears of the move from the service.
+    private async Task MoveAsync(CardDirection direction)
     {
-        if (target is null) return;
+        if (Place.Arrangement is not { } arrangement) return;
 
-        await projectService.MoveAsync(Card.ProjectId, target.ProjectId);
+        await arrangementService.MoveAsync(arrangement, Card.ProjectId, direction);
     }
 
-    // What is dragged was dropped on this card. A card takes this one's place, and the cards load again when they
-    // hear of the move from the service. An item moves here from the card it was picked up on, and the page loads
-    // the cards again.
+    // What is dragged was dropped on this card. A card takes this one's place, and the cards load again when the
+    // page hears of the move from the service. An item moves here from the card it was picked up on, and the page
+    // loads the cards again.
     private async Task DropAsync()
     {
         var (dragged, card) = (Drag.Item, Drag.Card);
@@ -118,7 +130,8 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
 
         if (card is not null)
         {
-            await projectService.MoveAsync(card.ProjectId, Card.ProjectId);
+            if (Place.Arrangement is { } arrangement) await arrangementService.MoveOntoAsync(arrangement, card.ProjectId, Card.ProjectId);
+
             return;
         }
 

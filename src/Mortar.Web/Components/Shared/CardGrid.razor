@@ -1,47 +1,41 @@
-@* Cards set out in columns, as many side by side as the layout gives the window's width. They are dealt into the columns
-   in code (CardColumns), so a short card has the next one straight under it. Until the browser has said how wide
-   the window is, every card is a column of its own and Bootstrap's grid sets them out, with the same number side by side.
-   A column takes the height of its own cards, so none stretches to the tallest. *@
-@typeparam TCard
-@{
-    var columns = _breakpoint is { } breakpoint
-        ? CardColumns.Deal(Cards, CardColumns.CountOf(Layout, breakpoint))
-        : CardColumns.Deal(Cards, Cards.Count);
-    var columnClasses = _breakpoint is null ? CardColumns.ClassesOf(Layout) : "col";
+@* The cards set out in columns, each where the user put it for the number of columns the window shows (Board.ColumnsFor),
+   so a short card has the next one straight under it. A column takes the height of its own cards, so none stretches
+   to the tallest. While a card is dragged every column ends in a zone that takes it, which is all there is of an
+   empty column: dragover must be cancelled in the browser for a drop to be allowed, and the drop too, or Firefox
+   opens what a dragged header holds.
+   Until the browser has said how wide the window is, every card is a column of its own and Bootstrap's grid sets them
+   out, with the same number side by side: right where nothing is arranged, since the cards are then dealt in that
+   order. Where something is arranged the cards wait for the width, so none is seen to jump. *@
+@inherits CancellableComponent
+
+@if (Arrangement is null && Board.HasArrangements)
+{
+    <Loading />
 }
+else
+{
+    var columns = PlacesOn(Board);
 
-<BreakpointWatcher OnChanged="reached => _breakpoint = reached" />
+    <div class="row g-5 align-items-start">
+        @for (var index = 0; index < columns.Count; index++)
+        {
+            var column = index;
 
-<div class="row g-5 align-items-start">
-    @for (var index = 0; index < columns.Count; index++)
-    {
-        <div class="@columnClasses min-w-0" @key="@($"column-{index}")">
-            <div class="vstack gap-5">
-                @foreach (var card in columns[index])
-                {
-                    @ChildContent(card)
-                }
+            <div class="@(Arrangement is null ? CardColumns.ClassesOf(Layout) : "col") min-w-0" @key="@($"column-{column}")">
+                <div class="vstack gap-5">
+                    @foreach (var place in columns[column])
+                    {
+                        @ChildContent(place)
+                    }
+
+                    @if (Arrangement is not null && Drag.Card is not null)
+                    {
+                        <div class="card-column-end border rounded-3 p-6 text-center fs-sm @(Drag.IsOverEndOf(column) ? "border-primary bg-subtle-primary" : "fg-3")" ondragover="event.preventDefault();" @ondragenter="() => EnterEndAsync(column)" @ondrop="() => DropAtEndAsync(column)" @ondrop:preventDefault="true">
+                            Drop the card here
+                        </div>
+                    }
+                </div>
             </div>
-        </div>
-    }
-</div>
-
-@code {
-    // How wide the window is, once the browser has said so.
-    private ScreenBreakpoint? _breakpoint;
-
-    /// <summary>
-    /// The cards in their order: they read across the columns.
-    /// </summary>
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<TCard> Cards { get; set; }
-
-    [Parameter]
-    public CardLayout Layout { get; set; }
-
-    /// <summary>
-    /// One card. Give its outermost element a key, so a card that changes column is moved and not drawn again.
-    /// </summary>
-    [Parameter, EditorRequired]
-    public required RenderFragment<TCard> ChildContent { get; set; }
+        }
+    </div>
 }

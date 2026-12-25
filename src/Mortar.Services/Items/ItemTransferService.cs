@@ -74,8 +74,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
         // The user's own projects, the inbox among them: an imported item goes to no project of somebody else.
         var projects = await context.Projects.Where(project => project.OwnerId == userId).Include(project => project.Labels).ToListAsync(token);
-        var nextPosition = await Access.NextPositionAsync(context, userId, token);
-        var import = new Import(context, projects, userId, timeProvider.GetUtcNow().UtcDateTime, nextPosition);
+        var import = new Import(context, projects, userId, timeProvider.GetUtcNow().UtcDateTime);
 
         for (var index = 1; index < rows.Count; index++)
         {
@@ -123,15 +122,13 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         private readonly List<Project> _projects;
         private readonly int _userId;
         private readonly DateTime _now;
-        private int _nextPosition;
 
-        internal Import(MortarDbContext context, List<Project> projects, int userId, DateTime now, int nextPosition)
+        internal Import(MortarDbContext context, List<Project> projects, int userId, DateTime now)
         {
             _context = context;
             _projects = projects;
             _userId = userId;
             _now = now;
-            _nextPosition = nextPosition;
         }
 
         internal int ItemCount { get; private set; }
@@ -193,7 +190,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
                 if (project is null)
                 {
-                    project = new Project { OwnerId = _userId, Name = name, Position = _nextPosition++, CreatedAt = _now };
+                    project = new Project { OwnerId = _userId, Name = name, CreatedAt = _now };
                     project.Labels.AddRange(DefaultLabels.Create());
 
                     _context.Projects.Add(project);

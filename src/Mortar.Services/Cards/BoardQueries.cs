@@ -1,16 +1,16 @@
 namespace Mortar.Services;
 
 /// <summary>
-/// Reads the cards page for the signed-in user: the projects as cards, the ids of the items on each and every
-/// item once (<see cref="Board"/>). It reads and changes nothing.
+/// Reads the cards page for the signed-in user: the projects as cards, where the user put them, the ids of the
+/// items on each and every item once (<see cref="Board"/>). It reads and changes nothing.
 /// </summary>
 public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
 {
     /// <summary>
-    /// Returns the board: the inbox, then the other projects, the user's own and those shared with the user, in the
-    /// user's order. With a view, only the inbox and that view's projects; without one, every project. A card holds
-    /// its items that are not archived, the open ones first and the done ones below, each group newest first, and
-    /// on each the labels of the card's own project.
+    /// Returns the board: the inbox and the other projects, the user's own and those shared with the user, with
+    /// the user's arrangements of them. With a view, only the inbox and that view's projects, and the view's
+    /// arrangements; without one, every project. A card holds its items that are not archived, the open ones
+    /// first and the done ones below, each group newest first, and on each the labels of the card's own project.
     /// </summary>
     public async Task<Board> GetAsync(int? viewId = null, CancellationToken token = default)
     {
@@ -18,11 +18,8 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var projects = await context.Projects.AsNoTracking()
-            .VisibleTo(userId)
-            .Where(project => viewId == null || project.IsInbox || project.Views.Any(view => view.Id == viewId && view.OwnerId == userId))
-            .WithMembershipOf(userId)
-            .ToListAsync(token);
+        var projects = await ShownCards.ReadProjectsAsync(context, userId, viewId, token);
+        var arrangements = await context.CardArrangements.AsNoTracking().OfView(userId, viewId).ToListAsync(token);
 
         Access.SetRoles(projects, userId);
 
@@ -56,11 +53,7 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
         var itemIds = placements.Where(placement => places.ContainsKey(placement.ItemId)).ToLookup(placement => placement.ProjectId, placement => placement.ItemId);
         var labelsOn = labels.ToLookup(label => label.ProjectId);
 
-        // A shared project's place is the member's own, so the order is made here and not by the database.
         var cards = projects
-            .OrderByDescending(project => project.IsInbox)
-            .ThenBy(project => Access.PositionFor(project, userId))
-            .ThenBy(project => project.Id)
             .Select(project => new BoardCard
             {
                 ProjectId = project.Id,
@@ -75,6 +68,9 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
             })
             .ToList();
 
-        return new Board(cards, items.Select(item => new BoardItem(item.Id, item.Title, item.Body, item.IsDone, changeable.Contains(item.Id))));
+        // The cards go where the user put them, which the board works out for the number of columns it is asked for.
+        var cardPlaces = new CardPlaces(viewId, projectIds, arrangements);
+
+        return new Board(cards, items.Select(item => new BoardItem(item.Id, item.Title, item.Body, item.IsDone, changeable.Contains(item.Id))), cardPlaces);
     }
 }

@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 
 // A constant of one project is used by another, and the projects are always built and shipped together,
 // so a changed value cannot be left behind in an assembly that was not recompiled.
+[assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.CardArrangement", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.Item", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.Label", Justification = "The assemblies are always built and shipped together.")]
 [assembly: SuppressMessage("NDepend", "ND1804:AvoidPubliclyVisibleConstantFields", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.Project", Justification = "The assemblies are always built and shipped together.")]

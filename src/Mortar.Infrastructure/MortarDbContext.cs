@@ -23,6 +23,8 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
     public DbSet<View> Views => Set<View>();
 
+    public DbSet<CardArrangement> CardArrangements => Set<CardArrangement>();
+
     public DbSet<Item> Items => Set<Item>();
 
     public DbSet<ItemStar> ItemStars => Set<ItemStar>();
@@ -100,6 +102,16 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
                         left => left.HasOne(typeof(View)).WithMany().HasForeignKey("ViewId").OnDelete(DeleteBehavior.Cascade),
                         join => join.HasKey("ViewId", "ProjectId"));
                 });
+
+        modelBuilder.Entity<CardArrangement>(arrangement =>
+        {
+            // Every write to an arrangement depends on what it read, so the version is EF Core's concurrency token
+            // here: a save over a row that changed meanwhile is refused, and the move is applied again.
+            arrangement.Property(a => a.Version).IsRowVersion();
+
+            arrangement.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            arrangement.HasOne<View>().WithMany().HasForeignKey(a => a.ViewId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Label>(label =>
         {

@@ -21,8 +21,16 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await settingsService.SetPrimaryColourAsync(Colour.Park, token);
         await settingsService.SetCardsViewAsync(view.Id, token);
 
+        // Where the user put the cards, of all of them and of the view.
+        await viewService.SetProjectAsync(view.Id, garden.Id, true, token);
+        await services.GetRequiredService<CardArrangementService>().MoveToEndAsync(new ArrangementKey(null, 2), garden.Id, 0, token);
+        await services.GetRequiredService<CardArrangementService>().MoveToEndAsync(new ArrangementKey(view.Id, 2), garden.Id, 0, token);
+        (await ArrangementsOfAsync(user.Id, token)).Should().Be(2);
+
         await services.GetRequiredService<AccountService>().DeleteDataAsync(token);
 
+        (await ArrangementsOfAsync(user.Id, token)).Should().Be(0);
+        (await services.GetRequiredService<BoardQueries>().GetAsync(null, token)).Should().Match<Board>(board => board.Cards.Count == 1 && !board.HasArrangements);
         (await services.GetRequiredService<UserService>().ExistsAsync(user.Id, token)).Should().BeTrue();
         (await itemService.GetInboxAsync(token)).Should().BeEmpty();
         (await itemService.GetArchiveAsync(token)).Should().BeEmpty();
@@ -54,9 +62,13 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var added = await itemService.CaptureAsync("Added by the user", allotment.Id, token);
         await itemService.SetStarredAsync(added.Id, true, token);
         await friendItems.CaptureAsync("Added by the friend", shared.Id, token);
+        await friendServices.GetRequiredService<CardArrangementService>().MoveToEndAsync(new ArrangementKey(null, 2), allotment.Id, 0, token);
 
         await services.GetRequiredService<AccountService>().DeleteDataAsync(token);
 
+        // The friend's arrangement stays, and shows the friend's cards without the project that is gone.
+        (await ArrangementsOfAsync(friend.Id, token)).Should().Be(1);
+        (await friendServices.GetRequiredService<BoardQueries>().GetAsync(null, token)).ColumnsFor(2).Select(column => column.Count).Should().Equal(2, 0);
         (await friendItems.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == friendsOwn.Id);
         (await friendItems.GetProjectItemsAsync(allotment.Id, token)).Should().ContainSingle(item => item.Id == added.Id);
         (await friendServices.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().ContainSingle(project => project.Id == allotment.Id);
@@ -82,6 +94,8 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await services.GetRequiredService<ViewService>().CreateAsync("Outside", token);
         var added = await itemService.CaptureAsync("Added by the user", allotment.Id, token);
         await friendItems.SetStarredAsync(added.Id, true, token);
+        await services.GetRequiredService<CardArrangementService>().MoveToEndAsync(new ArrangementKey(null, 2), shared.Id, 0, token);
+        (await ArrangementsOfAsync(user.Id, token)).Should().Be(1);
 
         var isDeleted = await services.GetRequiredService<AccountService>().DeleteAccountAsync(token);
 
@@ -102,6 +116,7 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await context.Projects.AnyAsync(project => project.OwnerId == user.Id, token)).Should().BeFalse();
         (await context.Views.AnyAsync(view => view.OwnerId == user.Id, token)).Should().BeFalse();
         (await context.UserLogins.AnyAsync(login => login.UserId == user.Id, token)).Should().BeFalse();
+        (await context.CardArrangements.AnyAsync(arrangement => arrangement.UserId == user.Id, token)).Should().BeFalse();
     }
 
     [Fact]
@@ -116,5 +131,13 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
 
         isDeleted.Should().BeFalse();
         (await ordinary.GetRequiredService<UserService>().ExistsAsync(user.Id, token)).Should().BeTrue();
+    }
+
+    // How many arrangements of the cards are stored for a user.
+    private async Task<int> ArrangementsOfAsync(int userId, CancellationToken token)
+    {
+        await using var context = database.CreateContext();
+
+        return await context.CardArrangements.CountAsync(arrangement => arrangement.UserId == userId, token);
     }
 }

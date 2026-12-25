@@ -18,10 +18,5 @@ public class ProjectMember
     /// </summary>
     public ProjectRole Role { get; set; }
 
-    /// <summary>
-    /// The project's place among this member's cards, as <see cref="Project.Position"/> is its place among the owner's.
-    /// </summary>
-    public int Position { get; set; }
-
     public DateTime AddedAt { get; set; }
 }

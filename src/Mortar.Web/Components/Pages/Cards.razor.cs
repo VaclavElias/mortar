@@ -6,10 +6,11 @@ namespace Mortar.Web.Components.Pages;
 /// The projects as cards with their items: all of them, or those of one view. A card is <see cref="ProjectCard"/>;
 /// what crosses cards is held here and handed to every card: the <see cref="Board"/>, which holds each item once,
 /// so a tick on one card shows on every card that has the item; what is dragged, an item to another card or a card
-/// by its header onto another (<see cref="CardDrag"/>), which the card it is dropped on moves; and what is typed in
-/// the add boxes (<see cref="CardAddBoxes"/>).
+/// by its header to another place (<see cref="CardDrag"/>), which whatever it is dropped on moves; and what is typed
+/// in the add boxes (<see cref="CardAddBoxes"/>).
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
-/// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
+/// <see cref="CardGrid"/> sets the cards out in columns, where the user put them for the view and the number of
+/// columns shown (<see cref="Arrangement"/>).
 /// </summary>
 public partial class Cards(BoardQueries boardQueries, ProjectService projectService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
@@ -27,6 +28,9 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
     private CardLabelDisplay _labelDisplay;
     private CardLayout _cardLayout;
 
+    // How wide the window is, once the browser has said so.
+    private ScreenBreakpoint? _breakpoint;
+
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
@@ -38,6 +42,10 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
 
     // Only what was loaded for this address says so: on the way from all the cards to a view, the view is not there yet.
     private bool IsViewMissing => _isLoaded && _loadedViewId == ViewId && ViewId is not null && _view is null;
+
+    // The arrangement that is shown: that of the view the board was loaded for, in as many columns as the layout
+    // gives the window's width. There is none until the width is known.
+    private ArrangementKey? Arrangement => _breakpoint is { } reached ? new(_loadedViewId, CardColumns.CountOf(_cardLayout, reached)) : null;
 
     protected override void OnInitialized()
     {
@@ -73,12 +81,12 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar, an item was added, or one was changed in
-    // a dialog of the shell's. Any other change to an item that exists is drawn here by whoever made it, a tick from
-    // its answer, and a label has no change the cards show.
+    // A project or a view changed, here, in the row of tabs or in the sidebar, a card was put in another place, an
+    // item was added, or one was changed in a dialog of the shell's. Any other change to an item that exists is drawn
+    // here by whoever made it, a tick from its answer, and a label has no change the cards show.
     private void OnDataChanged(DataChange change)
     {
-        if (change is DataChange.Projects or DataChange.Views or DataChange.ItemCaptured or DataChange.ItemsElsewhere) OnChanged();
+        if (change is DataChange.Projects or DataChange.Views or DataChange.CardsArranged or DataChange.ItemCaptured or DataChange.ItemsElsewhere) OnChanged();
     }
 
     // Also when a label dragged from the sidebar was dropped or let go. The event comes from other code, so go back

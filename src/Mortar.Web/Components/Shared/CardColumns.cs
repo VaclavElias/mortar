@@ -1,8 +1,8 @@
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// How the cards page sets its cards out: how many go side by side in a layout at each width of the window,
-/// and which card goes in which column.
+/// How many cards the cards page puts side by side in a layout at each width of the window. Which card goes
+/// in which column is the board's to say (<see cref="Board.ColumnsFor"/>).
 /// </summary>
 public static class CardColumns
 {
@@ -38,25 +38,5 @@ public static class CardColumns
         }
 
         return string.Join(' ', classes);
-    }
-
-    /// <summary>
-    /// Deals the cards into columns, left to right and then again from the left, so the cards read across in their order
-    /// and one that does not fit in the first row goes straight under the card above it. Their heights are not looked at.
-    /// There are always as many columns as asked for, some empty when the cards are few.
-    /// </summary>
-    public static List<List<T>> Deal<T>(IReadOnlyList<T> cards, int columnCount)
-    {
-        ArgumentNullException.ThrowIfNull(cards);
-        ArgumentOutOfRangeException.ThrowIfNegative(columnCount);
-
-        var columns = Enumerable.Range(0, columnCount).Select(_ => new List<T>()).ToList();
-
-        for (var index = 0; index < cards.Count && columnCount > 0; index++)
-        {
-            columns[index % columnCount].Add(cards[index]);
-        }
-
-        return columns;
     }
 }

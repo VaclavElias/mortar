@@ -2,9 +2,11 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// The choices of how the cards page looks, each stored through <see cref="UserSettingsService"/> as it is made.
-/// The page binds to both (<c>@bind-Layout</c>, <c>@bind-Labels</c>); <see cref="CardColumns"/> turns a layout into columns.
+/// The page binds to both (<c>@bind-Layout</c>, <c>@bind-Labels</c>); <see cref="CardColumns"/> turns a layout into
+/// a number of columns. It also resets the arrangement the page shows, through <see cref="CardArrangementService"/>,
+/// and the page hears of that from <see cref="ChangeNotifier"/>.
 /// </summary>
-public partial class CardOptions(UserSettingsService settingsService) : CancellableComponent
+public partial class CardOptions(UserSettingsService settingsService, CardArrangementService arrangementService) : CancellableComponent
 {
     // The layouts in the order of the menu; how many cards each puts side by side is in CardColumns.
     private static readonly (CardLayout Layout, string Text)[] _layouts =
@@ -35,6 +37,23 @@ public partial class CardOptions(UserSettingsService settingsService) : Cancella
 
     [Parameter]
     public EventCallback<CardLabelDisplay> LabelsChanged { get; set; }
+
+    /// <summary>
+    /// The arrangement the page shows, once the window's width is known, and whether the user moved a card in it:
+    /// only then is there something to reset.
+    /// </summary>
+    [Parameter]
+    public ArrangementKey? Arrangement { get; set; }
+
+    [Parameter]
+    public bool IsArranged { get; set; }
+
+    private async Task ResetAsync()
+    {
+        if (Arrangement is null) return;
+
+        await arrangementService.ResetAsync(Arrangement);
+    }
 
     private async Task SetLayoutAsync(CardLayout layout)
     {

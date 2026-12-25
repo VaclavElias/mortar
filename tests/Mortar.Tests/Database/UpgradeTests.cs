@@ -6,13 +6,13 @@ namespace Mortar.Tests.Database;
 /// The scripts after version 7, run against a database that holds data (<see cref="Version7Data"/>): nothing that
 /// was there is lost, and the application of today reads and changes what came out. A script that converts
 /// something brings a test of its own, against a database that stops at that script and is looked at with SQL,
-/// since the model fits the newest version alone; <c>Script008...</c> is the pattern.
+/// since the model fits the newest version alone; <c>Script008...</c> and <c>Script009...</c> are the pattern.
 /// </summary>
 public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDatabase>
 {
     // What the later scripts converted on purpose, a table by its name and a column as Table.Column: each has a
     // test here that says what became of it. The table of the scripts grows with every one, and is counted instead.
-    private static readonly string[] _converted = ["SchemaVersions"];
+    private static readonly string[] _converted = ["SchemaVersions", "Projects.Position", "ProjectMembers.Position"];
 
     [Fact]
     public async Task TheLaterScripts_AreAllRecorded_AndLoseNothingThatWasThere()
@@ -171,6 +171,80 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         versions.Should().Be(Version7Data.ItemCount);
         (await database.ScalarAsync<int>("SELECT COUNT(DISTINCT Version) FROM dbo.Items")).Should().Be(Version7Data.ItemCount + 1);
         (await database.ScalarAsync<byte[]>("SELECT Version FROM dbo.Items WHERE Title = N'Sort the post'")).Should().NotEqual(versionOfThePost);
+    }
+
+    [Fact]
+    public async Task Script009_WritesEachUsersCardsInTheOrderTheBoardHadThem_AndTakesTheTwoPositionsAway()
+    {
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(8);
+
+        // What the file does not hold. Cara's inbox has a place that is not 0, two of her projects and a project
+        // shared with her have the same place, and the yard, made last, has the first. Dan has an inbox alone.
+        // The board of version 8 had the inbox first, then the cards by their place, and of equals the project made first.
+        await database.ExecuteAsync("""
+            DECLARE @day datetime2(3) = '2026-12-03T09:00:00';
+
+            INSERT INTO dbo.Users (DisplayName, Email, AvatarUrl, CreatedAt, Settings) VALUES (N'Cara', N'cara@example.com', NULL, @day, N'{}');
+            DECLARE @cara int = SCOPE_IDENTITY();
+
+            INSERT INTO dbo.Users (DisplayName, Email, AvatarUrl, CreatedAt, Settings) VALUES (N'Dan', N'dan@example.com', NULL, @day, N'{}');
+            DECLARE @dan int = SCOPE_IDENTITY();
+
+            INSERT INTO dbo.Projects (OwnerId, Name, IsInbox, CreatedAt, Colour, Position) VALUES (@cara, N'Kitchen', 0, @day, NULL, 5);
+            INSERT INTO dbo.Projects (OwnerId, Name, IsInbox, CreatedAt, Colour, Position) VALUES (@cara, N'Loft', 0, @day, NULL, 5);
+            INSERT INTO dbo.Projects (OwnerId, Name, IsInbox, CreatedAt, Colour, Position) VALUES (@cara, N'Inbox', 1, @day, NULL, 9);
+            INSERT INTO dbo.Projects (OwnerId, Name, IsInbox, CreatedAt, Colour, Position) VALUES (@cara, N'Yard', 0, @day, NULL, 1);
+            INSERT INTO dbo.Projects (OwnerId, Name, IsInbox, CreatedAt, Colour, Position) VALUES (@dan, N'Inbox', 1, @day, NULL, 0);
+
+            INSERT INTO dbo.ProjectMembers (ProjectId, UserId, Role, Position, AddedAt)
+            SELECT Id, @cara, N'Viewer', 5, @day FROM dbo.Projects WHERE Name = N'Shopping';
+            """);
+
+        await database.UpgradeAsync(9);
+
+        (await DefaultOrderAsync("ann@example.com")).Should().Be("Inbox, Home DIY, Shopping, Private notes");
+        (await DefaultOrderAsync("ben@example.com")).Should().Be("Inbox, Shopping, Garden, Home DIY");
+        (await DefaultOrderAsync("cara@example.com")).Should().Be("Inbox, Yard, Shopping, Kitchen, Loft");
+        (await DefaultOrderAsync("dan@example.com")).Should().Be("Inbox");
+
+        // One row for each user, the default order of all the cards, as one column that the application reads.
+        var text = await database.ScalarAsync<string>("SELECT Columns FROM dbo.CardArrangements AS a JOIN dbo.Users AS u ON u.Id = a.UserId WHERE u.Email = N'cara@example.com'");
+
+        ArrangedColumns.Read(text).Should().ContainSingle().Which.Should().HaveCount(5);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CardArrangements")).Should().Be(4);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CardArrangements WHERE ViewId IS NOT NULL OR ColumnCount IS NOT NULL")).Should().Be(0);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE COLUMN_NAME = N'Position' AND TABLE_NAME IN (N'Projects', N'ProjectMembers')")).Should().Be(0);
+
+        // The names of a user's default order, from the first card to the last.
+        Task<string?> DefaultOrderAsync(string email) => database.ScalarAsync<string>($"""
+            SELECT STRING_AGG(project.Name, N', ') WITHIN GROUP (ORDER BY CONVERT(int, place.[key]))
+            FROM dbo.CardArrangements AS arrangement
+            JOIN dbo.Users AS owner ON owner.Id = arrangement.UserId
+            CROSS APPLY OPENJSON(arrangement.Columns, N'$[0]') AS place
+            JOIN dbo.Projects AS project ON project.Id = CONVERT(int, place.[value])
+            WHERE owner.Email = N'{email}' AND arrangement.ViewId IS NULL AND arrangement.ColumnCount IS NULL
+            """);
+    }
+
+    [Fact]
+    public async Task Script009_ThatCannotTakeAPositionAway_LeavesTheOrderWhereItWas_AndNoTableOfItsOwn()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(8);
+
+        // A column that an index is on cannot be dropped: the script fails after it wrote the default orders.
+        await database.ExecuteAsync("CREATE INDEX IX_InTheWay ON dbo.ProjectMembers (Position);");
+        var before = await DatabaseSnapshot.TakeAsync(database, token);
+        var upgrade = () => database.UpgradeAsync(9);
+
+        await upgrade.Should().ThrowAsync<SqlException>();
+
+        database.Version.Should().Be(8);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = N'CardArrangements'")).Should().Be(0);
+        (await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions")).Should().Be(8);
+        Lines((await DatabaseSnapshot.TakeAsync(database, token)).DifferencesFrom(before)).Should().BeEmpty("a script applies completely or not at all");
     }
 
     [Fact]

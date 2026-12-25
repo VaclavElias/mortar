@@ -6,8 +6,12 @@
 
 @* Keys of siblings must differ, and the item dialog below has an item's id as its own. *@
 <ViewTabs Views="_views" View="_view" Projects="_allProjects" @key="@($"view-{ViewId}")">
-    <CardOptions @bind-Layout="_cardLayout" @bind-Labels="_labelDisplay" />
+    <CardOptions @bind-Layout="_cardLayout" @bind-Labels="_labelDisplay" Arrangement="Arrangement" IsArranged="@(Arrangement is { } shown && _board?.IsArranged(shown.ColumnCount) == true)" />
 </ViewTabs>
+
+@* The window's width says how many columns there are, and so which arrangement is shown: it is asked for at once,
+   while the board loads. *@
+<BreakpointWatcher OnChanged="reached => _breakpoint = reached" />
 
 @if (IsViewMissing)
 {
@@ -27,8 +31,8 @@ else if (_view is { Projects.Count: 0 })
 else
 {
     @* Every card is handed the one board, so an item that is on two cards is the same item on both. *@
-    <CardGrid Cards="_board.Cards" Layout="_cardLayout" Context="card">
-        <ProjectCard Card="card" Board="_board" Labels="_labelDisplay" Drag="_drag" AddBoxes="_addBoxes" OnDragChanged="StateHasChanged" OnOpenItem="itemId => _openItemId = itemId" OnTicked="ApplyTick" OnItemsChanged="ReloadAsync" @key="@($"card-{card.ProjectId}")" />
+    <CardGrid Board="_board" Arrangement="Arrangement" Layout="_cardLayout" Drag="_drag" OnDragChanged="StateHasChanged" Context="place">
+        <ProjectCard Place="place" Board="_board" Labels="_labelDisplay" Drag="_drag" AddBoxes="_addBoxes" OnDragChanged="StateHasChanged" OnOpenItem="itemId => _openItemId = itemId" OnTicked="ApplyTick" OnItemsChanged="ReloadAsync" @key="@($"card-{place.Card.ProjectId}")" />
     </CardGrid>
 }
 

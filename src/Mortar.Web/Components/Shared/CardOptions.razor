@@ -1,17 +1,24 @@
 @* The two menus at the end of the cards page's top row: how many cards go side by side, and how a card shows
-   an item's labels. Each choice is kept in the user's settings and handed back to the page. A narrow screen has
-   one card across in every layout, so the first menu is left out there. *@
+   an item's labels. Each choice is kept in the user's settings and handed back to the page. The first menu also
+   forgets where the cards were put for the number of columns shown. A narrow screen has one card across in every
+   layout, so there the menu holds that alone. *@
 @inherits CancellableComponent
 <div class="d-flex align-items-center gap-3 ms-auto">
-    <button type="button" class="btn-text theme-secondary btn-sm gap-3 d-none md:d-inline-flex" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
+    <button type="button" class="btn-text theme-secondary btn-sm gap-3" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
         <Icon Name="IconName.Columns" /> Layout
     </button>
     <div class="menu">
-        <div class="menu-header">Cards side by side</div>
-        @foreach (var (layout, text) in _layouts)
-        {
-            <MenuChoice IsChosen="Layout == layout" OnClick="() => SetLayoutAsync(layout)" @key="layout">@text</MenuChoice>
-        }
+        <div class="d-none md:d-block">
+            <div class="menu-header">Cards side by side</div>
+            @foreach (var (layout, text) in _layouts)
+            {
+                <MenuChoice IsChosen="Layout == layout" OnClick="() => SetLayoutAsync(layout)" @key="layout">@text</MenuChoice>
+            }
+            <hr class="menu-divider" />
+        </div>
+        <button type="button" class="menu-item" disabled="@(!IsArranged)" title="@(IsArranged ? "Puts the cards back where Mortar deals them at this width" : "You have not moved a card at this width")" @onclick="ResetAsync">
+            <Icon Name="IconName.Cards" /> Reset this arrangement
+        </button>
     </div>
 
     <button type="button" class="btn-text theme-secondary btn-sm gap-3" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">

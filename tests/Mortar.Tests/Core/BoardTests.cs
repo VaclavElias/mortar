@@ -1,7 +1,8 @@
 namespace Mortar.Tests.Core;
 
 /// <summary>
-/// The board as the cards page holds it: each item once, by its id, whatever cards show it. No database is needed.
+/// The board as the cards page holds it: each item once, by its id, whatever cards show it, and the cards in
+/// their columns. No database is needed.
 /// </summary>
 public class BoardTests
 {
@@ -60,18 +61,32 @@ public class BoardTests
     }
 
     [Fact]
-    public void AMove_GoesPastTheCardsShown_AndNeverToTheInboxsPlace()
+    public void WithNothingArranged_TheCardsAreDealtAsTheyAreGiven_AtEveryWidth()
     {
         var board = CreateBoard();
-        var (inbox, shopping, homeDiy) = (board.Cards[0], board.Cards[1], board.Cards[2]);
 
-        board.Before(shopping).Should().BeNull();
-        board.After(shopping).Should().Be(homeDiy);
-        board.Before(homeDiy).Should().Be(shopping);
-        board.After(homeDiy).Should().BeNull();
-        board.Before(inbox).Should().BeNull();
-        board.Before(new BoardCard { ProjectId = 99, Name = "Not on the board" }).Should().BeNull();
-        board.After(new BoardCard { ProjectId = 99, Name = "Not on the board" }).Should().BeNull();
+        board.HasArrangements.Should().BeFalse();
+        board.IsArranged(2).Should().BeFalse();
+        board.Cards.Select(card => card.Name).Should().Equal("Inbox", "Shopping", "Home DIY");
+        Shown(board, 2).Should().Be("Inbox, Home DIY | Shopping");
+        Shown(board, 4).Should().Be("Inbox | Shopping | Home DIY | ");
+    }
+
+    [Fact]
+    public void TheCards_GoWhereTheArrangementOfTheWidthPutsThem_AndAnotherWidthIsDealtInItsOrder()
+    {
+        var arrangement = new CardArrangement { Id = 1, UserId = 1, ColumnCount = 2, Columns = "[[3],[1,2,99]]", ChangedAt = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc) };
+        var board = CreateBoard(new CardPlaces(null, [1, 2, 3], [arrangement]));
+
+        board.HasArrangements.Should().BeTrue();
+        board.IsArranged(2).Should().BeTrue();
+        board.IsArranged(3).Should().BeFalse();
+        Shown(board, 2).Should().Be("Home DIY | Inbox, Shopping");
+
+        // The order the cards are dealt in elsewhere is that arrangement read across, the inbox where it was put.
+        board.Cards.Select(card => card.Name).Should().Equal("Home DIY", "Inbox", "Shopping");
+        Shown(board, 3).Should().Be("Home DIY | Inbox | Shopping");
+        Shown(board, 1).Should().Be("Home DIY, Inbox, Shopping");
     }
 
     [Fact]
@@ -86,8 +101,12 @@ public class BoardTests
         shopping.LabelsOf(BrushesId).Should().BeEmpty();
     }
 
+    // The columns as one line, "Inbox, Home DIY | Shopping": a failure then shows where every card is.
+    private static string Shown(Board board, int columnCount) =>
+        string.Join(" | ", board.ColumnsFor(columnCount).Select(column => string.Join(", ", column.Select(card => card.Name))));
+
     // The paint is on Shopping and on Home DIY, with the "urgent" of each; the brushes are on Shopping alone.
-    private static Board CreateBoard() => new(
+    private static Board CreateBoard(CardPlaces? places = null) => new(
         [
             new BoardCard { ProjectId = 1, Name = "Inbox", IsInbox = true, Role = ProjectRole.Owner },
             new BoardCard
@@ -110,5 +129,6 @@ public class BoardTests
         [
             new BoardItem(PaintId, "Buy white paint", "Two tins.", false, true),
             new BoardItem(BrushesId, "Brushes", "", false, true)
-        ]);
+        ],
+        places);
 }
