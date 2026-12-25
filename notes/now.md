@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ To decide: the projects' layout, which you asked about after step 3. My proposal: a new project `Mortar.Core` for what needs no database (the read models, the results of a change, the rules of text), `Mortar.Services` keeping the services and queries; folders by area in both, not `Dtos` beside `Services`; and not the whole onion, since interfaces over EF Core would be a layer with no rule in it. A step of its own before step 4, of moves alone. The other way is folders by area in `Mortar.Services` as it is, with no new project → [plans/m3-rework.md](plans/m3-rework.md#the-projects-layout-proposed-2026-12-25).
+- ⏸ Review step 3a of M3, the projects' layout (0.2.7.0; no script). Moves alone, so nothing you see in the app should differ: 24 files went to the new project `Mortar.Core`, the rest of `Mortar.Services` into folders by area, and seven tests to `tests/Mortar.Tests/Core`. To try: let Visual Studio load the solution with its fifth project, build and run, and use the app as before. In git the moved files show as deleted and untracked until they are staged, and as renames after that. What was run and what was not → [plans/m3-rework.md](plans/m3-rework.md#step-3a-on-2026-12-25).
 
 ## 1. Roadmap
 
@@ -52,6 +52,7 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 1, edits protected: notes are not overwritten, a conflict is shown, "Saved" is true (2026-12-25; `sql\008-item-version.sql`).
     - ✅ Step 2, tests that upgrade a database and run two changes at once (2026-12-25).
     - ✅ Step 3, the board holds each item once, so a tick shows on every card (2026-12-25).
+    - ⏸ Step 3a, the projects' layout: `Mortar.Core` for what needs no database, and folders by area (2026-12-25; waits on your review).
     - ⬜ Step 4, every card stays in the column and the place you give it, for each number of columns.
     - ⬜ Step 5, read models for the lists and the dialog, and the caller set at the edge.
     - ⬜ Step 6, an item's place in a project and its labels there, kept by the database.
@@ -86,6 +87,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
+- 2026-12-25 - Decided by you: the names stay. `Service` is for a class a page is given and that changes something, `Queries` for one that only reads, and a static helper nobody is given has no suffix; the instruction file says so.
+- 2026-12-25 - M3 step 3a, the projects' layout (0.2.7.0; no script; waits on review), agreed by you the same day. A new project, `Mortar.Core`, holds what needs neither the database nor the host: the read models, the results of a change, the draft of an item's text, the rules of text and `ChangeNotifier`, 24 files with the namespace `Mortar.Core`. `Mortar.Services` keeps the services, `BoardQueries`, `Access` and the helpers only a service uses, in folders by area; `SearchQuery` and `OpenCounts` gave their one query each to `ItemSearch` and `OpenCountsReader` there. Not the whole onion: the services use EF Core as before. Validated: no warnings, 326 tests as before; NDepend with ND1407 alone, after three suppressions with their reasons (ND1405 and ND1406 on `Mortar.Core`, ND1803 on `OpenCountsReader`); in a browser the app started, built the demo, and a sign-in, two items added, a tick in a row and on a card, the notes saved in the dialog, two searches, the cards and the demo's cards all worked. Not run: sharing, the import and export, the account page and a narrow screen in a browser; the deployment; Visual Studio.
 - 2026-12-25 - Confirmed by you after step 3: the services' files go in several folders with one namespace, so ND2105 stays suppressed for `Mortar.Services`; and where two changes meet, the last update wins, F17 itself waiting for step 6.
 - 2026-12-25 - M3 step 3, the board (0.2.6.0; no script). `BoardQueries` reads the cards page as a `Board`, which holds each item once with the cards it is on, each card with the labels of its own project; `ProjectService.GetBoardAsync` is gone. `ItemService.SetDoneAsync` answers with an `ItemDoneResult`, and `DoneTick`, the one round box of a row, a card and the dialog, hands it on, so a tick shows on every card at once and moves no row. `CardItem` is an item on a card; `CardAddBoxes` keeps the add boxes' text for the page. With it, `ItemListBar` and the members page copy through `CopyButton`.
 - 2026-12-25 - The queue tidied by your word: the two pages of feedback on M3 are deleted, the seasonal sky and footer of 0.2.4.0 are reviewed, and F17 waits for step 6.

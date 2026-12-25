@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Mortar.Core/Mortar.Core.csproj" />
     <Project Path="src/Mortar.Domain/Mortar.Domain.csproj" />
     <Project Path="src/Mortar.Infrastructure/Mortar.Infrastructure.csproj" />
     <Project Path="src/Mortar.Services/Mortar.Services.csproj" />

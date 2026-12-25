@@ -18,7 +18,7 @@ using System.Diagnostics.CodeAnalysis;
 
 // An avatar's address is stored and shown as the text the provider sent, and a return address is a path on this site.
 [assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Domain:Mortar.Domain.User", Justification = "The address is stored as text in a column and never parsed.")]
-[assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Services:Mortar.Services.ExternalLogin", Justification = "The address is passed on as the provider sent it and never parsed.")]
+[assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Core:Mortar.Core.ExternalLogin", Justification = "The address is passed on as the provider sent it and never parsed.")]
 [assembly: SuppressMessage("NDepend", "ND2209:UriFieldsShouldBeOfTypeSystemUri", Scope = "deep", Target = "Mortar.Web:Mortar.Web.Components.Pages.Welcome", Justification = "A return address is a path on this site, checked by LocalUrlOrInbox.")]
 
 [assembly: SuppressMessage("NDepend", "ND1207:NonStaticClassesShouldBeInstantiatedOrTurnedToStatic", Target = "Mortar.Infrastructure:Mortar.Infrastructure.UtcDateTimeConverter", Justification = "EF Core creates it from its type, given to HaveConversion.")]
@@ -28,14 +28,22 @@ using System.Diagnostics.CodeAnalysis;
 
 // The demo's content is a long list kept apart from the service that stores it, and each item is one line of it.
 // The search patterns are a rule of their own with tests of their own. So is the save of a title and its notes,
-// which overwrites nothing its user has not seen.
+// which overwrites nothing its user has not seen. The sidebar's counts are a query of their own, which the
+// database keeps out of the record they fill.
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "One type per file: the content stays apart from DemoService, its only user.")]
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.ItemTextWriter", Justification = "One type per file: the rule of the save stays apart from ItemService, its only user, which is large already.")]
-[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.SearchPattern", Justification = "The tests check the patterns without a database, which a private nested type would not let them.")]
-[assembly: SuppressMessage("NDepend", "ND1800:MethodsThatCouldHaveALowerVisibility", Scope = "deep", Target = "Mortar.Services:Mortar.Services.SearchQuery", Justification = "The tests check how a search is read without a database, which private members would not let them.")]
+[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.OpenCountsReader", Justification = "One type per file: the counting stays apart from ItemService, its only user, which is large already.")]
+[assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Core:Mortar.Core.SearchPattern", Justification = "The tests check the patterns without a database, which a private nested type would not let them.")]
+[assembly: SuppressMessage("NDepend", "ND1800:MethodsThatCouldHaveALowerVisibility", Scope = "deep", Target = "Mortar.Core:Mortar.Core.SearchQuery", Justification = "The tests check how a search is read without a database, which private members would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.Csv", Justification = "The tests check the reading and the writing without a database, which a private nested type would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1004:AvoidMethodsWithTooManyParameters", Scope = "deep", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "Add takes an item on one line, its flags named; a parameter object would make the list longer.")]
 
-// The services' files are grouped in folders by area (Cards so far) and keep the project's one namespace:
-// items and projects need each other, and a namespace for each folder would be reported as a cycle.
+// The files of Mortar.Core and of Mortar.Services are grouped in folders by area and keep each project's
+// one namespace: items and projects need each other, and a namespace for each folder would be reported as a cycle.
+[assembly: SuppressMessage("NDepend", "ND2105:TypesDeclaredInTheSameNamespaceShouldHaveTheirSourceFilesStoredInTheSameDirectory", Scope = "namespace", Target = "Mortar.Core:Mortar.Core", Justification = "Folders by area with one namespace, by the plan of M3: a namespace for each folder would make a cycle.")]
 [assembly: SuppressMessage("NDepend", "ND2105:TypesDeclaredInTheSameNamespaceShouldHaveTheirSourceFilesStoredInTheSameDirectory", Scope = "namespace", Target = "Mortar.Services:Mortar.Services", Justification = "Folders by area with one namespace, by the plan of M3: a namespace for each folder would make a cycle.")]
+
+// Mortar.Core holds what a page is handed and the rules of text. The services and the pages use them, and they
+// are not meant to use each other, which is what the cohesion of an assembly and of a namespace counts.
+[assembly: SuppressMessage("NDepend", "ND1405:AssembliesWithPoorRelationalCohesion", Scope = "module", Target = "Mortar.Core:", Justification = "Read models and rules that stand apart by design: their users are in the other projects.")]
+[assembly: SuppressMessage("NDepend", "ND1406:NamespacesWithPoorRelationalCohesion", Scope = "namespace", Target = "Mortar.Core:Mortar.Core", Justification = "Read models and rules that stand apart by design: their users are in the other projects.")]
