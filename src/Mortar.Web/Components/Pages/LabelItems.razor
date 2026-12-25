@@ -1,5 +1,5 @@
 @page "/labels/{*Name}"
-@inject ItemService ItemService
+@inject ItemQueries ItemQueries
 
 @* Labels belong to projects, so this page gathers every item that carries a label of this name, whichever project
    the label is in. The name is the rest of the address, so one with a slash in it works too. *@
@@ -7,7 +7,7 @@
 
 <PageHeader Title="@Name" />
 
-<ItemList Load="token => ItemService.GetByLabelAsync(Name, token)" @key="Name">
+<ItemList Load="token => ItemQueries.GetByLabelAsync(Name, token)" @key="Name">
     <Empty>
         <EmptyState Icon="IconName.Tag" Title="Nothing carries this label">
             <p class="mb-0">Put it on an item from the item's labels menu.</p>

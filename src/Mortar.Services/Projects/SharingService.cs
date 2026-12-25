@@ -24,7 +24,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task<ProjectSharing?> GetSharingAsync(int projectId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -37,15 +37,17 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         if (project is null) return null;
 
-        Access.SetRoles([project], userId);
-
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var invitations = project.Role != ProjectRole.Owner ? [] : await context.ProjectInvitations.AsNoTracking()
+        var invitations = project.OwnerId != userId ? [] : await context.ProjectInvitations.AsNoTracking()
             .Where(invitation => invitation.ProjectId == projectId && invitation.ExpiresAt > now)
             .OrderBy(invitation => invitation.Id)
             .ToListAsync(token);
 
-        return new ProjectSharing(project, [.. project.Members.OrderBy(member => member.User?.DisplayName).ThenBy(member => member.UserId)], invitations);
+        return new ProjectSharing(
+            project.ToSummary(userId),
+            project.Owner?.DisplayName ?? "",
+            [.. project.Members.OrderBy(member => member.User?.DisplayName).ThenBy(member => member.UserId)],
+            invitations);
     }
 
     /// <summary>
@@ -56,7 +58,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     {
         ThrowIfNotAMembersRole(role);
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -81,7 +83,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task RevokeAsync(int invitationId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -98,7 +100,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     {
         if (string.IsNullOrWhiteSpace(invitationToken)) return null;
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var hash = Hash(invitationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -124,7 +126,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     {
         ArgumentNullException.ThrowIfNull(invitationToken);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return null;
+        if (currentUser.GetIdForWriting() is not { } userId) return null;
 
         var hash = Hash(invitationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -166,7 +168,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     {
         ThrowIfNotAMembersRole(role);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -184,7 +186,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task RemoveAsync(int projectId, int memberId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -198,7 +200,7 @@ public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task LeaveAsync(int projectId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

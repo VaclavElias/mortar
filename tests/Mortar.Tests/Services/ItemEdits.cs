@@ -8,6 +8,6 @@ internal static class ItemEdits
     /// <summary>
     /// Saves a new title and new notes over those the item was loaded with, as a dialog opened on it would.
     /// </summary>
-    internal static Task<ItemTextResult> RewriteAsync(this ItemService itemService, Item item, string title, string body, CancellationToken token) =>
+    internal static Task<ItemTextResult> RewriteAsync(this ItemService itemService, ItemSummary item, string title, string body, CancellationToken token) =>
         itemService.SaveTextAsync(new ItemTextEdit(item.Id, new TextEdit(item.Title, title), new TextEdit(item.Body, body)), token);
 }

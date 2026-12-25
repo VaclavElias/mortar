@@ -27,10 +27,20 @@ internal static class Access
         projects.Where(project => project.OwnerId == userId && !project.IsInbox);
 
     /// <summary>
-    /// Loads with each project the user's own membership, which <see cref="SetRoles(IEnumerable{Project}, int)"/> reads.
+    /// Loads with each project the user's own membership, which <see cref="RoleOf"/> reads.
     /// </summary>
     internal static IQueryable<Project> WithMembershipOf(this IQueryable<Project> projects, int userId) =>
         projects.Include(project => project.Members.Where(member => member.UserId == userId));
+
+    /// <summary>
+    /// What the user is in a project that the user sees. The project must have been loaded with the user's own
+    /// membership: the owner is the owner, a member has the member's role, and with no membership loaded the
+    /// answer is the least role.
+    /// </summary>
+    internal static ProjectRole RoleOf(this Project project, int userId) =>
+        project.OwnerId == userId
+            ? ProjectRole.Owner
+            : project.Members.Find(member => member.UserId == userId)?.Role ?? ProjectRole.Viewer;
 
     /// <summary>
     /// The user's own items and those in a project the user is a member of.
@@ -100,7 +110,7 @@ internal static class Access
     /// <summary>
     /// Loads an item's projects and labels as the user sees them: a member gets the shared projects and their labels,
     /// and nothing of the owner's other projects. Each project comes with the user's own membership, and the item
-    /// with the user's own star, which <see cref="Item.IsStarred"/> reads.
+    /// with the user's own star: what <see cref="Summaries"/> makes an <see cref="ItemSummary"/> from.
     /// </summary>
     internal static IQueryable<Item> WithProjectsAndLabelsFor(this IQueryable<Item> items, int userId) =>
         items
@@ -122,19 +132,4 @@ internal static class Access
     internal static IQueryable<Label> EditableBy(this IQueryable<Label> labels, int userId) =>
         labels.Where(label => label.Project!.OwnerId == userId
             || label.Project.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor));
-
-    /// <summary>
-    /// Says on each project what the user may do in it. The projects must have been loaded with the user's own membership.
-    /// </summary>
-    internal static void SetRoles(IEnumerable<Project> projects, int userId)
-    {
-        foreach (var project in projects)
-        {
-            project.Role = project.OwnerId == userId
-                ? ProjectRole.Owner
-                : project.Members.Find(member => member.UserId == userId)?.Role ?? ProjectRole.Viewer;
-        }
-    }
-
-    internal static void SetRoles(IEnumerable<Item> items, int userId) => SetRoles(items.SelectMany(item => item.Projects), userId);
 }

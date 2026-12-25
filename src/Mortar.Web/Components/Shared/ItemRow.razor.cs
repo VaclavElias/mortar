@@ -2,19 +2,19 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// One item as a row of <see cref="ItemList"/>, with its done, star, project, label and archive actions.
-/// The row changes its item through the service and says so with <see cref="OnChanged"/>; which rows are
-/// selected and which one a dragged label is over are the list's to know.
+/// The row changes its item through the service and says so with <see cref="OnChanged"/>; the item itself,
+/// which rows are selected and which one a dragged label is over are the list's to know.
 /// </summary>
 public partial class ItemRow(ItemService itemService) : CancellableComponent
 {
     [Parameter, EditorRequired]
-    public required Item Item { get; set; }
+    public required ItemSummary Item { get; set; }
 
     /// <summary>
     /// The user's projects, of which the row's menu offers those that can hold the item.
     /// </summary>
     [Parameter, EditorRequired]
-    public required List<Project> Projects { get; set; }
+    public required List<ProjectSummary> Projects { get; set; }
 
     /// <summary>
     /// The user's labels, of which the row's menu offers those of the item's projects.
@@ -50,8 +50,14 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
     public EventCallback OnOpen { get; set; }
 
     /// <summary>
-    /// Raised after the row changed its item in a way the list must load again for. A tick does not raise it:
-    /// a ticked item stays where it is until the list is next loaded, so a wrong tick is easy to undo.
+    /// Raised with the answer of the round box. The item is the list's, so the list takes the stored state from
+    /// the answer; the row stays where it is until the list is next loaded, so a wrong tick is easy to undo.
+    /// </summary>
+    [Parameter]
+    public EventCallback<ItemDoneResult> OnTicked { get; set; }
+
+    /// <summary>
+    /// Raised after the row changed its item in a way the list must load again for. A tick does not raise it.
     /// </summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
@@ -63,12 +69,6 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
     public EventCallback OnDrop { get; set; }
 
     private bool IsLit => IsSelected || IsDropTarget;
-
-    // The row shows what was stored, and stays where it is until the list is next loaded.
-    private void ApplyTick(ItemDoneResult result)
-    {
-        if (result.IsDone is { } isDone) Item.IsDone = isDone;
-    }
 
     private async Task ToggleStarredAsync()
     {
@@ -82,7 +82,7 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
         await OnChanged.InvokeAsync();
     }
 
-    private async Task SetInProjectAsync(Project project, bool isIn)
+    private async Task SetInProjectAsync(ProjectSummary project, bool isIn)
     {
         await itemService.SetInProjectAsync(Item.Id, project.Id, isIn);
         await OnChanged.InvokeAsync();

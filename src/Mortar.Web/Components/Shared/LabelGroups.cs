@@ -9,17 +9,19 @@ public static class LabelGroups
     /// Returns the labels of the projects the item is in, one group per project with its heading.
     /// A label belongs to a project, so an item in several projects has a group of labels for each.
     /// </summary>
-    public static List<(int ProjectId, string Heading, List<Label> Labels)> Of(Item item, IEnumerable<Label> labels)
+    public static List<(int ProjectId, string Heading, List<Label> Labels)> Of(ItemSummary item, IEnumerable<Label> labels)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(labels);
 
+        var projects = item.Projects.ToDictionary(project => project.Id);
+
         return labels
-            .Where(label => item.Projects.Any(project => project.Id == label.ProjectId))
+            .Where(label => projects.ContainsKey(label.ProjectId))
             .GroupBy(label => label.ProjectId)
-            .Select(group => (group.Key, Heading(group.First().Project), group.ToList()))
+            .Select(group => (group.Key, Heading(projects[group.Key]), group.ToList()))
             .ToList();
     }
 
-    private static string Heading(Project? project) => project is { IsInbox: false } ? $"Labels of {project.Name}" : "Labels of the inbox";
+    private static string Heading(ProjectSummary project) => project.IsInbox ? "Labels of the inbox" : $"Labels of {project.Name}";
 }

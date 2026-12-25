@@ -22,7 +22,8 @@ public enum ChangeOutcome
     Conflict,
 
     /// <summary>
-    /// The item is gone, or the user may not change it any more. Which of the two is not said.
+    /// The item is gone, or the user may not change it any more; or the same of a project or a label the
+    /// change names. Which of them is not said.
     /// </summary>
     Unavailable,
 

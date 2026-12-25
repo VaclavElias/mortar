@@ -9,6 +9,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var _ = services;
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var timesRaised = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += change => timesRaised += change == DataChange.ItemCaptured ? 1 : 0;
 
@@ -23,7 +24,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         stored.OwnerId.Should().Be(user.Id);
         stored.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         stored.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == captured.Id);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == captured.Id);
     }
 
     [Fact]
@@ -68,6 +69,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var _ = services;
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var item = await itemService.CaptureAsync("Renew the car insurance", token);
 
         // The other window's star goes in after this one saw none and before its own is sent.
@@ -80,7 +82,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         otherWindow.Matches.Should().Be(1, "this window had seen no star before the other one gave it");
         announced.Should().BeEmpty("the star is the other window's, which said so itself");
-        (await itemService.GetStarredAsync(token)).Should().ContainSingle(starred => starred.Id == item.Id);
+        (await itemQueries.GetStarredAsync(token)).Should().ContainSingle(starred => starred.Id == item.Id);
     }
 
     [Theory]
@@ -108,58 +110,27 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
-    public async Task TheInbox_ListsNewestFirst()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-
-        var first = await itemService.CaptureAsync("First", token);
-        var second = await itemService.CaptureAsync("Second", token);
-
-        var inbox = await itemService.GetInboxAsync(token);
-
-        inbox.Select(item => item.Id).Should().Equal(second.Id, first.Id);
-    }
-
-    [Fact]
-    public async Task DoneItems_AreListedBelowTheOpenOnes()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-        var first = await itemService.CaptureAsync("First", token);
-        var second = await itemService.CaptureAsync("Second", token);
-        var third = await itemService.CaptureAsync("Third", token);
-        await itemService.SetDoneAsync(third.Id, true, token);
-        await itemService.SetDoneAsync(second.Id, true, token);
-
-        var inbox = await itemService.GetInboxAsync(token);
-
-        inbox.Select(item => item.Id).Should().Equal(first.Id, third.Id, second.Id);
-    }
-
-    [Fact]
     public async Task DoneAndStarred_AreStored_AndStarredItemsAreListed()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var plain = await itemService.CaptureAsync("Plain", token);
         var starred = await itemService.CaptureAsync("Starred", token);
 
         await itemService.SetStarredAsync(starred.Id, true, token);
         await itemService.SetDoneAsync(starred.Id, true, token);
 
-        var listed = (await itemService.GetStarredAsync(token)).Should().ContainSingle().Subject;
+        var listed = (await itemQueries.GetStarredAsync(token)).Should().ContainSingle().Subject;
         listed.Id.Should().Be(starred.Id);
         listed.IsDone.Should().BeTrue();
-        listed.UpdatedAt.Should().BeOnOrAfter(listed.CreatedAt);
-        (await itemService.GetInboxAsync(token)).Should().Contain(item => item.Id == plain.Id && !item.IsStarred && !item.IsDone);
+        (await itemQueries.GetAsync(starred.Id, token))!.UpdatedAt.Should().BeOnOrAfter(listed.CreatedAt);
+        (await itemQueries.GetInboxAsync(token)).Should().Contain(item => item.Id == plain.Id && !item.IsStarred && !item.IsDone);
 
         await itemService.SetStarredAsync(starred.Id, false, token);
 
-        (await itemService.GetStarredAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetStarredAsync(token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -168,19 +139,20 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var item = await itemService.CaptureAsync("Old news", token);
         await itemService.SetStarredAsync(item.Id, true, token);
 
         await itemService.SetArchivedAsync(item.Id, true, token);
 
-        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
-        (await itemService.GetStarredAsync(token)).Should().BeEmpty();
-        (await itemService.GetArchiveAsync(token)).Should().ContainSingle(archived => archived.Id == item.Id);
+        (await itemQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetStarredAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetArchiveAsync(token)).Should().ContainSingle(archived => archived.Id == item.Id);
 
         await itemService.SetArchivedAsync(item.Id, false, token);
 
-        (await itemService.GetArchiveAsync(token)).Should().BeEmpty();
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle(restored => restored.Id == item.Id);
+        (await itemQueries.GetArchiveAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle(restored => restored.Id == item.Id);
     }
 
     [Fact]
@@ -189,6 +161,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
         var garden = await projectService.CreateAsync("Garden", token);
@@ -198,18 +171,18 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await itemService.SetInProjectAsync(item.Id, garden.Id, true, token);
         await itemService.SetInProjectAsync(item.Id, garden.Id, true, token);
 
-        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
-        var listed = (await itemService.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Subject;
+        (await itemQueries.GetInboxAsync(token)).Should().BeEmpty();
+        var listed = (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Subject;
         listed.Projects.Select(project => project.Name).Should().BeEquivalentTo("House", "Garden");
 
         await itemService.SetInProjectAsync(item.Id, house.Id, false, token);
 
-        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
-        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
+        (await itemQueries.GetInboxAsync(token)).Should().BeEmpty();
 
         await itemService.SetInProjectAsync(item.Id, garden.Id, false, token);
 
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
     }
 
     [Fact]
@@ -219,6 +192,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
         var garden = await projectService.CreateAsync("Garden", token);
@@ -229,19 +203,19 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         await itemService.MoveToProjectAsync(item.Id, inbox.Id, house.Id, token);
 
-        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
-        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle();
+        (await itemQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle();
 
         await itemService.MoveToProjectAsync(item.Id, house.Id, garden.Id, token);
         await itemService.MoveToProjectAsync(item.Id, house.Id, inbox.Id, token);
 
-        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
-        (await itemService.GetProjectItemsAsync(garden.Id, token)).Should().ContainSingle();
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
+        (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Should().ContainSingle();
 
         await itemService.MoveToProjectAsync(item.Id, garden.Id, inbox.Id, token);
 
-        (await itemService.GetProjectItemsAsync(garden.Id, token)).Should().BeEmpty();
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+        (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Should().BeEmpty();
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
     }
 
     [Fact]
@@ -251,6 +225,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var ownerServices = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
+        var strangerQueries = strangerServices.GetRequiredService<ItemQueries>();
         var project = await ownerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
         var item = await strangerItems.CaptureAsync("Mine", token);
 
@@ -258,8 +233,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var capture = () => strangerItems.CaptureAsync("Sneaky", project.Id, token);
 
         await capture.Should().ThrowAsync<InvalidOperationException>();
-        (await strangerItems.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
-        (await ownerServices.GetRequiredService<ItemService>().GetProjectItemsAsync(project.Id, token)).Should().BeEmpty();
+        (await strangerQueries.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+        (await ownerServices.GetRequiredService<ItemQueries>().GetProjectItemsAsync(project.Id, token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -269,18 +244,20 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var ownerServices = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerItems = ownerServices.GetRequiredService<ItemService>();
+        var ownerQueries = ownerServices.GetRequiredService<ItemQueries>();
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
+        var strangerQueries = strangerServices.GetRequiredService<ItemQueries>();
         var item = await ownerItems.CaptureAsync("Private", token);
 
         await strangerItems.SetDoneAsync(item.Id, true, token);
         await strangerItems.SetStarredAsync(item.Id, true, token);
         await strangerItems.SetArchivedAsync(item.Id, true, token);
 
-        (await strangerItems.GetInboxAsync(token)).Should().BeEmpty();
-        (await strangerItems.GetStarredAsync(token)).Should().BeEmpty();
-        (await strangerItems.GetArchiveAsync(token)).Should().BeEmpty();
+        (await strangerQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await strangerQueries.GetStarredAsync(token)).Should().BeEmpty();
+        (await strangerQueries.GetArchiveAsync(token)).Should().BeEmpty();
 
-        var untouched = (await ownerItems.GetInboxAsync(token)).Should().ContainSingle().Subject;
+        var untouched = (await ownerQueries.GetInboxAsync(token)).Should().ContainSingle().Subject;
         untouched.IsDone.Should().BeFalse();
         untouched.IsStarred.Should().BeFalse();
     }
@@ -291,6 +268,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var urgent = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.ProjectId == house.Id && label.Name == "urgent");
         var captured = await itemService.CaptureAsync("Fix the guter", house.Id, token);
@@ -298,7 +276,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         await itemService.RewriteAsync(captured, "  Fix the gutter ", "Call **two** roofers.", token);
 
-        var item = await itemService.GetAsync(captured.Id, token);
+        var item = await itemQueries.GetAsync(captured.Id, token);
 
         item.Should().NotBeNull();
         item.Title.Should().Be("Fix the gutter");
@@ -314,7 +292,9 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var ownerServices = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var ownerItems = ownerServices.GetRequiredService<ItemService>();
+        var ownerQueries = ownerServices.GetRequiredService<ItemQueries>();
         var strangerItems = strangerServices.GetRequiredService<ItemService>();
+        var strangerQueries = strangerServices.GetRequiredService<ItemQueries>();
         var item = await ownerItems.CaptureAsync("Private", token);
 
         var emptyTitle = () => ownerItems.RewriteAsync(item, "   ", "", token);
@@ -324,8 +304,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await emptyTitle.Should().ThrowAsync<ArgumentException>();
         await longBody.Should().ThrowAsync<ArgumentException>();
         taken.Should().Be(new ItemTextResult(ChangeOutcome.Unavailable));
-        (await strangerItems.GetAsync(item.Id, token)).Should().BeNull();
-        (await ownerItems.GetAsync(item.Id, token)).Should().Match<Item>(stored => stored.Title == "Private" && stored.Body == "");
+        (await strangerQueries.GetAsync(item.Id, token)).Should().BeNull();
+        (await ownerQueries.GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => stored.Title == "Private" && stored.Body == "");
     }
 
     [Fact]
@@ -335,6 +315,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var idea = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.Project!.IsInbox && label.Name == "idea");
         var first = await itemService.CaptureAsync("First", token);
@@ -348,16 +329,16 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await itemService.AddToProjectAsync(chosen, house.Id, token);
 
         // The two chosen items left the inbox for the house, and the inbox's label stayed behind.
-        var inHouse = await itemService.GetProjectItemsAsync(house.Id, token);
+        var inHouse = await itemQueries.GetProjectItemsAsync(house.Id, token);
         inHouse.Select(item => item.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         inHouse.Should().OnlyContain(item => item.IsDone && item.Labels.Count == 0);
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == third.Id && !item.IsDone);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == third.Id && !item.IsDone);
 
         await itemService.SetArchivedAsync(chosen, true, token);
 
-        (await itemService.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
-        (await itemService.GetArchiveAsync(token)).Select(item => item.Id).Should().BeEquivalentTo([first.Id, second.Id]);
-        (await strangerServices.GetRequiredService<ItemService>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == foreign.Id && !item.IsDone);
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().BeEmpty();
+        (await itemQueries.GetArchiveAsync(token)).Select(item => item.Id).Should().BeEquivalentTo([first.Id, second.Id]);
+        (await strangerServices.GetRequiredService<ItemQueries>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == foreign.Id && !item.IsDone);
     }
 
     [Fact]
@@ -366,6 +347,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
@@ -377,7 +359,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await itemService.AddLabelByNameAsync(item.Id, "urgent", Colour.Slate, house.Id, token);
         await itemService.AddLabelByNameAsync(item.Id, "URGENT", Colour.Slate, house.Id, token);
 
-        (await itemService.GetAsync(item.Id, token))!.Labels.Should().ContainSingle().Which.ProjectId.Should().Be(house.Id);
+        (await itemQueries.GetAsync(item.Id, token))!.Labels.Should().ContainSingle().Which.ProjectId.Should().Be(house.Id);
 
         // The house has no "autumn": it gets one, in the colour that came with the name.
         await itemService.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, house.Id, token);
@@ -385,12 +367,12 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var labels = await labelService.GetLabelsAsync(token);
         var made = labels.Single(label => label.ProjectId == house.Id && label.Name == "autumn");
         made.Colour.Should().Be(Colour.Plane);
-        (await itemService.GetAsync(item.Id, token))!.Labels.Select(label => label.Id).Should().Contain(made.Id).And.HaveCount(2);
+        (await itemQueries.GetAsync(item.Id, token))!.Labels.Select(label => label.Id).Should().Contain(made.Id).And.HaveCount(2);
 
         // Without a project, every project of the item that has the name gives its label.
         await itemService.AddLabelByNameAsync(item.Id, "waiting", Colour.Slate, null, token);
 
-        (await itemService.GetAsync(item.Id, token))!.Labels.Where(label => label.Name == "waiting").Select(label => label.ProjectId).Should().BeEquivalentTo([house.Id, garden.Id]);
+        (await itemQueries.GetAsync(item.Id, token))!.Labels.Where(label => label.Name == "waiting").Select(label => label.ProjectId).Should().BeEquivalentTo([house.Id, garden.Id]);
     }
 
     [Fact]
@@ -400,6 +382,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
         var item = await itemService.CaptureAsync("In the house", house.Id, token);
@@ -408,47 +391,8 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await itemService.AddLabelByNameAsync(item.Id, "urgent", Colour.Slate, garden.Id, token);
         await itemService.AddLabelByNameAsync(foreign.Id, "urgent", Colour.Slate, null, token);
 
-        (await itemService.GetAsync(item.Id, token))!.Labels.Should().BeEmpty();
-        (await strangerServices.GetRequiredService<ItemService>().GetAsync(foreign.Id, token))!.Labels.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task ASearch_FindsEveryWord_InTheTitleOrTheBody_TheArchivedToo()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        await using var strangerServices = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-        var inTitle = await itemService.CaptureAsync("Call the plumber about the boiler", token);
-        var inBody = await itemService.CaptureAsync("Kitchen", token);
-        await itemService.RewriteAsync(inBody, "Kitchen", "The PLUMBER said the boiler is fine.", token);
-        var archived = await itemService.CaptureAsync("Boiler manual from the plumber", token);
-        await itemService.SetArchivedAsync(archived.Id, true, token);
-        await itemService.CaptureAsync("Call the plumber", token);
-        await strangerServices.GetRequiredService<ItemService>().CaptureAsync("The plumber and the boiler", token);
-
-        var found = await itemService.GetMatchingAsync("  boiler   plumb ", token);
-
-        found.Select(item => item.Id).Should().Equal(archived.Id, inBody.Id, inTitle.Id);
-        found.Should().OnlyContain(item => item.Projects.Count == 1);
-    }
-
-    [Fact]
-    public async Task ASearch_TakesAWildcardAsItIsWritten_AndFindsNothingWithoutAWord()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-        var percent = await itemService.CaptureAsync("Save 20% on paint", token);
-        var underscore = await itemService.CaptureAsync("Rename user_id", token);
-        var bracket = await itemService.CaptureAsync("Tidy [draft] notes", token);
-        await itemService.CaptureAsync("Plain", token);
-
-        (await itemService.GetMatchingAsync("%", token)).Select(item => item.Id).Should().Equal(percent.Id);
-        (await itemService.GetMatchingAsync("r_i", token)).Select(item => item.Id).Should().Equal(underscore.Id);
-        (await itemService.GetMatchingAsync("[draft]", token)).Select(item => item.Id).Should().Equal(bracket.Id);
-        (await itemService.GetMatchingAsync("   ", token)).Should().BeEmpty();
-        (await itemService.GetMatchingAsync(null, token)).Should().BeEmpty();
+        (await itemQueries.GetAsync(item.Id, token))!.Labels.Should().BeEmpty();
+        (await strangerServices.GetRequiredService<ItemQueries>().GetAsync(foreign.Id, token))!.Labels.Should().BeEmpty();
     }
 
     [Fact]
@@ -457,117 +401,127 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
 
         await itemService.CaptureAsync("Plot improvements: - Add a dropdown - Check the names", token);
 
-        var item = (await itemService.GetInboxAsync(token)).Should().ContainSingle().Subject;
+        var item = (await itemQueries.GetInboxAsync(token)).Should().ContainSingle().Subject;
         item.Title.Should().Be("Plot improvements");
         item.Body.Should().Be("- Add a dropdown\n- Check the names");
     }
 
     [Fact]
-    public async Task AFilter_FindsWhatItsPageShows_AndWordsNarrowIt()
+    public async Task AChange_SaysHowItEnded()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
-        var project = await services.GetRequiredService<ProjectService>().CreateAsync("Plot improvements", token);
-        var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "To Do", Colour.Sky, token);
+        var labelService = services.GetRequiredService<LabelService>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        var foreignProject = await strangerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
+        var ofHouse = await labelService.CreateAsync(house.Id, "soon", Colour.Sky, token);
+        var ofGarden = await labelService.CreateAsync(garden.Id, "autumn", Colour.Plane, token);
+        var item = await itemService.CaptureAsync("Fix the fence", token);
+        var foreign = await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
 
-        var fence = await itemService.CaptureAsync("Mend the fence", project.Id, token);
-        var gate = await itemService.CaptureAsync("Paint the gate", project.Id, token);
-        var archived = await itemService.CaptureAsync("Paint the shed", project.Id, token);
-        var inInbox = await itemService.CaptureAsync("Paint the hall", token);
+        // Stored the first time and no change the second; nothing is said of an item that is another's or gone.
+        (await itemService.SetStarredAsync(item.Id, true, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.SetStarredAsync(item.Id, true, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.SetStarredAsync(item.Id, false, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.SetStarredAsync(item.Id, false, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.SetStarredAsync(foreign.Id, true, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.SetStarredAsync(foreign.Id, false, token)).Should().Be(ChangeOutcome.Unavailable);
 
-        foreach (var item in new[] { fence, gate, archived })
-        {
-            await itemService.SetLabelAsync(item.Id, label.Id, true, token);
-        }
+        (await itemService.SetDoneAsync(item.Id, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.Saved, item.Id, true));
+        (await itemService.SetDoneAsync(item.Id, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.Unchanged, item.Id, true));
+        (await itemService.SetDoneAsync(foreign.Id, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, foreign.Id));
 
-        await itemService.SetArchivedAsync(archived.Id, true, token);
-        await itemService.SetStarredAsync(gate.Id, true, token);
+        (await itemService.SetArchivedAsync(item.Id, true, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.SetArchivedAsync(item.Id, true, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.SetArchivedAsync(foreign.Id, true, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.SetArchivedAsync(int.MaxValue, true, token)).Should().Be(ChangeOutcome.Unavailable);
 
-        await ShouldFindAsync("label:to-do", gate, fence);
-        await ShouldFindAsync("label:to-do paint", gate);
-        await ShouldFindAsync("project:plot-improvements", gate, fence);
-        await ShouldFindAsync("Project:Plot-Improvements label:TO-DO fence", fence);
-        await ShouldFindAsync("is:starred", gate);
-        await ShouldFindAsync("in:inbox paint", inInbox);
-        await ShouldFindAsync("in:archive", archived);
-        await ShouldFindAsync("label:to-do in:archive", archived);
-        await ShouldFindAsync("paint", inInbox, archived, gate);
-        await ShouldFindAsync("label:to-do hall");
-        await ShouldFindAsync("label:to");
+        // A project of the item's owner takes it; somebody else's is not there to go to or to leave.
+        (await itemService.SetInProjectAsync(item.Id, house.Id, true, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.SetInProjectAsync(item.Id, house.Id, true, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.SetInProjectAsync(item.Id, garden.Id, false, token)).Should().Be(ChangeOutcome.Unchanged, "the item is not in the garden");
+        (await itemService.SetInProjectAsync(item.Id, foreignProject.Id, true, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.SetInProjectAsync(item.Id, foreignProject.Id, false, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.MoveToProjectAsync(item.Id, garden.Id, house.Id, token)).Should().Be(ChangeOutcome.Unchanged, "the item is not in the garden");
+        (await itemService.MoveToProjectAsync(item.Id, house.Id, foreignProject.Id, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.MoveToProjectAsync(item.Id, house.Id, garden.Id, token)).Should().Be(ChangeOutcome.Saved);
 
-        async Task ShouldFindAsync(string text, params Item[] expected) =>
-            (await itemService.GetMatchingAsync(text, token)).Select(item => item.Id).Should().Equal(expected.Select(item => item.Id), $"the search was \"{text}\"");
+        // A label of a project that holds the item goes on; one of another project does not.
+        (await itemService.SetLabelAsync(item.Id, ofGarden.Id, true, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.SetLabelAsync(item.Id, ofGarden.Id, true, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.SetLabelAsync(item.Id, ofHouse.Id, true, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.SetLabelAsync(item.Id, ofHouse.Id, false, token)).Should().Be(ChangeOutcome.Unchanged, "the label is not on the item");
+        (await itemService.SetLabelAsync(foreign.Id, ofGarden.Id, true, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, garden.Id, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await itemService.AddLabelByNameAsync(item.Id, "brand new", Colour.Slate, garden.Id, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.AddLabelByNameAsync(item.Id, "brand new", Colour.Slate, house.Id, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.AddLabelByNameAsync(foreign.Id, "brand new", Colour.Slate, null, token)).Should().Be(ChangeOutcome.Unavailable);
     }
 
     [Fact]
-    public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
+    public async Task AChangeToSeveralItems_SaysHowManyItChanged_AndHowManyItPassedOver()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
-        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
-        var idea = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.Project!.IsInbox && label.Name == "idea");
-        var open = await itemService.CaptureAsync("Open", token);
-        var starred = await itemService.CaptureAsync("Starred", token);
-        var done = await itemService.CaptureAsync("Done", token);
-        var archived = await itemService.CaptureAsync("Archived", token);
-        var inHouse = await itemService.CaptureAsync("In the house", house.Id, token);
-        var strangers = await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
-        await strangerServices.GetRequiredService<ItemService>().SetArchivedAsync(strangers.Id, true, token);
+        var foreignProject = await strangerServices.GetRequiredService<ProjectService>().CreateAsync("Private", token);
+        var first = await itemService.CaptureAsync("First", token);
+        var second = await itemService.CaptureAsync("Second", token);
+        var foreign = await strangerServices.GetRequiredService<ItemService>().CaptureAsync("Somebody else's", token);
+        await itemService.SetDoneAsync(second.Id, true, token);
 
-        (await itemService.GetOpenCountsAsync(token)).Should().BeEquivalentTo(new { Inbox = 4, Starred = 0, Archived = 0 });
+        // Two of the user's own, one of them done already, somebody else's item and one that is not there.
+        int[] chosen = [first.Id, second.Id, foreign.Id, int.MaxValue];
+        int[] own = [first.Id, second.Id];
 
-        foreach (var item in new[] { open, starred, done, archived })
-        {
-            await itemService.SetLabelAsync(item.Id, idea.Id, true, token);
-        }
+        (await itemService.SetDoneAsync(chosen, true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 1, PassedOver: 2));
+        (await itemService.SetDoneAsync(chosen, true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unavailable, Changed: 0, PassedOver: 2));
+        (await itemService.SetDoneAsync(own, true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
+        (await itemService.SetDoneAsync([], false, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
 
-        await itemService.SetStarredAsync(starred.Id, true, token);
-        await itemService.SetStarredAsync(done.Id, true, token);
-        await itemService.SetStarredAsync(inHouse.Id, true, token);
-        await itemService.SetDoneAsync(done.Id, true, token);
-        await itemService.SetArchivedAsync(archived.Id, true, token);
+        // An id given twice is one item.
+        (await itemService.SetArchivedAsync([first.Id, first.Id, foreign.Id], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 1, PassedOver: 1));
 
-        var counts = await itemService.GetOpenCountsAsync(token);
+        (await itemService.AddToProjectAsync(chosen, house.Id, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 2, PassedOver: 2));
+        (await itemService.AddToProjectAsync(chosen, house.Id, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unavailable, Changed: 0, PassedOver: 2));
+        (await itemService.AddToProjectAsync(own, house.Id, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
 
-        counts.Inbox.Should().Be(2);
-        counts.Starred.Should().Be(2);
-        counts.Archived.Should().Be(1);
-        counts.OfProject(house.Id).Should().Be(1);
-        counts.OfProject(garden.Id).Should().Be(0);
-        counts.OfLabel("idea").Should().Be(2);
-        counts.OfLabel("IDEA").Should().Be(2);
-        counts.OfLabel("urgent").Should().Be(0);
+        // A project that cannot hold the items passes all of them over.
+        (await itemService.AddToProjectAsync(own, foreignProject.Id, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unavailable, Changed: 0, PassedOver: 2));
     }
 
     [Fact]
-    public async Task AnItemWithALabelOfOneNameFromTwoProjects_IsCountedOnceUnderThatName()
+    public async Task AChangeThatChangesNothing_IsNotWritten_AndTheItemKeepsTheTimeOfItsLastChange()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
-        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
-        var labels = await services.GetRequiredService<LabelService>().GetLabelsAsync(token);
-        var shared = await itemService.CaptureAsync("In both", house.Id, token);
-        var single = await itemService.CaptureAsync("In the garden", garden.Id, token);
-        await itemService.SetInProjectAsync(shared.Id, garden.Id, true, token);
+        var item = await itemService.CaptureAsync("Fix the fence", house.Id, token);
+        var before = (await itemQueries.GetAsync(item.Id, token))!.UpdatedAt;
+        var announced = new List<DataChange>();
+        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
 
-        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == house.Id && label.Name == "urgent").Id, true, token);
-        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
-        await itemService.SetLabelAsync(single.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
+        // Long enough for a write to show: the time is kept to the millisecond.
+        await Task.Delay(30, token);
 
-        var counts = await itemService.GetOpenCountsAsync(token);
+        await itemService.SetDoneAsync(item.Id, false, token);
+        await itemService.SetDoneAsync([item.Id], false, token);
+        await itemService.SetArchivedAsync(item.Id, false, token);
+        await itemService.SetInProjectAsync(item.Id, house.Id, true, token);
+        await itemService.MoveToProjectAsync(item.Id, house.Id, house.Id, token);
 
-        counts.OfLabel("urgent").Should().Be(2);
-        counts.OfProject(house.Id).Should().Be(1);
-        counts.OfProject(garden.Id).Should().Be(2);
-        counts.Inbox.Should().Be(0);
+        announced.Should().BeEmpty();
+        (await itemQueries.GetAsync(item.Id, token))!.UpdatedAt.Should().Be(before);
     }
 }

@@ -1,10 +1,10 @@
 using System.Text;
-using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Mortar.Web.Export;
 
 /// <summary>
 /// The download of the user's items, which a component cannot give: a file is a response of its own.
+/// The services know who asks as they do for a page: <c>UseCurrentUser</c> said so for the request.
 /// </summary>
 internal static class ExportEndpoints
 {
@@ -14,15 +14,8 @@ internal static class ExportEndpoints
     internal const string ItemsPath = "account/export";
 
     internal static void MapExportEndpoints(this WebApplication app) =>
-        app.MapGet("/" + ItemsPath, async (HttpContext httpContext, AuthenticationStateProvider stateProvider, ItemTransferService transferService, TimeProvider timeProvider, CancellationToken token) =>
+        app.MapGet("/" + ItemsPath, async (ItemTransferService transferService, TimeProvider timeProvider, CancellationToken token) =>
         {
-            // The services ask the state provider who is signed in. For a page the framework tells it;
-            // for an endpoint nobody does.
-            if (stateProvider is IHostEnvironmentAuthenticationStateProvider hostProvider)
-            {
-                hostProvider.SetAuthenticationState(Task.FromResult(new AuthenticationState(httpContext.User)));
-            }
-
             var csv = await transferService.GetCsvAsync(token);
 
             // The byte order mark tells a spreadsheet that the file is UTF-8.

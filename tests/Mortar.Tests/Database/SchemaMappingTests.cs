@@ -70,7 +70,6 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
             item.Title.Should().Be("Renew the car insurance");
             item.Body.Should().Be("Before **March**.");
-            item.IsStarred.Should().BeTrue();
             item.Stars.Should().ContainSingle().Which.User!.Email.Should().Be("friend@example.com");
             item.IsDone.Should().BeFalse();
             item.IsArchived.Should().BeFalse();

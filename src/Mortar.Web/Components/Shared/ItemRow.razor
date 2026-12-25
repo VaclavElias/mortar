@@ -4,7 +4,7 @@
 
     // An item stays among its owner's projects: a shared one is offered those the user may change, and no others,
     // and one the user may only look at is offered none.
-    var canEdit = Item.Projects.Exists(project => project.CanEdit);
+    var canEdit = Item.CanChange;
     var places = canEdit ? Projects.FindAll(project => project.CanHold(Item)) : [];
 }
 
@@ -15,7 +15,7 @@
 <li class="item-row list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
     <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" data-key="x" @onchange="OnSelect" />
 
-    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" OnTicked="ApplyTick" />
+    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" OnTicked="OnTicked" />
 
     <button type="button" class="btn-text btn-icon @(Item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(Item.IsStarred ? "true" : "false")" aria-label="Star: @Item.Title" data-key="s" @onclick="ToggleStarredAsync">
         <Icon Name="IconName.Star" IsFilled="Item.IsStarred" />
@@ -33,7 +33,7 @@
         <NotesHint Body="@Item.Body" Class="md:d-none" OnClick="OnOpen" />
     </div>
 
-    @foreach (var label in Item.Labels.OrderBy(label => label.Name))
+    @foreach (var label in Item.Labels)
     {
         <LabelBadge Name="@label.Name" Colour="label.Colour" Class="d-none md:d-inline-flex" @key="label.Id" />
     }

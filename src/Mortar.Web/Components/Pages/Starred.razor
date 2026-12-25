@@ -1,11 +1,11 @@
 @page "/starred"
-@inject ItemService ItemService
+@inject ItemQueries ItemQueries
 
 <PageTitle>Starred - Mortar</PageTitle>
 
 <PageHeader Title="Starred" />
 
-<ItemList Load="ItemService.GetStarredAsync">
+<ItemList Load="ItemQueries.GetStarredAsync">
     <Empty>
         <EmptyState Icon="IconName.Star" Title="Nothing is starred">
             <p class="mb-0">Star an item to keep it within reach, whichever project it is in.</p>

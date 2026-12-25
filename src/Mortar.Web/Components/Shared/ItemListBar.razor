@@ -19,22 +19,27 @@
         var areAllDone = selected.All(item => item.IsDone);
         var areAllArchived = selected.All(item => item.IsArchived);
 
+        // What the user may only look at can be selected, to copy it. With nothing else selected there is nothing
+        // to change, and a project is offered only when it can hold one of the selected rows.
+        var canChange = selected.Exists(item => item.CanChange);
+        var places = canChange ? Projects.FindAll(project => selected.Exists(project.CanHold)) : [];
+
         <span class="fs-sm fw-semibold" aria-live="polite">@selected.Count selected</span>
 
-        <button type="button" class="btn-subtle theme-secondary btn-sm" data-key="d" @onclick="() => SetDoneAsync(!areAllDone)">
+        <button type="button" class="btn-subtle theme-secondary btn-sm" disabled="@(!canChange)" data-key="d" @onclick="() => SetDoneAsync(!areAllDone)">
             <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
         </button>
-        <button type="button" class="btn-subtle theme-secondary btn-sm" data-key="e" @onclick="() => SetArchivedAsync(!areAllArchived)">
+        <button type="button" class="btn-subtle theme-secondary btn-sm" disabled="@(!canChange)" data-key="e" @onclick="() => SetArchivedAsync(!areAllArchived)">
             <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
         </button>
 
-        @if (Projects.Count > 0)
+        @if (places.Count > 0)
         {
             <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" aria-expanded="false">
                 <Icon Name="IconName.Folder" /> Add to project
             </button>
             <div class="menu">
-                @foreach (var project in Projects)
+                @foreach (var project in places)
                 {
                     <button type="button" class="menu-item" @key="project.Id" @onclick="() => AddToProjectAsync(project)">@project.Name</button>
                 }
@@ -45,5 +50,11 @@
         <CopyButton Text="@ItemMarkdown.ToList(selected)" Label="Copy" Class="btn-subtle theme-secondary btn-sm" HasIcon="true" Title="Copy the titles and notes as a Markdown task list" />
 
         <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ClearAsync">Clear</button>
+    }
+
+    @* What the last action left as it was, until other rows are selected. *@
+    @if (_note is not null)
+    {
+        <span class="fs-sm fg-3" role="status" title="@PassedOverMeaning">@_note</span>
     }
 </div>

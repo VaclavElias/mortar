@@ -139,7 +139,7 @@
         </div>
 
         <div class="dialog-footer justify-content-between">
-            <span class="fs-sm fg-3">Added @(AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
+            <span class="fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
 
             <button type="button" class="btn-solid theme-primary" data-closes-item @onclick="CloseAsync">Done</button>
         </div>

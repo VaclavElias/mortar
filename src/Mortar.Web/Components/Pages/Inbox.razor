@@ -1,11 +1,11 @@
 @page "/inbox"
-@inject ItemService ItemService
+@inject ItemQueries ItemQueries
 
 <PageTitle>Inbox - Mortar</PageTitle>
 
 <PageHeader Title="Inbox" />
 
-<ItemList Load="ItemService.GetInboxAsync" CanAdd="true" CanFilter="true">
+<ItemList Load="ItemQueries.GetInboxAsync" CanAdd="true" CanFilter="true">
     <Empty>
         <EmptyState Icon="IconName.Inbox" Title="Your inbox is empty">
             <p class="mb-0">Items that belong to no other project will show up here.</p>

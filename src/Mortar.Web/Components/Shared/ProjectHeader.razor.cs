@@ -12,7 +12,7 @@ public partial class ProjectHeader(ProjectService projectService) : CancellableC
     private string _newName = "";
 
     [Parameter, EditorRequired]
-    public required Project Project { get; set; }
+    public required ProjectSummary Project { get; set; }
 
     /// <summary>
     /// The user's views, for the project's menu.

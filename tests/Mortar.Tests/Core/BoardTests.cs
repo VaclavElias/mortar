@@ -96,8 +96,8 @@ public class BoardTests
         var shopping = board.Cards[1];
         var homeDiy = board.Cards[2];
 
-        shopping.LabelsOf(PaintId).Should().Equal(new BoardLabel(1, "urgent", Colour.River));
-        homeDiy.LabelsOf(PaintId).Should().Equal(new BoardLabel(2, "urgent", Colour.Ivy));
+        shopping.LabelsOf(PaintId).Should().Equal(new ItemLabel(1, 2, "urgent", Colour.River));
+        homeDiy.LabelsOf(PaintId).Should().Equal(new ItemLabel(2, 3, "urgent", Colour.Ivy));
         shopping.LabelsOf(BrushesId).Should().BeEmpty();
     }
 
@@ -115,7 +115,7 @@ public class BoardTests
                 Name = "Shopping",
                 Role = ProjectRole.Editor,
                 ItemIds = [PaintId, BrushesId],
-                Labels = new Dictionary<int, IReadOnlyList<BoardLabel>> { [PaintId] = [new BoardLabel(1, "urgent", Colour.River)] }
+                Labels = new Dictionary<int, IReadOnlyList<ItemLabel>> { [PaintId] = [new ItemLabel(1, 2, "urgent", Colour.River)] }
             },
             new BoardCard
             {
@@ -123,7 +123,7 @@ public class BoardTests
                 Name = "Home DIY",
                 Role = ProjectRole.Viewer,
                 ItemIds = [PaintId],
-                Labels = new Dictionary<int, IReadOnlyList<BoardLabel>> { [PaintId] = [new BoardLabel(2, "urgent", Colour.Ivy)] }
+                Labels = new Dictionary<int, IReadOnlyList<ItemLabel>> { [PaintId] = [new ItemLabel(2, 3, "urgent", Colour.Ivy)] }
             }
         ],
         [

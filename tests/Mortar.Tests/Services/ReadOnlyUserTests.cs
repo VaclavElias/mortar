@@ -78,6 +78,23 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         changingMethods.Should().BeEquivalentTo(_calls.Keys, "a method that changes something needs a call in ReadOnlyUserTests, which proves a read-only user cannot use it");
     }
 
+    // The list above is written by hand. A registered service that works for the signed-in user is given
+    // CurrentUser, so one that also has a method that is no query belongs on the list, whoever adds it.
+    [Fact]
+    public void EveryServiceThatChangesSomethingForItsUser_IsOnTheList()
+    {
+        var changingServices = new ServiceCollection()
+            .AddMortarServices("Server=never-opened")
+            .Select(descriptor => descriptor.ImplementationType ?? descriptor.ServiceType)
+            .Where(type => type.Assembly == typeof(ItemService).Assembly)
+            .Where(type => type.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(CurrentUser))))
+            .Where(type => type
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Any(method => !method.IsSpecialName && !method.Name.StartsWith("Get", StringComparison.Ordinal)));
+
+        changingServices.Should().BeEquivalentTo(_services, "a service that changes something for its user joins the list of ReadOnlyUserTests, so its methods are found");
+    }
+
     [Theory]
     [MemberData(nameof(Calls))]
     public async Task ForAReadOnlyUser_TheCallChangesNothing(string call)
@@ -120,6 +137,28 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         (await SnapshotAsync(seed.User.Id, token)).Should().NotBe(before);
     }
 
+    // A page tells "nothing was stored" from "the item is gone" by the answer, so a read-only user's answer says which.
+    [Fact]
+    public async Task ForAReadOnlyUser_AChangeToAnItem_SaysThatTheUserIsReadOnly()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var seed = await SeedAsync(token);
+        await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
+        var itemService = services.GetRequiredService<ItemService>();
+
+        (await itemService.SetDoneAsync(seed.InboxItemId, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.ReadOnly, seed.InboxItemId));
+        (await itemService.SetStarredAsync(seed.InboxItemId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.SetArchivedAsync(seed.InboxItemId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.SetInProjectAsync(seed.InboxItemId, seed.GardenId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await itemService.SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
+        (await itemService.SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
+        (await itemService.AddToProjectAsync([seed.InboxItemId], seed.ShedId, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
+    }
+
     [Fact]
     public async Task IsReadOnly_FollowsTheSignedInUser()
     {
@@ -128,9 +167,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         await using var disposal = ordinary;
         await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
 
-        (await ordinary.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeFalse();
-        (await readOnly.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeTrue();
-        (await readOnly.GetRequiredService<CurrentUser>().GetIdAsync()).Should().Be(user.Id);
+        ordinary.GetRequiredService<CurrentUser>().IsReadOnly.Should().BeFalse();
+        readOnly.GetRequiredService<CurrentUser>().IsReadOnly.Should().BeTrue();
+        readOnly.GetRequiredService<CurrentUser>().GetId().Should().Be(user.Id);
     }
 
     [Fact]
@@ -140,7 +179,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var seed = await SeedAsync(token);
         await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
 
-        (await services.GetRequiredService<ItemService>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == seed.InboxItemId);
+        (await services.GetRequiredService<ItemQueries>().GetInboxAsync(token)).Should().ContainSingle(item => item.Id == seed.InboxItemId);
         (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().Contain(project => project.Id == seed.GardenId);
         (await services.GetRequiredService<ViewService>().GetViewsAsync(token)).Should().ContainSingle(view => view.Id == seed.ViewId);
     }
@@ -211,7 +250,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         {
             var projectIds = string.Join(", ", item.Projects.Select(project => project.Id).Order());
             var labelIds = string.Join(", ", item.Labels.Select(label => label.Id).Order());
-            snapshot.AppendLine($"item {item.Id} {item.Title} | {item.Body} | {item.IsDone} {item.IsStarred} {item.IsArchived} {item.UpdatedAt:O} [{projectIds}] [{labelIds}]");
+            snapshot.AppendLine($"item {item.Id} {item.Title} | {item.Body} | {item.IsDone} {item.Stars.Count} {item.IsArchived} {item.UpdatedAt:O} [{projectIds}] [{labelIds}]");
         }
 
         foreach (var view in views)

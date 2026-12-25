@@ -5,7 +5,7 @@
 {
     <PageHeader>
         <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
-            <input type="text" class="form-control" aria-label="Project name" maxlength="@Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
+            <input type="text" class="form-control" aria-label="Project name" maxlength="@Mortar.Domain.Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
             <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
             <button type="button" class="btn-text theme-secondary" @onclick="() => ShowRename(false)">Cancel</button>
         </form>

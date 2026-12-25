@@ -9,7 +9,7 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
     private const string ProjectPagePrefix = "projects/";
 
     private ModalDialog? _dialog;
-    private List<Project> _projects = [];
+    private List<ProjectSummary> _projects = [];
     private int? _projectId;
     private string _text = "";
     private bool _isAdding;

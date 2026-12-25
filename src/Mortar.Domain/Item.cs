@@ -33,12 +33,6 @@ public class Item
 
     public bool IsDone { get; set; }
 
-    /// <summary>
-    /// Whether the signed-in user starred the item. It is not stored: it reads <see cref="Stars"/>, which a service
-    /// loads with that user's star alone.
-    /// </summary>
-    public bool IsStarred => Stars.Count > 0;
-
     public bool IsArchived { get; set; }
 
     public DateTime CreatedAt { get; set; }

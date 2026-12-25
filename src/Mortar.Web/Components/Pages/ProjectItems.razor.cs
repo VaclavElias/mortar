@@ -6,9 +6,9 @@ namespace Mortar.Web.Components.Pages;
 /// One project: its top row (<see cref="ProjectHeader"/>) and its items. The header and the sidebar change the project
 /// through the service, and the page follows what changes there.
 /// </summary>
-public partial class ProjectItems(ProjectService projectService, ItemService itemService, ViewService viewService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class ProjectItems(ProjectService projectService, ItemQueries itemQueries, ViewService viewService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
-    private Project? _project;
+    private ProjectSummary? _project;
     private List<View> _views = [];
     private bool _isMissing;
 
@@ -34,7 +34,7 @@ public partial class ProjectItems(ProjectService projectService, ItemService ite
         base.Dispose(isDisposing);
     }
 
-    private Task<List<Item>> LoadItemsAsync(CancellationToken token) => itemService.GetProjectItemsAsync(ProjectId, token);
+    private Task<List<ItemSummary>> LoadItemsAsync(CancellationToken token) => itemQueries.GetProjectItemsAsync(ProjectId, token);
 
     // The project or a view changed, in the header or in the sidebar: the event comes from that code, so go back through
     // the renderer. A project that was here and is gone was deleted, and the page leaves for the inbox.

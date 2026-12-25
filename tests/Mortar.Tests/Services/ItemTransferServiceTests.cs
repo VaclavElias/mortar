@@ -30,8 +30,8 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         result.Should().BeEquivalentTo(new { Items = 2, Projects = 2 });
         result.Problems.Should().BeEmpty();
 
-        var otherItems = other.GetRequiredService<ItemService>();
-        var archived = (await otherItems.GetArchiveAsync(token)).Should().ContainSingle().Which;
+        var otherQueries = other.GetRequiredService<ItemQueries>();
+        var archived = (await otherQueries.GetArchiveAsync(token)).Should().ContainSingle().Which;
         archived.Should().BeEquivalentTo(new { Title = "Sort the post", Body = "", IsDone = true, IsArchived = true, IsStarred = false });
         archived.Projects.Should().ContainSingle(project => project.IsInbox);
 
@@ -39,7 +39,7 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         projects.Select(project => project.Name).Should().BeEquivalentTo("Garden", "House, inside");
 
         var newGarden = projects.Single(project => project.Name == "Garden");
-        var imported = (await otherItems.GetProjectItemsAsync(newGarden.Id, token)).Should().ContainSingle().Which;
+        var imported = (await otherQueries.GetProjectItemsAsync(newGarden.Id, token)).Should().ContainSingle().Which;
         imported.Should().BeEquivalentTo(new { Title = RichTitle, Body = RichNotes, IsDone = false, IsStarred = true });
         imported.CreatedAt.Should().BeCloseTo(rich.CreatedAt, TimeSpan.FromSeconds(1));
         imported.Projects.Select(project => project.Name).Should().BeEquivalentTo("Garden", "House, inside");
@@ -77,9 +77,9 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         result.Should().BeEquivalentTo(new { Items = 3, Projects = 1 });
         result.Problems.Should().BeEquivalentTo("Row 3: it has no title.", $"Row 4: its title is longer than {Item.TitleMaxLength} characters.");
 
-        var itemService = services.GetRequiredService<ItemService>();
-        (await itemService.GetProjectItemsAsync(garden.Id, token)).Select(item => (item.Title, item.IsDone)).Should().BeEquivalentTo([("Weed the beds", true), ("Paint the door", false)]);
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle(item => item.Title == "To the inbox");
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Select(item => (item.Title, item.IsDone)).Should().BeEquivalentTo([("Weed the beds", true), ("Paint the door", false)]);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle(item => item.Title == "To the inbox");
         (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Select(project => project.Name).Should().BeEquivalentTo("Garden", "Shed");
     }
 
@@ -95,7 +95,7 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
 
         result.Items.Should().Be(0);
         result.Problems.Should().ContainSingle().Which.Should().Be(problem);
-        (await services.GetRequiredService<ItemService>().GetInboxAsync(token)).Should().BeEmpty();
+        (await services.GetRequiredService<ItemQueries>().GetInboxAsync(token)).Should().BeEmpty();
     }
 
     [Fact]

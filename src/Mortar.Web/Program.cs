@@ -46,6 +46,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseCurrentUser();
 app.UseAntiforgery();
 
 app.MapStaticAssets();

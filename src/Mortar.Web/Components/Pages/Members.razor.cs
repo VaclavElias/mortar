@@ -32,7 +32,7 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
         _link = null;
         _removingId = null;
         _isLeaving = false;
-        _userId = await currentUser.GetIdAsync();
+        _userId = currentUser.GetId();
 
         await ReloadAsync();
     }

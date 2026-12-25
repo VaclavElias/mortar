@@ -1,18 +1,18 @@
 namespace Mortar.Services;
 
 /// <summary>
-/// Lists the projects the signed-in user owns or is a member of, each with the user's <see cref="Project.Role"/>,
-/// and creates, renames, colours and deletes the user's own. The inbox is a project too, but it is never renamed,
-/// deleted or shared.
+/// Lists the projects the signed-in user owns or is a member of, each with what the user is in it
+/// (<see cref="ProjectSummary"/>), and creates, renames, colours and deletes the user's own. The inbox is a
+/// project too, but it is never renamed, deleted or shared.
 /// </summary>
 public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     /// <summary>
     /// Returns the user's projects and those shared with the user, by name, without the inbox.
     /// </summary>
-    public async Task<List<Project>> GetProjectsAsync(CancellationToken token = default)
+    public async Task<List<ProjectSummary>> GetProjectsAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -24,17 +24,15 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
             .ThenBy(project => project.Id)
             .ToListAsync(token);
 
-        Access.SetRoles(projects, userId);
-
-        return projects;
+        return projects.ConvertAll(project => project.ToSummary(userId));
     }
 
     /// <summary>
     /// Returns a project the user owns or is a member of, or null when it is gone, not shared with the user or the inbox.
     /// </summary>
-    public async Task<Project?> GetAsync(int projectId, CancellationToken token = default)
+    public async Task<ProjectSummary?> GetAsync(int projectId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -43,18 +41,16 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
             .WithMembershipOf(userId)
             .SingleOrDefaultAsync(project => project.Id == projectId && !project.IsInbox, token);
 
-        if (project is not null) Access.SetRoles([project], userId);
-
-        return project;
+        return project?.ToSummary(userId);
     }
 
     /// <summary>
     /// Creates a project with the default labels. Its card goes where a new card goes: under the shortest column.
     /// </summary>
-    public async Task<Project> CreateAsync(string name, CancellationToken token = default)
+    public async Task<ProjectSummary> CreateAsync(string name, CancellationToken token = default)
     {
         var trimmedName = RequiredText.Trim(name, Project.NameMaxLength, "project name");
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -66,7 +62,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         changes.Notify(DataChange.Projects);
 
-        return project;
+        return project.ToSummary(userId);
     }
 
     /// <summary>
@@ -92,7 +88,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     /// </summary>
     public async Task DeleteAsync(int projectId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -121,7 +117,7 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     // without an error: the page is simply out of date.
     private async Task ChangeOwnAsync(int projectId, Action<Project> change, CancellationToken token)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

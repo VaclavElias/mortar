@@ -17,7 +17,7 @@ public class DatabaseErrorsTests(DatabaseFixture database) : IClassFixture<Datab
         await lockItems.ExecuteScalarAsync(token);
 
         using var leaving = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
-        var load = () => services.GetRequiredService<ItemService>().GetInboxAsync(leaving.Token);
+        var load = () => services.GetRequiredService<ItemQueries>().GetInboxAsync(leaving.Token);
 
         var exception = (await load.Should().ThrowAsync<Exception>()).Which;
         (exception is OperationCanceledException || DatabaseErrors.IsCancelledQuery(exception)).Should().BeTrue($"it was {exception}");

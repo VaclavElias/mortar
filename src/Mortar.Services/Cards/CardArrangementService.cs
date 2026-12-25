@@ -46,7 +46,7 @@ public class CardArrangementService(IDbContextFactory<MortarDbContext> contextFa
     {
         ArgumentNullException.ThrowIfNull(arrangement);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -63,7 +63,7 @@ public class CardArrangementService(IDbContextFactory<MortarDbContext> contextFa
         ArgumentOutOfRangeException.ThrowIfLessThan(key.ColumnCount, 1, nameof(key));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(key.ColumnCount, CardArrangement.MaxColumnCount, nameof(key));
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         for (var writes = 0; writes < MaxWrites; writes++)
         {

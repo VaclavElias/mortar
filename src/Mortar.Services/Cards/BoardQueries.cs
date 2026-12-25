@@ -14,14 +14,12 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task<Board> GetAsync(int? viewId = null, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var projects = await ShownCards.ReadProjectsAsync(context, userId, viewId, token);
         var arrangements = await context.CardArrangements.AsNoTracking().OfView(userId, viewId).ToListAsync(token);
-
-        Access.SetRoles(projects, userId);
 
         var projectIds = projects.ConvertAll(project => project.Id);
         var shown = context.Items.AsNoTracking()
@@ -45,7 +43,7 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         var labels = await context.Labels.AsNoTracking()
             .Where(label => projectIds.Contains(label.ProjectId))
-            .SelectMany(label => label.Items.Where(item => !item.IsArchived), (label, item) => new { label.ProjectId, ItemId = item.Id, Label = new BoardLabel(label.Id, label.Name, label.Colour) })
+            .SelectMany(label => label.Items.Where(item => !item.IsArchived), (label, item) => new { label.ProjectId, ItemId = item.Id, Label = new ItemLabel(label.Id, label.ProjectId, label.Name, label.Colour) })
             .ToListAsync(token);
 
         // The items come in the order of a card, so their place in the list is their place on every card.
@@ -60,11 +58,11 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
                 Name = project.Name,
                 IsInbox = project.IsInbox,
                 Colour = project.Colour,
-                Role = project.Role,
+                Role = project.RoleOf(userId),
                 ItemIds = [.. itemIds[project.Id].OrderBy(itemId => places[itemId])],
                 Labels = labelsOn[project.Id]
                     .GroupBy(label => label.ItemId, label => label.Label)
-                    .ToDictionary(group => group.Key, IReadOnlyList<BoardLabel> (group) => [.. group.OrderBy(label => label.Name, StringComparer.OrdinalIgnoreCase)])
+                    .ToDictionary(group => group.Key, IReadOnlyList<ItemLabel> (group) => [.. group.OrderBy(label => label.Name, StringComparer.OrdinalIgnoreCase)])
             })
             .ToList();
 

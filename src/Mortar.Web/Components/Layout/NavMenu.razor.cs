@@ -7,9 +7,9 @@ namespace Mortar.Web.Components.Layout;
 /// and a menu on every row, and the names of the labels between them. The inbox, the starred items, a project
 /// and a label name each show how many open items they hold, counted again whenever <see cref="ChangeNotifier"/> says something changed.
 /// </summary>
-public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemService itemService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
+public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemQueries itemQueries, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
-    private List<Project> _projects = [];
+    private List<ProjectSummary> _projects = [];
     private List<View> _views = [];
     private List<LabelName> _labelNames = [];
     private OpenCounts _openCounts = OpenCounts.None;
@@ -71,14 +71,14 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         navigation.NavigateTo($"projects/{project.Id}");
     }
 
-    private async Task RenameProjectAsync(Project project, string name)
+    private async Task RenameProjectAsync(ProjectSummary project, string name)
     {
         await projectService.RenameAsync(project.Id, name);
         CloseRow();
     }
 
     // A page that shows the deleted project or view leaves by itself when it hears of the change.
-    private async Task DeleteProjectAsync(Project project)
+    private async Task DeleteProjectAsync(ProjectSummary project)
     {
         await projectService.DeleteAsync(project.Id);
         CloseRow();
@@ -111,7 +111,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     {
         if (change is DataChange.Items or DataChange.ItemsElsewhere)
         {
-            _openCounts = await itemService.GetOpenCountsAsync(DisposalToken);
+            _openCounts = await itemQueries.GetOpenCountsAsync(DisposalToken);
         }
         else
         {
@@ -126,6 +126,6 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
         _projects = await projectService.GetProjectsAsync(DisposalToken);
         _views = await viewService.GetViewsAsync(DisposalToken);
         _labelNames = await labelService.GetNamesAsync(DisposalToken);
-        _openCounts = await itemService.GetOpenCountsAsync(DisposalToken);
+        _openCounts = await itemQueries.GetOpenCountsAsync(DisposalToken);
     }
 }

@@ -9,6 +9,7 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var viewService = services.GetRequiredService<ViewService>();
         var settingsService = services.GetRequiredService<UserSettingsService>();
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
@@ -32,8 +33,8 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await ArrangementsOfAsync(user.Id, token)).Should().Be(0);
         (await services.GetRequiredService<BoardQueries>().GetAsync(null, token)).Should().Match<Board>(board => board.Cards.Count == 1 && !board.HasArrangements);
         (await services.GetRequiredService<UserService>().ExistsAsync(user.Id, token)).Should().BeTrue();
-        (await itemService.GetInboxAsync(token)).Should().BeEmpty();
-        (await itemService.GetArchiveAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await itemQueries.GetArchiveAsync(token)).Should().BeEmpty();
         (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().BeEmpty();
         (await viewService.GetViewsAsync(token)).Should().BeEmpty();
         (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Select(label => label.Name).Should().BeEquivalentTo("urgent", "waiting", "idea", "someday");
@@ -41,7 +42,7 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
 
         // The inbox still takes an item, so the account works as a new one does.
         await itemService.CaptureAsync("Start again", token);
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle();
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle();
     }
 
     [Fact]
@@ -53,7 +54,9 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         var (friendServices, friend) = await database.CreateServicesForNewUserAsync(token);
         await using var friendDisposal = friendServices;
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var friendItems = friendServices.GetRequiredService<ItemService>();
+        var friendQueries = friendServices.GetRequiredService<ItemQueries>();
         var allotment = await friendServices.GetRequiredService<ProjectService>().CreateAsync("Allotment", token);
         var shared = await services.GetRequiredService<ProjectService>().CreateAsync("Shared by the user", token);
         await database.AddMemberAsync(allotment.Id, user.Id, ProjectRole.Editor, token);
@@ -69,11 +72,11 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         // The friend's arrangement stays, and shows the friend's cards without the project that is gone.
         (await ArrangementsOfAsync(friend.Id, token)).Should().Be(1);
         (await friendServices.GetRequiredService<BoardQueries>().GetAsync(null, token)).ColumnsFor(2).Select(column => column.Count).Should().Equal(2, 0);
-        (await friendItems.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == friendsOwn.Id);
-        (await friendItems.GetProjectItemsAsync(allotment.Id, token)).Should().ContainSingle(item => item.Id == added.Id);
+        (await friendQueries.GetInboxAsync(token)).Should().ContainSingle(item => item.Id == friendsOwn.Id);
+        (await friendQueries.GetProjectItemsAsync(allotment.Id, token)).Should().ContainSingle(item => item.Id == added.Id);
         (await friendServices.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().ContainSingle(project => project.Id == allotment.Id);
         (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().ContainSingle(project => project.Id == allotment.Id);
-        (await itemService.GetProjectItemsAsync(allotment.Id, token)).Should().ContainSingle(item => item.Id == added.Id && !item.IsStarred);
+        (await itemQueries.GetProjectItemsAsync(allotment.Id, token)).Should().ContainSingle(item => item.Id == added.Id && !item.IsStarred);
     }
 
     [Fact]
@@ -86,6 +89,7 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await using var friendDisposal = friendServices;
         var itemService = services.GetRequiredService<ItemService>();
         var friendItems = friendServices.GetRequiredService<ItemService>();
+        var friendQueries = friendServices.GetRequiredService<ItemQueries>();
         var allotment = await friendServices.GetRequiredService<ProjectService>().CreateAsync("Allotment", token);
         var shared = await services.GetRequiredService<ProjectService>().CreateAsync("Shared by the user", token);
         await database.AddMemberAsync(allotment.Id, user.Id, ProjectRole.Editor, token);
@@ -105,13 +109,14 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         (await friendServices.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Should().ContainSingle(project => project.Id == allotment.Id);
         (await friendServices.GetRequiredService<SharingService>().GetSharingAsync(allotment.Id, token))!.Members.Should().BeEmpty();
 
-        var kept = await friendItems.GetAsync(added.Id, token);
+        var kept = await friendQueries.GetAsync(added.Id, token);
         kept.Should().NotBeNull();
         kept.IsStarred.Should().BeTrue();
-        kept.CreatedById.Should().Be(friend.Id);
 
         await using var context = database.CreateContext();
 
+        // What the user added to the friend's project says its owner added it now.
+        (await context.Items.Where(item => item.Id == added.Id).Select(item => item.CreatedById).SingleAsync(token)).Should().Be(friend.Id);
         (await context.Items.AnyAsync(item => item.OwnerId == user.Id, token)).Should().BeFalse();
         (await context.Projects.AnyAsync(project => project.OwnerId == user.Id, token)).Should().BeFalse();
         (await context.Views.AnyAsync(view => view.OwnerId == user.Id, token)).Should().BeFalse();

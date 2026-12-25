@@ -10,7 +10,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task<List<View>> GetViewsAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -27,7 +27,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     public async Task<View> CreateAsync(string name, CancellationToken token = default)
     {
         var trimmedName = RequiredText.Trim(name, View.NameMaxLength, "view name");
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -48,7 +48,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     {
         var trimmedName = RequiredText.Trim(name, View.NameMaxLength, "view name");
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -67,7 +67,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task DeleteAsync(int viewId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -81,7 +81,7 @@ public class ViewService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task SetProjectAsync(int viewId, int projectId, bool isIn, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

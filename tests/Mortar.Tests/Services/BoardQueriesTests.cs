@@ -47,7 +47,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
 
         var card = board.Cards.Single(card => card.ProjectId == house.Id);
         board.ItemsOn(card).Select(item => item.Title).Should().Equal("Paint the fence", "Fix the gutter");
-        card.LabelsOf(labelled.Id).Should().Equal(new BoardLabel(urgent.Id, "urgent", Colour.Ivy));
+        card.LabelsOf(labelled.Id).Should().Equal(new ItemLabel(urgent.Id, urgent.ProjectId, "urgent", Colour.Ivy));
         card.LabelsOf(plain.Id).Should().BeEmpty();
     }
 
@@ -57,6 +57,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var labelService = services.GetRequiredService<LabelService>();
         var projectService = services.GetRequiredService<ProjectService>();
         var shopping = await projectService.CreateAsync("Shopping", token);
@@ -77,16 +78,16 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         shoppingCard.ItemIds.Should().Equal(paint.Id);
         homeDiyCard.ItemIds.Should().Equal(paint.Id);
         board.ItemsOn(shoppingCard).Single().Should().BeSameAs(board.ItemsOn(homeDiyCard).Single());
-        shoppingCard.LabelsOf(paint.Id).Should().Equal(new BoardLabel(blue.Id, "urgent", Colour.River));
-        homeDiyCard.LabelsOf(paint.Id).Should().Equal(new BoardLabel(red.Id, "urgent", Colour.Ivy));
+        shoppingCard.LabelsOf(paint.Id).Should().Equal(new ItemLabel(blue.Id, blue.ProjectId, "urgent", Colour.River));
+        homeDiyCard.LabelsOf(paint.Id).Should().Equal(new ItemLabel(red.Id, red.ProjectId, "urgent", Colour.Ivy));
 
         // The paint counts once under "urgent" while it is open, and not at all once it is ticked.
-        (await itemService.GetOpenCountsAsync(token)).OfLabel("urgent").Should().Be(1);
+        (await itemQueries.GetOpenCountsAsync(token)).OfLabel("urgent").Should().Be(1);
 
         var ticked = await itemService.SetDoneAsync(paint.Id, true, token);
         board.Apply(ticked).Should().BeTrue();
 
-        (await itemService.GetOpenCountsAsync(token)).OfLabel("urgent").Should().Be(0);
+        (await itemQueries.GetOpenCountsAsync(token)).OfLabel("urgent").Should().Be(0);
         board.ItemsOn(shoppingCard).Single().IsDone.Should().BeTrue();
         board.ItemsOn(homeDiyCard).Single().IsDone.Should().BeTrue();
 
@@ -103,6 +104,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
         await using var stranger = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var item = await itemService.CaptureAsync("Buy white paint", token);
         var announced = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += change => announced += change == DataChange.Items ? 1 : 0;
@@ -123,6 +125,6 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
 
         // Only a tick that stored something is said to whoever counts items.
         announced.Should().Be(2);
-        (await itemService.GetAsync(item.Id, token))!.IsDone.Should().BeFalse();
+        (await itemQueries.GetAsync(item.Id, token))!.IsDone.Should().BeFalse();
     }
 }

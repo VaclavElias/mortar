@@ -82,6 +82,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await projectService.CreateAsync("House", token);
         var garden = await projectService.CreateAsync("Garden", token);
         var lonely = await itemService.CaptureAsync("Paint the hall", house.Id, token);
@@ -91,8 +92,8 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await projectService.DeleteAsync(house.Id, token);
 
         (await projectService.GetProjectsAsync(token)).Should().ContainSingle().Which.Id.Should().Be(garden.Id);
-        (await itemService.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(lonely.Id);
-        (await itemService.GetProjectItemsAsync(garden.Id, token)).Should().ContainSingle().Which.Id.Should().Be(shared.Id);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(lonely.Id);
+        (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Should().ContainSingle().Which.Id.Should().Be(shared.Id);
     }
 
     [Fact]

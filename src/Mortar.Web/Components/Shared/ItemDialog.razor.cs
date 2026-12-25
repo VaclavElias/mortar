@@ -8,13 +8,13 @@ namespace Mortar.Web.Components.Shared;
 /// <see cref="ItemDraft"/>: only what the user edited is stored, a text that was changed elsewhere meanwhile is
 /// shown and not overwritten, and what could not be stored when the dialog goes is kept by <see cref="UnsavedDrafts"/>.
 /// </summary>
-public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
+public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
 {
     private ModalDialog? _dialog;
     private ElementReference _saveButton;
-    private Item? _item;
+    private ItemDetails? _item;
     private ItemDraft? _draft;
-    private List<Project> _projects = [];
+    private List<ProjectSummary> _projects = [];
     private List<Label> _labels = [];
     private Task _turn = Task.CompletedTask;
     private ChangeOutcome? _outcome;
@@ -32,13 +32,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     public EventCallback OnClosed { get; set; }
 
     // An item is changed by its owner and by an editor of a project that holds it; a viewer reads it.
-    private bool CanEdit => _item?.Projects.Exists(project => project.CanEdit) ?? false;
-
-    // Who added the item is said where it can be somebody else: on an item a member added, and on every item
-    // of a project that is shared with the user. An item of the user's own that the user added says only when.
-    private string? AddedBy => _item is { CreatedBy: { } creator } item && (item.CreatedById != item.OwnerId || item.Projects.Exists(project => project.Role != ProjectRole.Owner))
-        ? creator.DisplayName
-        : null;
+    private bool CanEdit => _item?.CanChange ?? false;
 
     // What the line above the notes says of them, beside the button. "Saved" is said only after a save that stored something.
     private string NotesStatus => _draft switch
@@ -52,7 +46,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         _projects = await projectService.GetProjectsAsync(DisposalToken);
         _labels = await labelService.GetLabelsAsync(DisposalToken);
-        _item = await itemService.GetAsync(ItemId, DisposalToken);
+        _item = await itemQueries.GetAsync(ItemId, DisposalToken);
         _isLoaded = true;
 
         if (_item is not { } item) return;
@@ -135,7 +129,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         await StoreTextAsync();
 
-        var item = await itemService.GetAsync(ItemId, DisposalToken);
+        var item = await itemQueries.GetAsync(ItemId, DisposalToken);
 
         if (item is null && _draft is { HasEdits: true })
         {
@@ -187,7 +181,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         await ReloadItemAsync();
     }
 
-    private async Task ToggleProjectAsync(Project project, bool isIn)
+    private async Task ToggleProjectAsync(ProjectSummary project, bool isIn)
     {
         if (_item is null) return;
 

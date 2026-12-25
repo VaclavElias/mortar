@@ -21,7 +21,7 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
     private int? _openItemId;
 
     private List<View> _views = [];
-    private List<Project> _allProjects = [];
+    private List<ProjectSummary> _allProjects = [];
     private View? _view;
     private bool _isLoaded;
     private int? _loadedViewId;

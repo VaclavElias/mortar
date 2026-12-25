@@ -45,6 +45,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Labels ? 1 : 0;
 
@@ -57,12 +58,12 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
 
         isRenamed.Should().BeTrue();
         (await labelService.GetLabelsAsync(token)).Should().ContainSingle(stored => stored.Id == label.Id && stored.Name == "much later" && stored.Colour == Colour.Park);
-        (await itemService.GetInboxAsync(token)).Single().Labels.Should().ContainSingle(stored => stored.Name == "much later");
+        (await itemQueries.GetInboxAsync(token)).Single().Labels.Should().ContainSingle(stored => stored.Name == "much later");
 
         await labelService.DeleteAsync(label.Id, token);
 
         (await labelService.GetLabelsAsync(token)).Should().NotContain(stored => stored.Id == label.Id);
-        (await itemService.GetInboxAsync(token)).Single().Labels.Should().BeEmpty();
+        (await itemQueries.GetInboxAsync(token)).Single().Labels.Should().BeEmpty();
         changes.Should().Be(4);
     }
 
@@ -116,6 +117,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
         var work = await projectService.CreateAsync("Work", token);
@@ -128,24 +130,24 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         await itemService.SetLabelAsync(item.Id, inboxIdea.Id, true, token);
         await itemService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
 
-        (await itemService.GetInboxAsync(token)).Single().Labels.Select(label => label.Id).Should().Equal(inboxIdea.Id);
+        (await itemQueries.GetInboxAsync(token)).Single().Labels.Select(label => label.Id).Should().Equal(inboxIdea.Id);
 
         // Into the house: the inbox's label stays behind, and the house's can go on.
         await itemService.SetInProjectAsync(item.Id, house.Id, true, token);
         await itemService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
         await itemService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
 
-        (await itemService.GetProjectItemsAsync(house.Id, token)).Single().Labels.Select(label => label.Id).Should().Equal(houseUrgent.Id);
-        (await itemService.GetByLabelAsync("urgent", token)).Should().ContainSingle(listed => listed.Id == item.Id);
-        (await itemService.GetByLabelAsync("idea", token)).Should().BeEmpty();
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Single().Labels.Select(label => label.Id).Should().Equal(houseUrgent.Id);
+        (await itemQueries.GetByLabelAsync("urgent", token)).Should().ContainSingle(listed => listed.Id == item.Id);
+        (await itemQueries.GetByLabelAsync("idea", token)).Should().BeEmpty();
 
         await itemService.MoveToProjectAsync(item.Id, house.Id, work.Id, token);
 
-        (await itemService.GetProjectItemsAsync(work.Id, token)).Single().Labels.Should().BeEmpty();
+        (await itemQueries.GetProjectItemsAsync(work.Id, token)).Single().Labels.Should().BeEmpty();
 
         await itemService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
         await itemService.SetLabelAsync(item.Id, workUrgent.Id, false, token);
 
-        (await itemService.GetByLabelAsync("urgent", token)).Should().BeEmpty();
+        (await itemQueries.GetByLabelAsync("urgent", token)).Should().BeEmpty();
     }
 }

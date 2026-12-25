@@ -1,5 +1,5 @@
 @page "/search"
-@inject ItemService ItemService
+@inject ItemQueries ItemQueries
 
 @* The text comes from the top bar's box, in the address: see SearchAddress. *@
 <PageTitle>@(HasText ? $"{Text} - Search" : "Search") - Mortar</PageTitle>
@@ -8,7 +8,7 @@
 
 @if (HasText)
 {
-    <ItemList Load="token => ItemService.GetMatchingAsync(Text, token)" @key="Text">
+    <ItemList Load="token => ItemQueries.GetMatchingAsync(Text, token)" @key="Text">
         <Empty>
             <EmptyState Icon="IconName.Search" Title="Nothing found">
                 <p class="mb-2">Every word has to be in an item's title or its notes. Try fewer words.</p>

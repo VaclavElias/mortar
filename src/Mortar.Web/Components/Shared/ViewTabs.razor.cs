@@ -33,7 +33,7 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
     /// The projects a view's own are picked from.
     /// </summary>
     [Parameter, EditorRequired]
-    public required List<Project> Projects { get; set; }
+    public required List<ProjectSummary> Projects { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -67,7 +67,7 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
         await viewService.DeleteAsync(View.Id);
     }
 
-    private async Task ToggleProjectAsync(Project project, bool isIn)
+    private async Task ToggleProjectAsync(ProjectSummary project, bool isIn)
     {
         if (View is null) return;
 

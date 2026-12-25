@@ -30,7 +30,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
     /// </summary>
     public async Task<string> GetCsvAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -55,7 +55,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
     {
         ArgumentNullException.ThrowIfNull(csv);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return ImportResult.Nothing;
+        if (currentUser.GetIdForWriting() is not { } userId) return ImportResult.Nothing;
 
         var rows = Csv.Read(csv);
 
@@ -98,7 +98,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         item.Body,
         item.IsDone ? Yes : "",
         item.IsArchived ? Yes : "",
-        item.IsStarred ? Yes : "",
+        item.Stars.Count > 0 ? Yes : "",
         string.Join("; ", item.Projects.Where(project => !project.IsInbox).Select(project => project.Name).Order()),
         string.Join("; ", item.Labels.Select(label => label.Name).Distinct().Order()),
         item.CreatedAt.ToString(CreatedFormat, CultureInfo.InvariantCulture)

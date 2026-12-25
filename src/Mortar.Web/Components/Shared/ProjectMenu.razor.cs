@@ -7,7 +7,7 @@ namespace Mortar.Web.Components.Shared;
 public partial class ProjectMenu(ProjectService projectService, ViewService viewService) : CancellableComponent
 {
     [Parameter, EditorRequired]
-    public required Project Project { get; set; }
+    public required ProjectSummary Project { get; set; }
 
     /// <summary>
     /// The user's views, each with its projects, for the ticks under "In views".

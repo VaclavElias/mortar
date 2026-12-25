@@ -46,7 +46,7 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         // The demo shows every state an item can be in.
         items.Should().Contain(item => item.IsDone);
-        items.Should().Contain(item => item.IsStarred);
+        items.Should().Contain(item => item.Stars.Count > 0);
         items.SelectMany(item => item.Stars).Should().OnlyContain(star => star.UserId == user.Id);
         items.Should().Contain(item => item.IsArchived);
         items.Should().Contain(item => item.Projects.Count > 1);

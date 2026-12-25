@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Mortar.Infrastructure;
@@ -109,23 +108,14 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// Builds the services with an existing user signed in: read only when asked, as the demo's user is.
     /// </summary>
     public ServiceProvider CreateServicesFor(User user, bool isReadOnly = false) =>
-        new ServiceCollection()
-            .AddLogging()
-            .AddMortarServices(ConnectionString)
-            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user, isReadOnly))
-            .BuildServiceProvider();
+        SignIn(new ServiceCollection().AddLogging().AddMortarServices(ConnectionString), user, isReadOnly);
 
     /// <summary>
     /// The same, with an interceptor on every command these services send to the database, such as
     /// <see cref="BeforeCommand"/>: a test puts another change between a change's read and its write with it.
     /// </summary>
     public ServiceProvider CreateServicesFor(User user, IInterceptor interceptor) =>
-        new ServiceCollection()
-            .AddLogging()
-            .AddMortarServices(ConnectionString)
-            .ConfigureDbContext<MortarDbContext>(options => options.AddInterceptors(interceptor))
-            .AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user))
-            .BuildServiceProvider();
+        SignIn(new ServiceCollection().AddLogging().AddMortarServices(ConnectionString).ConfigureDbContext<MortarDbContext>(options => options.AddInterceptors(interceptor)), user);
 
     public async ValueTask InitializeAsync()
     {
@@ -180,6 +170,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql")
             .Select(file => (Version: int.Parse(Path.GetFileName(file)[..3], CultureInfo.InvariantCulture), File: file))
             .OrderBy(script => script.Version);
+
+    // Says who the services work for, as the web project does for a circuit and for a request. A test takes its
+    // services from the provider itself, which is one scope: one provider, one user.
+    private static ServiceProvider SignIn(IServiceCollection services, User user, bool isReadOnly = false)
+    {
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<CurrentUser>().Set(MortarPrincipal.Create(user, isReadOnly));
+
+        return provider;
+    }
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {

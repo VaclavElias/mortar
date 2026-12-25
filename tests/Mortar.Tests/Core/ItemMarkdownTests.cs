@@ -5,7 +5,7 @@ public class ItemMarkdownTests
     [Fact]
     public void Items_BecomeTaskBoxes_TickedWhenDone_WithTheBodyIndentedUnderItsTitle()
     {
-        Item[] items =
+        ItemSummary[] items =
         [
             Create("Book the ferry", "Two cars.\r\n\r\n- Friday out\r\n- Sunday back  \r\n"),
             Create("Renew the passport", "", isDone: true),
@@ -23,6 +23,6 @@ public class ItemMarkdownTests
         ItemMarkdown.ToList([]).Should().BeEmpty();
     }
 
-    private static Item Create(string title, string body, bool isDone = false) =>
-        new() { OwnerId = 1, Title = title, Body = body, IsDone = isDone, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+    private static ItemSummary Create(string title, string body, bool isDone = false) =>
+        new() { Id = 1, OwnerId = 1, Title = title, Body = body, IsDone = isDone };
 }

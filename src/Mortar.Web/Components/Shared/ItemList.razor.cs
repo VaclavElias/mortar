@@ -9,9 +9,9 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 {
     private readonly HashSet<int> _selectedIds = [];
 
-    private List<Item>? _items;
+    private List<ItemSummary>? _items;
     private int? _openItemId;
-    private List<Project> _projects = [];
+    private List<ProjectSummary> _projects = [];
     private List<Label> _labels = [];
     private int? _filterLabelId;
     private Label? _draggedLabel;
@@ -22,10 +22,10 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private bool IsReadOnly { get; set; }
 
     /// <summary>
-    /// Loads the items this list shows, such as <see cref="ItemService.GetInboxAsync"/>.
+    /// Loads the items this list shows, such as <see cref="ItemQueries.GetInboxAsync"/>.
     /// </summary>
     [Parameter, EditorRequired]
-    public Func<CancellationToken, Task<List<Item>>> Load { get; set; } = default!;
+    public Func<CancellationToken, Task<List<ItemSummary>>> Load { get; set; } = default!;
 
     /// <summary>
     /// Shows the box that adds an item: to <see cref="ProjectId"/> when it is set, otherwise to the inbox.
@@ -59,7 +59,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private bool CanEditLabels => ProjectId is not { } projectId || _projects.Exists(project => project.Id == projectId && project.CanEdit);
 
     // A filter on a label that has since been deleted shows everything again.
-    private List<Item> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
+    private List<ItemSummary> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
         ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
         : _items;
 
@@ -99,9 +99,19 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         _newText = "";
     }
 
-    private void ToggleSelected(Item item)
+    private void ToggleSelected(ItemSummary item)
     {
         if (!_selectedIds.Remove(item.Id)) _selectedIds.Add(item.Id);
+    }
+
+    // A ticked row shows what was stored, and stays where it is until the list is next loaded.
+    private void ApplyTick(ItemDoneResult result)
+    {
+        if (_items is null || result.IsDone is not { } isDone) return;
+
+        var index = _items.FindIndex(item => item.Id == result.ItemId);
+
+        if (index >= 0) _items[index] = _items[index] with { IsDone = isDone };
     }
 
     private async Task CloseItemAsync()
@@ -111,7 +121,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         await ReloadAsync();
     }
 
-    private void EnterRow(Item item)
+    private void EnterRow(ItemSummary item)
     {
         if (_draggedLabel is not null || labelDrag.IsDragging) _dropItemId = item.Id;
     }
@@ -124,7 +134,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
     // A chip from the bar above is one label; a row of the sidebar is a name, and the label of that name
     // in this list's project goes on, or in the item's own projects when the list shows several.
-    private async Task DropLabelAsync(Item item)
+    private async Task DropLabelAsync(ItemSummary item)
     {
         if (_draggedLabel is not { } label)
         {

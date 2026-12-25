@@ -1,11 +1,11 @@
 @page "/archive"
-@inject ItemService ItemService
+@inject ItemQueries ItemQueries
 
 <PageTitle>Archive - Mortar</PageTitle>
 
 <PageHeader Title="Archive" />
 
-<ItemList Load="ItemService.GetArchiveAsync">
+<ItemList Load="ItemQueries.GetArchiveAsync">
     <Empty>
         <EmptyState Icon="IconName.Archive" Title="The archive is empty">
             <p class="mb-0">Archived items leave every list and wait here.</p>

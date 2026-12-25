@@ -12,7 +12,7 @@ public static class ItemMarkdown
     /// under its title, indented so that it belongs to the box and keeps its own lists and paragraphs.
     /// Lines end with a line feed.
     /// </summary>
-    public static string ToList(IEnumerable<Item> items)
+    public static string ToList(IEnumerable<ItemSummary> items)
     {
         ArgumentNullException.ThrowIfNull(items);
 

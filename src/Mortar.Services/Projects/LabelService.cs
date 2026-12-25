@@ -12,7 +12,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task<List<Label>> GetLabelsAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -30,7 +30,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task<List<LabelName>> GetNamesAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -52,7 +52,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     public async Task<Label> CreateAsync(int? projectId, string name, Colour colour, CancellationToken token = default)
     {
         var trimmedName = RequiredText.Trim(name, Label.NameMaxLength, "label name");
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -83,7 +83,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     {
         var trimmedName = RequiredText.Trim(name, Label.NameMaxLength, "label name");
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return true;
+        if (currentUser.GetIdForWriting() is not { } userId) return true;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -108,7 +108,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task SetColourAsync(int labelId, Colour colour, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -127,7 +127,7 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     /// </summary>
     public async Task DeleteAsync(int labelId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

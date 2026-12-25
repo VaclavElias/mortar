@@ -28,7 +28,7 @@ public sealed record BoardCard
     /// <summary>
     /// The labels of this project that are on its items, by the item's id. An item with none is missing.
     /// </summary>
-    public IReadOnlyDictionary<int, IReadOnlyList<BoardLabel>> Labels { get; init; } = new Dictionary<int, IReadOnlyList<BoardLabel>>();
+    public IReadOnlyDictionary<int, IReadOnlyList<ItemLabel>> Labels { get; init; } = new Dictionary<int, IReadOnlyList<ItemLabel>>();
 
     /// <summary>
     /// Whether the user may add an item to the project, take one out and label one there.
@@ -38,5 +38,5 @@ public sealed record BoardCard
     /// <summary>
     /// The labels this project put on an item, by name. A label the item carries from another project is that card's to show.
     /// </summary>
-    public IReadOnlyList<BoardLabel> LabelsOf(int itemId) => Labels.GetValueOrDefault(itemId) ?? [];
+    public IReadOnlyList<ItemLabel> LabelsOf(int itemId) => Labels.GetValueOrDefault(itemId) ?? [];
 }

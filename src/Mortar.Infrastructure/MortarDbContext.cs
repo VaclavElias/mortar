@@ -71,9 +71,6 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
             project.Property(p => p.Name).HasMaxLength(Project.NameMaxLength);
             project.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
             project.HasOne(p => p.Owner).WithMany(u => u.Projects).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
-
-            // The signed-in user's role is worked out by the service that loads the project.
-            project.Ignore(p => p.Role);
         });
 
         modelBuilder.Entity<ProjectMember>(member =>

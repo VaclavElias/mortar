@@ -149,7 +149,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         forOwner.Invitations.Should().ContainSingle().Which.Role.Should().Be(ProjectRole.Editor);
         forOwner.Members.Should().ContainSingle().Which.User!.DisplayName.Should().Be(people.FriendUser.DisplayName);
         forFriend!.Project.Role.Should().Be(ProjectRole.Viewer);
-        forFriend.Project.Owner!.DisplayName.Should().Be(people.OwnerUser.DisplayName);
+        forFriend.OwnerName.Should().Be(people.OwnerUser.DisplayName);
         forFriend.Members.Should().ContainSingle().Which.UserId.Should().Be(people.FriendUser.Id);
         forFriend.Invitations.Should().BeEmpty();
         (await stranger.GetRequiredService<SharingService>().GetSharingAsync(people.ProjectId, token)).Should().BeNull();
@@ -180,8 +180,8 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await ownerSharing.RemoveAsync(people.ProjectId, people.FriendUser.Id, token);
 
         (await friendProjects.GetAsync(people.ProjectId, token)).Should().BeNull();
-        (await people.Friend.GetRequiredService<ItemService>().GetAsync(added.Id, token)).Should().BeNull();
-        (await people.Owner.GetRequiredService<ItemService>().GetAsync(added.Id, token)).Should().NotBeNull();
+        (await people.Friend.GetRequiredService<ItemQueries>().GetAsync(added.Id, token)).Should().BeNull();
+        (await people.Owner.GetRequiredService<ItemQueries>().GetAsync(added.Id, token)).Should().NotBeNull();
         (await ownerSharing.GetSharingAsync(people.ProjectId, token))!.Members.Should().BeEmpty();
     }
 
