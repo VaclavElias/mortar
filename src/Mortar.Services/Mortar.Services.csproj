@@ -5,14 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Mortar.Core\Mortar.Core.csproj" />
     <ProjectReference Include="..\Mortar.Infrastructure\Mortar.Infrastructure.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.6.0" />
-  </ItemGroup>
-
-  <!-- The tests reach the internal helpers that have rules of their own, such as SearchPattern. -->
+  <!-- The tests reach the internal helpers that have rules of their own, such as Csv. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Mortar.Tests" />
   </ItemGroup>

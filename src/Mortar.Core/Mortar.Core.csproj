@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mortar.Domain\Mortar.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
+  </ItemGroup>
+
+  <!-- The services reach the internal half of what they share with a page, such as ChangeNotifier.Notify,
+       and the tests the helpers that have rules of their own, such as SearchPattern. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mortar.Services" />
+    <InternalsVisibleTo Include="Mortar.Tests" />
+  </ItemGroup>
+
+</Project>
