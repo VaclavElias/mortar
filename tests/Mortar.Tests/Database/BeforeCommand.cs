@@ -6,7 +6,9 @@ namespace Mortar.Tests.Database;
 /// <summary>
 /// Runs a piece of work just before a matching command is sent to the database. A test gives it the write of one
 /// change and, as the work, a second change made through other services: the second is then stored after the first
-/// has read and before it writes, which two tasks started together would do only by chance.
+/// has read and before it writes, which two tasks started together would do only by chance. The work is awaited,
+/// so it has to be one that can finish before the first change writes: one that waits for a lock the first
+/// change holds would wait for ever.
 /// </summary>
 /// <param name="isMatch">Says of a command's text whether it is the one to wait for.</param>
 /// <param name="work">What to do before the command goes.</param>
@@ -23,6 +25,12 @@ public sealed class BeforeCommand(Func<string, bool> isMatch, Func<Task> work, i
     /// </summary>
     public static bool IsItemUpdate(string commandText) =>
         commandText.Contains("UPDATE", StringComparison.Ordinal) && commandText.Contains("[Items]", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A command with an insert in it that names the table: a row added there, by itself or among the writes of one save.
+    /// </summary>
+    public static Func<string, bool> InsertsInto(string table) =>
+        commandText => commandText.Contains("INSERT", StringComparison.Ordinal) && commandText.Contains($"[{table}]", StringComparison.Ordinal);
 
     public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -7,7 +8,8 @@ namespace Mortar.Tests.Database;
 
 /// <summary>
 /// Creates a database of its own on LocalDB from the scripts under <c>sql/</c>, and drops it when the tests are done.
-/// The development database is never touched.
+/// The development database is never touched. A test class gets one built from every script; a test of an upgrade
+/// asks for one that stops at an older version (<see cref="AtVersionAsync"/>) and runs the later scripts itself.
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
@@ -16,8 +18,47 @@ public sealed class DatabaseFixture : IAsyncLifetime
         $"Server={Environment.GetEnvironmentVariable("MORTAR_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB"};Trusted_Connection=True;TrustServerCertificate=True";
 
     private readonly string _databaseName = $"Mortar_Test_{Guid.NewGuid():N}";
+    private readonly int _firstVersion;
+
+    public DatabaseFixture() : this(int.MaxValue)
+    {
+    }
+
+    private DatabaseFixture(int firstVersion) => _firstVersion = firstVersion;
+
+    /// <summary>
+    /// The number of the newest script under <c>sql/</c>.
+    /// </summary>
+    public static int LatestVersion => Scripts().Max(script => script.Version);
 
     public string ConnectionString => $"{_server};Database={_databaseName}";
+
+    /// <summary>
+    /// The number of the last script that was run against this database.
+    /// </summary>
+    public int Version { get; private set; }
+
+    /// <summary>
+    /// Creates a database as it was at an older version, built from the scripts up to that one:
+    /// <c>await using var database = await DatabaseFixture.AtVersionAsync(7);</c>
+    /// </summary>
+    public static async Task<DatabaseFixture> AtVersionAsync(int version)
+    {
+        var database = new DatabaseFixture(version);
+
+        try
+        {
+            await database.InitializeAsync();
+        }
+        catch
+        {
+            // Nobody else knows of the database yet, so nobody else would drop it.
+            await database.DisposeAsync();
+            throw;
+        }
+
+        return database;
+    }
 
     public MortarDbContext CreateContext()
     {
@@ -89,13 +130,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await ExecuteAsync($"{_server};Database=master", $"CREATE DATABASE [{_databaseName}]");
-
-        var scripts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql").Order(StringComparer.Ordinal);
-
-        foreach (var script in scripts)
-        {
-            await ExecuteAsync(ConnectionString, await File.ReadAllTextAsync(script));
-        }
+        await UpgradeAsync(_firstVersion);
     }
 
     public async ValueTask DisposeAsync()
@@ -104,8 +139,31 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         await ExecuteAsync(
             $"{_server};Database=master",
-            $"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_databaseName}]");
+            $"IF DB_ID(N'{_databaseName}') IS NOT NULL BEGIN ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_databaseName}]; END");
     }
+
+    /// <summary>
+    /// Runs the scripts that come after the database's version, in their order, up to the given one or else all of them.
+    /// </summary>
+    public async Task UpgradeAsync(int toVersion = int.MaxValue)
+    {
+        foreach (var script in Scripts().Where(script => script.Version > Version && script.Version <= toVersion))
+        {
+            await ExecuteAsync(await File.ReadAllTextAsync(script.File));
+            Version = script.Version;
+        }
+    }
+
+    /// <summary>
+    /// Runs the one script of a number, whatever the database's version: a script that was run already must refuse.
+    /// </summary>
+    public async Task RunScriptAsync(int version) =>
+        await ExecuteAsync(await File.ReadAllTextAsync(Scripts().Single(script => script.Version == version).File));
+
+    /// <summary>
+    /// Sends SQL to this database as one command: the rows of an older version, which the model of today cannot write.
+    /// </summary>
+    public Task ExecuteAsync(string sql) => ExecuteAsync(ConnectionString, sql);
 
     public async Task<T?> ScalarAsync<T>(string sql)
     {
@@ -116,6 +174,12 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         return (T?)await command.ExecuteScalarAsync();
     }
+
+    // A script's name begins with its number: 008-item-version.sql is version 8.
+    private static IEnumerable<(int Version, string File)> Scripts() =>
+        Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql")
+            .Select(file => (Version: int.Parse(Path.GetFileName(file)[..3], CultureInfo.InvariantCulture), File: file))
+            .OrderBy(script => script.Version);
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {

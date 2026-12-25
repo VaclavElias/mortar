@@ -8,6 +8,11 @@
   <ItemGroup>
     <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- The rows of a database at version 7, which the tests of an upgrade run the later scripts against. -->
+  <ItemGroup>
+    <None Update="Database\version-7-data.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Update="xunit.v3" Version="4.0.4" />
   </ItemGroup>

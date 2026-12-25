@@ -61,6 +61,28 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         announced.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task AStarGivenTwiceAtTheSameMoment_IsOneStar_AndNoError()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var _ = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var item = await itemService.CaptureAsync("Renew the car insurance", token);
+
+        // The other window's star goes in after this one saw none and before its own is sent.
+        var otherWindow = new BeforeCommand(BeforeCommand.InsertsInto("ItemStars"), () => itemService.SetStarredAsync(item.Id, true, token));
+        await using var starring = database.CreateServicesFor(user, otherWindow);
+        var announced = new List<DataChange>();
+        starring.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        await starring.GetRequiredService<ItemService>().SetStarredAsync(item.Id, true, token);
+
+        otherWindow.Matches.Should().Be(1, "this window had seen no star before the other one gave it");
+        announced.Should().BeEmpty("the star is the other window's, which said so itself");
+        (await itemService.GetStarredAsync(token)).Should().ContainSingle(starred => starred.Id == item.Id);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
