@@ -16,7 +16,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     private int? _filterLabelId;
     private Label? _draggedLabel;
     private int? _dropItemId;
-    private string _newTitle = "";
+    private string _newText = "";
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -85,18 +85,18 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
     // The list loads the new item when it hears of it, as it does one added from the sidebar.
     private async Task AddAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newTitle)) return;
+        if (string.IsNullOrWhiteSpace(_newText)) return;
 
         if (ProjectId is { } projectId)
         {
-            await itemService.CaptureAsync(_newTitle, projectId, DisposalToken);
+            await itemService.CaptureAsync(_newText, projectId, DisposalToken);
         }
         else
         {
-            await itemService.CaptureAsync(_newTitle, DisposalToken);
+            await itemService.CaptureAsync(_newText, DisposalToken);
         }
 
-        _newTitle = "";
+        _newText = "";
     }
 
     private void ToggleSelected(Item item)

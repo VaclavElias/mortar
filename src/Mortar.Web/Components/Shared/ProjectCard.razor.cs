@@ -12,7 +12,7 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
 {
     private bool _isAdding;
     private bool _isFocusDue;
-    private string _newTitle = "";
+    private string _newText = "";
     private ElementReference _titleInput;
     private int _refusedTicks;
 
@@ -111,7 +111,7 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     {
         _isAdding = !_isAdding;
         _isFocusDue = _isAdding;
-        _newTitle = "";
+        _newText = "";
     }
 
     private void CloseOnEscape(KeyboardEventArgs args)
@@ -122,10 +122,10 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     // The box stays open after an item is added, ready for the next one. The cards load the new item when they hear of it.
     private async Task AddAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newTitle)) return;
+        if (string.IsNullOrWhiteSpace(_newText)) return;
 
-        await itemService.CaptureAsync(_newTitle, Project.Id, DisposalToken);
-        _newTitle = "";
+        await itemService.CaptureAsync(_newText, Project.Id, DisposalToken);
+        _newText = "";
     }
 
     // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.

@@ -2,10 +2,14 @@
 
 @if (CanAdd)
 {
-    <form class="d-flex gap-3 mb-5" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onsubmit="AddAsync">
-        <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @bind="_newTitle" @bind:event="oninput" />
-        <button type="submit" class="btn-solid theme-primary" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newTitle))">Add</button>
-    </form>
+    <div class="mb-5">
+        <form class="d-flex gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onsubmit="AddAsync">
+            <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @bind="_newText" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newText))">Add</button>
+        </form>
+
+        <CaptureHint Text="@_newText" Class="mt-2" />
+    </div>
 }
 
 @if (CanFilter && _items is not null)

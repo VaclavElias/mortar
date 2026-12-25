@@ -1,0 +1,23 @@
+@* Under an add box: what Enter will add, once the text goes on with a list for the notes (CapturedText).
+   A plain title needs no hint and gets nothing. *@
+@if (_captured is { EntryCount: > 0 })
+{
+    <p class="fs-sm fg-3 mb-0 text-break @Class" role="status">
+        Adds <span class="fw-semibold">@_captured.Title</span> with a @(_captured.IsChecklist ? "checklist" : "list") of @_captured.EntryCount in its notes
+    </p>
+}
+
+@code {
+    private CapturedText? _captured;
+
+    /// <summary>
+    /// The text in the add box, as it is typed.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    protected override void OnParametersSet() => _captured = CapturedText.Of(Text);
+}

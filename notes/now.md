@@ -10,8 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ Filters in the search (0.2.1.0) are ready for review: `label:`, `project:`, `in:inbox`, `in:archive` and `is:starred`, and the search box holding the filter of the page that is shown.
-- ⏸ To decide: how a title and its notes are typed in one line of an add box. Proposed: ": - " after the title starts a list, with no # in front, since # would clash with GitHub's issue numbers in M4.
+- ⏸ A title with a list for its notes typed in one line, and the fix for the circuit that ended when a page was left while it loaded (0.2.2.0), are ready for review.
+- ⏸ To decide: whether a change is stored although its page is left before it is done. Today it is cancelled with the page: a star given while the database did not answer was lost when another page was opened (seen 2026-12-25 with the table locked). Proposed: only loading is cancelled, a change never.
 
 ## 1. Roadmap
 
@@ -47,8 +47,8 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ The sidebar's counts follow a change to an item, through `ChangeNotifier` (2026-12-09).
     - ✅ Keyboard shortcuts in the list (2026-12-25).
     - ✅ A project's colour in the sidebar (2026-12-25).
-    - ⏸ Added after it, by your request: filters in the search (built 2026-12-25, waiting on your review).
-    - ⏸ Added after it, by your request: a title and its notes typed in one line (waiting on the decision above).
+    - ✅ Added after it, by your request: filters in the search (2026-12-25).
+    - ⏸ Added after it, by your request: a title and its notes typed in one line (built 2026-12-25, waiting on your review).
 - ⬜ **M3, the card wall and saved views**:
     - ⬜ The masonry card wall over the same query as the list. The cards page with its views covers part of this since M1; ask before building whether the wall is still wanted.
     - ⬜ Saved views: a filter with a layout, list or cards.
@@ -78,7 +78,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-25 - Filters in the search (0.2.1.0), built and waiting for review. `SearchQuery` writes and reads `label:to-do`, `project:the-cabin`, `in:inbox`, `in:archive` and `is:starred`; `SearchBox` came out of `MainLayout` and holds the filter of a label's, a project's, the starred and the archive page, so that typing on narrows it; "/" goes to the box, and a search that was sent gives the keys back to the list. A filter finds what its page shows, so not the archived items unless `in:archive` stands beside it; words alone search the archive as before. The build had no warnings, all 265 tests passed (15 new, on how a search is read, what it finds and what a member must not find) and NDepend showed ND1407 alone. Checked in the browser: the box on each page of the sidebar, words typed after a filter, a filter alone against its page, Esc on the search page and on a project's page, a project renamed while its page is shown, J after a first and a second search, the hint on a narrow screen. Not checked: dark mode, Firefox and Safari, the search box on a real phone.
+- 2026-12-25 - A title and its notes in one line, and an ended circuit (0.2.2.0), built and waiting for review. In every add box `Plot improvements: - Add a dropdown - Check the names` makes an item with a list in its notes, and `[]` or `[x]` in place of the dashes a checklist (`CapturedText`); a line under the box says what will be added (`CaptureHint`). The circuit ended when a page was left while its query ran: SqlClient can report the cancelled query as a `SqlException`, and Blazor ignores only a cancelled task. `CancellableComponent` now drops such an error of a component that is gone, for its loading and for its events. The build had no warnings, all 284 tests passed (19 new, on how the text is read and stored) and NDepend showed ND1407 alone. Checked in the browser: the error made to happen by locking the `Items` table while pages were changed, then gone with the fix, also with a star given in the meantime; a list and a checklist from the add box of the inbox, of a card and of "New item"; a plain title with a dash. No automated test covers the circuit, since the tests do not see `Mortar.Web`. Not checked: dark mode, Firefox and Safari.
+- 2026-12-25 - Filters in the search (0.2.1.0). `SearchQuery` writes and reads `label:to-do`, `project:the-cabin`, `in:inbox`, `in:archive` and `is:starred`; `SearchBox` came out of `MainLayout` and holds the filter of a label's, a project's, the starred and the archive page, so that typing on narrows it; "/" goes to the box, and a search that was sent gives the keys back to the list. A filter finds what its page shows, so not the archived items unless `in:archive` stands beside it; words alone search the archive as before.
 - 2026-12-25 - M2, its last two steps (0.2.0.0), which ended M2: the keys of a list (`wwwroot/shortcuts.js`, `data-key`, `ShortcutsDialog`) and a project's folder in the sidebar filled in its colour (`nav-coloured-icon`).
 - 2026-12-23 - Save in the item's dialog (0.1.19.3): "Save" above the notes, or Ctrl+Enter in them, stores them, shows them as they read and leaves the dialog open; the line beside it says "Not saved yet" and "Saved".
 - 2026-12-18 - [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2): the introduction describes a to-do list and shows how a single task can belong to two projects. The signed-in app still calls tasks items.

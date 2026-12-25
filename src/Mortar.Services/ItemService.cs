@@ -10,21 +10,23 @@ namespace Mortar.Services;
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     /// <summary>
-    /// Adds an item with the given title to the user's inbox.
+    /// Adds an item to the user's inbox from the text as it was typed, which is a title and can go on
+    /// with a list for the notes (<see cref="CapturedText"/>).
     /// </summary>
-    public Task<Item> CaptureAsync(string title, CancellationToken token = default) =>
-        CaptureAsync(title, project => project.IsInbox, token);
+    public Task<Item> CaptureAsync(string text, CancellationToken token = default) =>
+        CaptureAsync(text, project => project.IsInbox, token);
 
     /// <summary>
-    /// Adds an item with the given title straight to a project the user owns or is an editor of.
+    /// Adds an item from the text as it was typed straight to a project the user owns or is an editor of.
     /// The item is the project owner's, whoever adds it.
     /// </summary>
-    public Task<Item> CaptureAsync(string title, int projectId, CancellationToken token = default) =>
-        CaptureAsync(title, project => project.Id == projectId, token);
+    public Task<Item> CaptureAsync(string text, int projectId, CancellationToken token = default) =>
+        CaptureAsync(text, project => project.Id == projectId, token);
 
-    private async Task<Item> CaptureAsync(string title, Expression<Func<Project, bool>> isTarget, CancellationToken token)
+    private async Task<Item> CaptureAsync(string text, Expression<Func<Project, bool>> isTarget, CancellationToken token)
     {
-        var trimmedTitle = RequiredText.Trim(title, Item.TitleMaxLength, "title");
+        var captured = CapturedText.Of(text);
+        var title = RequiredText.Trim(captured.Title, Item.TitleMaxLength, "title");
         var userId = await currentUser.GetIdForCreatingAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -33,7 +35,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             ?? throw new InvalidOperationException("The project to add the item to is gone, or you may only look at it. Reload the page.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var item = new Item { OwnerId = project.OwnerId, CreatedById = userId, Title = trimmedTitle, CreatedAt = now, UpdatedAt = now };
+        var item = new Item { OwnerId = project.OwnerId, CreatedById = userId, Title = title, Body = captured.Body, CreatedAt = now, UpdatedAt = now };
         item.Projects.Add(project);
 
         context.Items.Add(item);

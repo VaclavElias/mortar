@@ -429,6 +429,20 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task AListTypedAfterTheTitle_IsStoredAsTheNotes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+
+        await itemService.CaptureAsync("Plot improvements: - Add a dropdown - Check the names", token);
+
+        var item = (await itemService.GetInboxAsync(token)).Should().ContainSingle().Subject;
+        item.Title.Should().Be("Plot improvements");
+        item.Body.Should().Be("- Add a dropdown\n- Check the names");
+    }
+
+    [Fact]
     public async Task AFilter_FindsWhatItsPageShows_AndWordsNarrowIt()
     {
         var token = TestContext.Current.CancellationToken;

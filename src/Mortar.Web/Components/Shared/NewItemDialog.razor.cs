@@ -11,7 +11,7 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
     private ModalDialog? _dialog;
     private List<Project> _projects = [];
     private int? _projectId;
-    private string _title = "";
+    private string _text = "";
     private bool _isAdding;
 
     [Parameter]
@@ -36,17 +36,17 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
     // A second Enter while the first is being stored adds nothing.
     private async Task AddAsync()
     {
-        if (_isAdding || string.IsNullOrWhiteSpace(_title)) return;
+        if (_isAdding || string.IsNullOrWhiteSpace(_text)) return;
 
         _isAdding = true;
 
         if (_projectId is { } projectId)
         {
-            await itemService.CaptureAsync(_title, projectId, DisposalToken);
+            await itemService.CaptureAsync(_text, projectId, DisposalToken);
         }
         else
         {
-            await itemService.CaptureAsync(_title, DisposalToken);
+            await itemService.CaptureAsync(_text, DisposalToken);
         }
 
         await CloseAsync();
