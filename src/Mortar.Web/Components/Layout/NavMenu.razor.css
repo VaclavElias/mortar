@@ -19,8 +19,9 @@
             background-color: var(--bs-primary-bg-muted);
         }
 
-/* A label's icon in the label's colour: a theme class sets the colour, and without one the icon keeps the link's. */
-.nav ::deep .nav-label-icon[class*=theme-] {
+/* A project's and a label's icon in its colour: a theme class sets the colour, and without one the icon keeps
+   the link's. Bootstrap has no utility that colours text by the theme it stands in. */
+.nav ::deep .nav-coloured-icon[class*=theme-] {
     color: var(--bs-theme-bg);
 }
 

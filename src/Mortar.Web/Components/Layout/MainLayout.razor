@@ -1,6 +1,4 @@
 @inherits LayoutComponentBase
-@implements IDisposable
-@inject NavigationManager Navigation
 
 @* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
 <CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
@@ -16,14 +14,7 @@
                 <SeasonArt Placement="SeasonArtPlacement.Header" />
             </a>
 
-            @* The browser's "search" event says the box was emptied by its cross or by Esc, and Blazor has no handler
-               for it: it resets the form, which Blazor hears. Chromium and Safari have the event; Firefox does not. *@
-            <form class="app-search d-flex flex-fill mx-auto fg-2 bg-2 rounded-pill" role="search" @onsubmit="Search" @onreset="ClearSearch">
-                <label class="d-flex flex-fill align-items-center gap-4 px-5">
-                    <Icon Name="IconName.Search" />
-                    <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" maxlength="@SearchAddress.TextMaxLength" onsearch="if (!this.value) this.form.reset();" @bind="_searchText" />
-                </label>
-            </form>
+            <SearchBox />
 
             @* On a narrow screen the switch is in the user's menu, so the search box has the room. *@
             <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-theme-toggle aria-label="Switch between light and dark">
@@ -81,8 +72,6 @@
 @code {
     private bool _isReadOnly;
     private bool _isAddingItem;
-    private string _searchText = "";
-    private string? _pageBeforeSearch;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -90,46 +79,8 @@
     // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
     protected override async Task OnInitializedAsync()
     {
-        ShowLocation();
-        Navigation.LocationChanged += OnLocationChanged;
-
         if (AuthenticationState is null) return;
 
         _isReadOnly = (await AuthenticationState).User.IsReadOnly();
-    }
-
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
-
-    private void Search()
-    {
-        if (string.IsNullOrWhiteSpace(_searchText)) return;
-
-        Navigation.NavigateTo(SearchAddress.Of(_searchText));
-    }
-
-    // An emptied box ends the search: back to the page it started from, or to the inbox when the search page
-    // was the first one opened. On another page there is nothing to leave.
-    private void ClearSearch()
-    {
-        _searchText = "";
-
-        if (!SearchAddress.IsShownBy(Navigation)) return;
-
-        Navigation.NavigateTo(_pageBeforeSearch ?? "inbox");
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
-    {
-        ShowLocation();
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    // The box shows what the search page shows, and is empty on every other page, which is remembered
-    // as the one to go back to: a second search does not replace it.
-    private void ShowLocation()
-    {
-        _searchText = SearchAddress.TextOf(Navigation);
-
-        if (!SearchAddress.IsShownBy(Navigation)) _pageBeforeSearch = Navigation.Uri;
     }
 }

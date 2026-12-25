@@ -41,6 +41,8 @@
             <span class="theme-icon-when-light"><Icon Name="IconName.Moon" /> Dark mode</span>
             <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" /> Light mode</span>
         </button>
+        @* A narrow screen is a touch screen most of the time, so the keys are not offered there; "?" presses this button. *@
+        <button type="button" class="menu-item d-none md:d-flex" data-key="?" @onclick="() => _isShowingShortcuts = true">Keyboard shortcuts</button>
         <a class="menu-item" href="theme">Theme preview</a>
         <a class="menu-item" href="account">Account</a>
         <a class="menu-item" href="about">About Mortar</a>
@@ -50,4 +52,9 @@
             <button type="submit" class="menu-item">Sign out</button>
         </form>
     </div>
+
+    @if (_isShowingShortcuts)
+    {
+        <ShortcutsDialog OnClosed="() => _isShowingShortcuts = false" />
+    }
 </AuthorizeView>

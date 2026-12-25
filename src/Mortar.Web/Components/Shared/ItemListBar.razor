@@ -1,6 +1,7 @@
 @* The bar of the selection above a list: the box that selects every row, and what can be done to the selected rows at once.
    It is always there, so the list does not move when the first row is selected. Its box stands above the rows' own,
-   a little in from the edge, so a selected row's colour has room beside its box. *@
+   a little in from the edge, so a selected row's colour has room beside its box. A data-key is the letter that
+   presses the button (shortcuts.js). *@
 @inherits CancellableComponent
 @{
     var selected = Selected;
@@ -20,10 +21,10 @@
 
         <span class="fs-sm fw-semibold" aria-live="polite">@selected.Count selected</span>
 
-        <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetDoneAsync(!areAllDone)">
+        <button type="button" class="btn-subtle theme-secondary btn-sm" data-key="d" @onclick="() => SetDoneAsync(!areAllDone)">
             <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
         </button>
-        <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetArchivedAsync(!areAllArchived)">
+        <button type="button" class="btn-subtle theme-secondary btn-sm" data-key="e" @onclick="() => SetArchivedAsync(!areAllArchived)">
             <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
         </button>
 

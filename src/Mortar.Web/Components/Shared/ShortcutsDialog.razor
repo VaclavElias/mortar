@@ -1,0 +1,67 @@
+@* The keys of a list of items, for a person to read. What they do is in wwwroot/shortcuts.js. *@
+<ModalDialog Label="Keyboard shortcuts" OnClosed="OnClosed" @ref="_dialog">
+    <div class="dialog-header gap-3">
+        <h2 class="fs-lg fw-semibold flex-fill mb-0">Keyboard shortcuts</h2>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <Icon Name="IconName.Close" />
+        </button>
+    </div>
+
+    <div class="dialog-body vstack gap-5">
+        @foreach (var (heading, keys) in _groups)
+        {
+            <section class="vstack gap-3" @key="heading">
+                <h3 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@heading</h3>
+
+                @foreach (var (key, text) in keys)
+                {
+                    <div class="d-flex justify-content-between align-items-center gap-4" @key="key">
+                        <span>@text</span>
+                        <kbd class="fs-sm text-nowrap">@key</kbd>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</ModalDialog>
+
+@code {
+    private static readonly (string Heading, (string Key, string Text)[] Keys)[] _groups =
+    [
+        ("In a list",
+        [
+            ("J", "Next item"),
+            ("K", "Previous item")
+        ]),
+        ("On the item you are at",
+        [
+            ("O", "Open, as Enter does"),
+            ("X", "Select"),
+            ("S", "Star"),
+            ("D", "Done"),
+            ("E", "Archive, or move out of the archive")
+        ]),
+        ("With items selected",
+        [
+            ("D", "Mark them all done"),
+            ("E", "Archive them all")
+        ]),
+        ("In the notes of an item",
+        [
+            ("Ctrl + Enter", "Save")
+        ]),
+        ("Anywhere",
+        [
+            ("/", "Search"),
+            ("?", "Show these shortcuts")
+        ])
+    ];
+
+    private ModalDialog? _dialog;
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
+}

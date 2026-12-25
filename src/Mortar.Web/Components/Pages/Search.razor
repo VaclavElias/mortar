@@ -11,7 +11,8 @@
     <ItemList Load="token => ItemService.GetMatchingAsync(Text, token)" @key="Text">
         <Empty>
             <EmptyState Icon="IconName.Search" Title="Nothing found">
-                <p class="mb-0">Every word has to be in an item's title or its notes. Try fewer words.</p>
+                <p class="mb-2">Every word has to be in an item's title or its notes. Try fewer words.</p>
+                @FilterHint
             </EmptyState>
         </Empty>
     </ItemList>
@@ -19,11 +20,15 @@
 else
 {
     <EmptyState Icon="IconName.Search" Title="Search your items">
-        <p class="mb-0">Type in the box at the top and press Enter. Titles and notes are searched, the archive too.</p>
+        <p class="mb-2">Type in the box at the top and press Enter. Titles and notes are searched, the archive too.</p>
+        @FilterHint
     </EmptyState>
 }
 
 @code {
+    private static readonly RenderFragment FilterHint =
+        @<p class="mb-0">Narrow it with <code>label:name</code>, <code>project:name</code>, <code>in:inbox</code>, <code>in:archive</code> or <code>is:starred</code>. A space in a name is written as a dash.</p>;
+
     [SupplyParameterFromQuery(Name = SearchAddress.TextName)]
     public string? Text { get; set; }
 

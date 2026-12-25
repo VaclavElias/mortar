@@ -61,6 +61,28 @@ internal static class Access
             && (label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
+    /// The items in a project the user has access to whose name is this one with a dash for each space,
+    /// as <see cref="SearchQuery"/> writes it.
+    /// </summary>
+    internal static IQueryable<Item> InProjectWritten(this IQueryable<Item> items, string projectName, int userId) =>
+        items.Where(item => item.Projects.Any(project => !project.IsInbox && project.Name.Replace(" ", "-") == projectName
+            && (project.OwnerId == userId || project.Members.Any(member => member.UserId == userId))));
+
+    /// <summary>
+    /// The items that carry a label from a project the user has access to whose name is this one with a dash
+    /// for each space, as <see cref="SearchQuery"/> writes it.
+    /// </summary>
+    internal static IQueryable<Item> WithLabelWritten(this IQueryable<Item> items, string labelName, int userId) =>
+        items.Where(item => item.Labels.Any(label => label.Name.Replace(" ", "-") == labelName
+            && (label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId))));
+
+    /// <summary>
+    /// The items in the user's own inbox.
+    /// </summary>
+    internal static IQueryable<Item> InInboxOf(this IQueryable<Item> items, int userId) =>
+        items.Where(item => item.OwnerId == userId && item.Projects.Any(project => project.IsInbox));
+
+    /// <summary>
     /// The items the user starred. A star is the user's own, so this says nothing of access: start from
     /// <see cref="VisibleTo(IQueryable{Item}, int)"/>.
     /// </summary>

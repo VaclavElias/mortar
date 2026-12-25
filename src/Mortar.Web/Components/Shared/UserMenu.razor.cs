@@ -19,6 +19,7 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
     private Density _density;
     private Season _season;
     private bool _reduceMotion;
+    private bool _isShowingShortcuts;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }

@@ -17,8 +17,11 @@ export function show(dialog) {
     dialog.addEventListener('close', release);
 
     // A closed dialog hands the focus back to what opened it, and the browser draws a focus ring there
-    // when a key was used inside the dialog. A title in a list should not stay outlined, so it lets go.
-    dialog.addEventListener('close', () => setTimeout(() => document.activeElement?.blur()));
+    // when a key was used inside the dialog. A title that was clicked should not stay outlined, so it lets go;
+    // one that was opened with a key keeps the focus, so the next key goes on from there.
+    if (!document.activeElement?.matches(':focus-visible')) {
+        dialog.addEventListener('close', () => setTimeout(() => document.activeElement?.blur()));
+    }
 
     document.documentElement.classList.add(pageClass);
     dialog.showModal();

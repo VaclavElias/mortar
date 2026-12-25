@@ -48,7 +48,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// Returns the items in the inbox that are not archived, newest first.
     /// </summary>
     public Task<List<Item>> GetInboxAsync(CancellationToken token = default) =>
-        ListAsync((items, userId) => items.Where(item => !item.IsArchived && item.OwnerId == userId && item.Projects.Any(project => project.IsInbox)), token);
+        ListAsync((items, userId) => items.Where(item => !item.IsArchived).InInboxOf(userId), token);
 
     /// <summary>
     /// Returns the items of one project that are not archived, newest first.
@@ -76,17 +76,15 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ListAsync((items, userId) => items.Where(item => !item.IsArchived).WithLabelNamed(labelName, userId), token);
 
     /// <summary>
-    /// Returns the items whose title or body holds every word of the text, the archived ones too, newest first.
-    /// A text with no word finds nothing. Capitals count as the database's collation says.
+    /// Returns the items whose title or body holds every word of the text and that pass each of its filters
+    /// (<see cref="SearchQuery"/>), newest first. Words alone find the archived items too; a filter that stands for
+    /// a page finds what that page shows. An empty text finds nothing. Capitals count as the database's collation says.
     /// </summary>
     public Task<List<Item>> GetMatchingAsync(string? text, CancellationToken token = default)
     {
-        var patterns = SearchPattern.Of(text);
+        var query = SearchQuery.Of(text);
 
-        if (patterns.Count == 0) return Task.FromResult(new List<Item>());
-
-        return ListAsync((items, _) => patterns.Aggregate(items, (matching, pattern) =>
-            matching.Where(item => EF.Functions.Like(item.Title, pattern, SearchPattern.Escape) || EF.Functions.Like(item.Body, pattern, SearchPattern.Escape))), token);
+        return query.IsEmpty ? Task.FromResult(new List<Item>()) : ListAsync((items, userId) => query.ApplyTo(items, userId), token);
     }
 
     /// <summary>

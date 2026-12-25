@@ -46,7 +46,7 @@
             {
                 <div class="nav-row position-relative" @key="project.Id">
                     <NavLink class="nav-link rounded-pill" href="@($"projects/{project.Id}")" Match="NavLinkMatch.All">
-                        <Icon Name="IconName.Folder" /> <span class="text-truncate">@project.Name</span>
+                        <span class="nav-coloured-icon d-flex @(project.Colour?.ThemeClass())"><Icon Name="IconName.Folder" IsFilled="project.Colour is not null" /></span> <span class="text-truncate">@project.Name</span>
                         <NavCount Open="_openCounts.OfProject(project.Id)" />
                     </NavLink>
 
@@ -68,7 +68,7 @@
         @foreach (var label in _labelNames)
         {
             <NavLink class="nav-link rounded-pill" href="@LabelAddress(label.Name)" Match="NavLinkMatch.All" title="Open, or drag onto an item" draggable="true" @ondragstart="() => labelDrag.Start(label)" @ondragend="labelDrag.End" @key="label.Name">
-                <span class="nav-label-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
+                <span class="nav-coloured-icon d-flex @(label.Colour?.ThemeClass())"><Icon Name="IconName.Tag" IsFilled="label.Colour is not null" /></span> <span class="text-truncate">@label.Name</span>
                 <NavCount Open="_openCounts.OfLabel(label.Name)" />
             </NavLink>
         }

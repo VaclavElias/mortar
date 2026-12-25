@@ -10,7 +10,9 @@ internal static class SearchAddress
 {
     internal const string Path = "search";
     internal const string TextName = "q";
-    internal const int TextMaxLength = 200;
+
+    // Room for a filter with a project's name, which can be 200 characters, and for words after it.
+    internal const int TextMaxLength = 300;
 
     /// <summary>
     /// The address, relative to the site, that searches for a text.
@@ -36,8 +38,16 @@ internal static class SearchAddress
     {
         ArgumentNullException.ThrowIfNull(navigation);
 
-        var address = navigation.ToAbsoluteUri(navigation.Uri);
+        return PathOf(navigation).Equals(Path, StringComparison.OrdinalIgnoreCase);
+    }
 
-        return navigation.ToBaseRelativePath(address.GetLeftPart(UriPartial.Path)).Equals(Path, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// The path of the page the browser shows, relative to the site and as it is written in the address.
+    /// </summary>
+    internal static string PathOf(NavigationManager navigation)
+    {
+        ArgumentNullException.ThrowIfNull(navigation);
+
+        return navigation.ToBaseRelativePath(navigation.ToAbsoluteUri(navigation.Uri).GetLeftPart(UriPartial.Path));
     }
 }

@@ -54,6 +54,10 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         (await memberItems.GetByLabelAsync("secret", token)).Should().BeEmpty();
         (await memberItems.GetByLabelAsync("open-secret", token)).Should().ContainSingle();
         (await memberItems.GetMatchingAsync("paint", token)).Should().ContainSingle();
+        (await memberItems.GetMatchingAsync("label:open-secret", token)).Should().ContainSingle();
+        (await memberItems.GetMatchingAsync("label:secret", token)).Should().BeEmpty();
+        (await memberItems.GetMatchingAsync("project:shared", token)).Should().ContainSingle();
+        (await memberItems.GetMatchingAsync("project:private", token)).Should().BeEmpty();
         (await memberItems.GetAsync(inInbox.Id, token)).Should().BeNull();
         (await memberItems.GetInboxAsync(token)).Should().BeEmpty();
         (await memberItems.GetOpenCountsAsync(token)).ByProject.Should().Contain(sharing.SharedId, 1).And.NotContainKey(sharing.PrivateId);

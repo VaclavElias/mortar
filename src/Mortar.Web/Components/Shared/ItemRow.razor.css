@@ -1,5 +1,11 @@
 /* A row under the pointer is in the grey Bootstrap gives a list's row that is a link (list-group-item-action,
-   which would also grey its text). One that a dragged label is over keeps that colour. */
-.item-row:hover:not(.bg-subtle-primary) {
+   which would also grey its text), and so is the one the keys act on. One that a dragged label is over keeps
+   that colour. */
+.item-row:is(:hover, :has(:focus-visible)):not(.bg-subtle-primary) {
     background-color: var(--bs-list-group-action-hover-bg);
+}
+
+/* The browser scrolls to a title that gets the focus, but does not know of the shell's sticky top bar and footer. */
+.opens-item {
+    scroll-margin-block: calc(var(--app-bar-height) + 1rem) calc(var(--app-footer-height) + 1rem);
 }

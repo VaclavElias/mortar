@@ -10,9 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ [Sunlit M](plans/seasons.md) (0.1.19.1) is ready for review. You chose the design on 2026-12-18.
-- ⏸ [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2) is ready for review. The signed-in app still calls tasks items.
-- ⏸ Save in the item's dialog (0.1.19.3) is ready for review. "Save" above the notes, or Ctrl+Enter in them, stores them, shows them as they read and leaves the dialog open; the line beside it says "Not saved yet" and "Saved".
+- ⏸ Filters in the search (0.2.1.0) are ready for review: `label:`, `project:`, `in:inbox`, `in:archive` and `is:starred`, and the search box holding the filter of the page that is shown.
+- ⏸ To decide: how a title and its notes are typed in one line of an add box. Proposed: ": - " after the title starts a list, with no # in front, since # would clash with GitHub's issue numbers in M4.
 
 ## 1. Roadmap
 
@@ -40,14 +39,16 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 7.1, the changes from your review of step 7 and NDepend (2026-12-06).
     - ✅ Step 7.2, the refactors R1 to R6 and slower ground leaves (2026-12-06).
     - ✅ Step 7.3, a base component for cancellation (2026-12-06).
-- ⬜ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (proposed 2026-12-07 in this order, when sharing was put last):
+- ✅ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (done 2026-12-25):
     - ✅ Search: the box in the top bar, over titles and notes (2026-12-07). Full-text search can replace the query later.
     - ✅ "New item" in the sidebar: capture from any page, with the project chosen (2026-12-07).
     - ✅ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (2026-12-07; `sql\004-project-positions.sql`).
     - ✅ A hint that an item has notes: the first line in a list, an icon on a card (2026-12-09).
     - ✅ The sidebar's counts follow a change to an item, through `ChangeNotifier` (2026-12-09).
-    - ⬜ Keyboard shortcuts in the list.
-    - ⬜ A project's colour in the sidebar.
+    - ✅ Keyboard shortcuts in the list (2026-12-25).
+    - ✅ A project's colour in the sidebar (2026-12-25).
+    - ⏸ Added after it, by your request: filters in the search (built 2026-12-25, waiting on your review).
+    - ⏸ Added after it, by your request: a title and its notes typed in one line (waiting on the decision above).
 - ⬜ **M3, the card wall and saved views**:
     - ⬜ The masonry card wall over the same query as the list. The cards page with its views covers part of this since M1; ask before building whether the wall is still wanted.
     - ⬜ Saved views: a filter with a layout, list or cards.
@@ -77,9 +78,11 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-23 - Save in the item's dialog (0.1.19.3), built and waiting for review. The button that said "Preview" says "Save": it stores the title and the notes, shows the notes as they read and leaves the dialog open, and with no notes the box stays. The line beside it says "Not saved yet" while the notes differ from what is stored and "Saved" once they were stored, also when the box is left. Ctrl+Enter in the notes, or Cmd+Enter, presses "Save" and puts the focus on the button, so Enter brings the box back; with no notes it leaves the focus in the box. The text is now taken before it is stored, so what is typed while the store waits is not taken for stored. The build had no warnings, all 250 tests passed and NDepend showed ND1407 alone. Checked in the browser on a new item: the hint while typing, Save, the preview with the dialog still open, Edit, more text stored by leaving the box, Ctrl+Enter with and without notes, Enter on the button after it, and the text read back after the page was loaded again. Not checked: dark mode, a narrow screen, the demo's read-only user, a shared item, Firefox and Safari, typing while a slow store waits.
-- 2026-12-18 - [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2), built and waiting for review. The introduction describes a to-do list and shows how a single task can belong to two projects. The solution built without warnings and all 250 tests passed. Checked both pages in the browser, the metadata for both welcome routes and the white paint example in the demo.
-- 2026-12-18 - [Sunlit M](plans/seasons.md) (0.1.19.1), built and waiting for review. The welcome page, header and favicon share one mark. The build had no warnings and all 250 tests passed. Checked both colour modes in the browser and verified the SVG and PNG favicon responses.
+- 2026-12-25 - Filters in the search (0.2.1.0), built and waiting for review. `SearchQuery` writes and reads `label:to-do`, `project:the-cabin`, `in:inbox`, `in:archive` and `is:starred`; `SearchBox` came out of `MainLayout` and holds the filter of a label's, a project's, the starred and the archive page, so that typing on narrows it; "/" goes to the box, and a search that was sent gives the keys back to the list. A filter finds what its page shows, so not the archived items unless `in:archive` stands beside it; words alone search the archive as before. The build had no warnings, all 265 tests passed (15 new, on how a search is read, what it finds and what a member must not find) and NDepend showed ND1407 alone. Checked in the browser: the box on each page of the sidebar, words typed after a filter, a filter alone against its page, Esc on the search page and on a project's page, a project renamed while its page is shown, J after a first and a second search, the hint on a narrow screen. Not checked: dark mode, Firefox and Safari, the search box on a real phone.
+- 2026-12-25 - M2, its last two steps (0.2.0.0), which ended M2: the keys of a list (`wwwroot/shortcuts.js`, `data-key`, `ShortcutsDialog`) and a project's folder in the sidebar filled in its colour (`nav-coloured-icon`).
+- 2026-12-23 - Save in the item's dialog (0.1.19.3): "Save" above the notes, or Ctrl+Enter in them, stores them, shows them as they read and leaves the dialog open; the line beside it says "Not saved yet" and "Saved".
+- 2026-12-18 - [Welcome and About wording](plans/welcome-and-demo.md) (0.1.19.2): the introduction describes a to-do list and shows how a single task can belong to two projects. The signed-in app still calls tasks items.
+- 2026-12-18 - [Sunlit M](plans/seasons.md) (0.1.19.1): the welcome page, header and favicon share one mark.
 - 2026-12-18 - [Seasons](plans/seasons.md) (0.1.19.0), committed. One park in four seasons, a night sky, a quieter signed-in view and personal choices of season and motion.
 - 2026-12-18: the highlight under the pointer and semicolons in the import (0.1.18.1): `ItemRow.razor.css`, the hover rule in `ProjectCard.razor.css`, no underline on `opens-item`; `Csv.Read` picks commas, semicolons or tabs from the first line. Decided the same day: the import stays as it is, always adding, labels by name in the default colour, the apostrophe before a cell a spreadsheet would run.
 - 2026-12-18: the condensed rows, which the sidebar and the labels follow, and the export and import of items (0.1.18.0): `Density` in `UserSettings`, "Rows" in `UserMenu`, `data-density` and its rules in `app.css`; `ItemTransferService`, `Csv`, `ImportResult`, `Export/ExportEndpoints` and "Your items" on the account page. All four densities stay, by your decision.

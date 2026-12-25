@@ -10,13 +10,14 @@
 
 @* A row takes a label dragged from the chips above the list or from the sidebar: dragover must be cancelled in the browser
    for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
-   The square box selects the row and the round one marks the item done. *@
+   The square box selects the row and the round one marks the item done. A data-key is the letter that presses
+   the control while the row has the focus (shortcuts.js). *@
 <li class="item-row list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
-    <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" @onchange="OnSelect" />
+    <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" data-key="x" @onchange="OnSelect" />
 
-    <input type="checkbox" class="check rounded-circle" checked="@Item.IsDone" disabled="@(!canEdit)" aria-label="Done: @Item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
+    <input type="checkbox" class="check rounded-circle" checked="@Item.IsDone" disabled="@(!canEdit)" aria-label="Done: @Item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" data-key="d" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
 
-    <button type="button" class="btn-text btn-icon @(Item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(Item.IsStarred ? "true" : "false")" aria-label="Star: @Item.Title" @onclick="ToggleStarredAsync">
+    <button type="button" class="btn-text btn-icon @(Item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(Item.IsStarred ? "true" : "false")" aria-label="Star: @Item.Title" data-key="s" @onclick="ToggleStarredAsync">
         <Icon Name="IconName.Star" IsFilled="Item.IsStarred" />
     </button>
 
@@ -24,7 +25,7 @@
        Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;
        on a narrow screen an icon after the button says that there are notes. *@
     <div class="d-flex align-items-center gap-2 flex-fill min-w-0">
-        <button type="button" class="opens-item min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open" @onclick="OnOpen">
+        <button type="button" class="opens-item min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open" data-key="o" @onclick="OnOpen">
             <span class="@(Item.IsDone ? "text-decoration-line-through fg-3" : "")">@Item.Title</span>
             <NotesHint Body="@Item.Body" IsSnippet="true" Class="d-none md:d-inline" />
         </button>
@@ -84,7 +85,7 @@
         </div>
     }
 
-    <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(Item.IsArchived ? "Move out of the archive" : "Archive"): @Item.Title" title="@(Item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!canEdit)" @onclick="ToggleArchivedAsync">
+    <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(Item.IsArchived ? "Move out of the archive" : "Archive"): @Item.Title" title="@(Item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!canEdit)" data-key="e" @onclick="ToggleArchivedAsync">
         <Icon Name="@(Item.IsArchived ? IconName.Inbox : IconName.Archive)" />
     </button>
 </li>

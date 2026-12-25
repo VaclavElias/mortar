@@ -429,6 +429,44 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task AFilter_FindsWhatItsPageShows_AndWordsNarrowIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+        var project = await services.GetRequiredService<ProjectService>().CreateAsync("Plot improvements", token);
+        var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "To Do", Colour.Sky, token);
+
+        var fence = await itemService.CaptureAsync("Mend the fence", project.Id, token);
+        var gate = await itemService.CaptureAsync("Paint the gate", project.Id, token);
+        var archived = await itemService.CaptureAsync("Paint the shed", project.Id, token);
+        var inInbox = await itemService.CaptureAsync("Paint the hall", token);
+
+        foreach (var item in new[] { fence, gate, archived })
+        {
+            await itemService.SetLabelAsync(item.Id, label.Id, true, token);
+        }
+
+        await itemService.SetArchivedAsync(archived.Id, true, token);
+        await itemService.SetStarredAsync(gate.Id, true, token);
+
+        await ShouldFindAsync("label:to-do", gate, fence);
+        await ShouldFindAsync("label:to-do paint", gate);
+        await ShouldFindAsync("project:plot-improvements", gate, fence);
+        await ShouldFindAsync("Project:Plot-Improvements label:TO-DO fence", fence);
+        await ShouldFindAsync("is:starred", gate);
+        await ShouldFindAsync("in:inbox paint", inInbox);
+        await ShouldFindAsync("in:archive", archived);
+        await ShouldFindAsync("label:to-do in:archive", archived);
+        await ShouldFindAsync("paint", inInbox, archived, gate);
+        await ShouldFindAsync("label:to-do hall");
+        await ShouldFindAsync("label:to");
+
+        async Task ShouldFindAsync(string text, params Item[] expected) =>
+            (await itemService.GetMatchingAsync(text, token)).Select(item => item.Id).Should().Equal(expected.Select(item => item.Id), $"the search was \"{text}\"");
+    }
+
+    [Fact]
     public async Task OpenItems_AreCounted_WithoutTheDoneTheArchivedAndAnotherUsers()
     {
         var token = TestContext.Current.CancellationToken;

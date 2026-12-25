@@ -1,0 +1,10 @@
+/* Bootstrap has no class for the box's fixed size, nor for a ring round the whole form while its input has the focus. */
+.app-search {
+    max-width: 45rem;
+    height: 2.5rem;
+}
+
+    .app-search:focus-within {
+        background-color: var(--bs-bg-body);
+        outline: 2px solid var(--bs-primary-base);
+    }

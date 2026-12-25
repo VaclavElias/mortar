@@ -1,0 +1,11 @@
+@* The search in the top bar. It shows what the page shows: the text of a search, or on a page of the sidebar the filter
+   that stands for it, such as "label:learning ", so what is typed after it narrows that page. "/" goes to it (shortcuts.js).
+   The browser's "search" event says the box was emptied by its cross or by Esc, and Blazor has no handler
+   for it: it resets the form, which Blazor hears. Chromium and Safari have the event; Firefox does not. *@
+@inherits CancellableComponent
+<form class="app-search d-flex flex-fill mx-auto fg-2 bg-2 rounded-pill" role="search" @onsubmit="Search" @onreset="Clear">
+    <label class="d-flex flex-fill align-items-center gap-4 px-5">
+        <Icon Name="IconName.Search" />
+        <input type="search" class="form-ghost" placeholder="Search items" aria-label="Search items" maxlength="@SearchAddress.TextMaxLength" autocomplete="off" data-key="/" onsearch="if (!this.value) this.form.reset();" @bind="_text" />
+    </label>
+</form>
