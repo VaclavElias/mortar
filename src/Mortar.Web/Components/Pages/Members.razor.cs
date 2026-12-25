@@ -1,4 +1,3 @@
-using Microsoft.JSInterop;
 using Mortar.Web.Components.Shared;
 
 namespace Mortar.Web.Components.Pages;
@@ -7,7 +6,7 @@ namespace Mortar.Web.Components.Pages;
 /// Who a project is shared with. Its owner makes and takes back invitations, changes a member's role and takes
 /// a member out; a member sees who is in the project and can leave it.
 /// </summary>
-public partial class Members(SharingService sharingService, CurrentUser currentUser, NavigationManager navigation, IJSRuntime js) : CancellableComponent
+public partial class Members(SharingService sharingService, CurrentUser currentUser, NavigationManager navigation) : CancellableComponent
 {
     private static readonly ProjectRole[] _memberRoles = [ProjectRole.Editor, ProjectRole.Viewer];
 
@@ -18,7 +17,6 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
     private bool _isLeaving;
     private string? _link;
     private ProjectRole _linkRole;
-    private bool _isCopied;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -58,24 +56,8 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
 
         _link = navigation.ToAbsoluteUri($"invitations/{token}").ToString();
         _linkRole = role;
-        _isCopied = false;
 
         await ReloadAsync();
-    }
-
-    // The browser's own function is called by name, so there is no script file; where a browser refuses,
-    // the link is still in the box to be copied by hand.
-    private async Task CopyAsync()
-    {
-        try
-        {
-            await js.InvokeVoidAsync("navigator.clipboard.writeText", DisposalToken, _link);
-            _isCopied = true;
-        }
-        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
-        {
-            _isCopied = false;
-        }
     }
 
     // The link on the page may be the one taken back, and which it is cannot be told: the token is not stored.

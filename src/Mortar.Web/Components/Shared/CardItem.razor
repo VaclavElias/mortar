@@ -1,0 +1,59 @@
+@* One item on a card: its tick, its title, which opens it, the labels the card's own project put on it and its
+   archive button. It is dragged to another card from here, and takes a label dragged from the sidebar, of this card's
+   project: the drop is cancelled in the browser too, since what is dragged is a link and Firefox would open it.
+   The item is the board's, one for every card that shows it, so its tick and its title are the same on each. *@
+@inherits CancellableComponent
+@{
+    var labels = Card.LabelsOf(Item.Id);
+    var areLabelsBelow = Labels == CardLabelDisplay.Below && labels.Count > 0;
+
+    @* A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys. *@
+    RenderFragment title =
+        @<text>
+            <span role="button" tabindex="0" class="opens-item min-w-0 text-truncate @(Item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open" @onclick="() => OnOpen.InvokeAsync(Item.Id)" @onkeydown="OpenOnKeyAsync">@Item.Title</span>
+            <NotesHint Body="@Item.Body" OnClick="() => OnOpen.InvokeAsync(Item.Id)" />
+        </text>;
+}
+
+<li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="() => labelDrag.DropAsync(Item.Id, Card.ProjectId)" @ondrop:preventDefault="true">
+    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="Item.CanChange" Label="@($"Done: {Item.Title}")" OnTicked="OnTicked" />
+
+    @if (areLabelsBelow)
+    {
+        <div class="vstack gap-1 min-w-0 py-1">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                @title
+            </div>
+
+            <div class="d-flex flex-wrap gap-1">
+                @foreach (var label in labels)
+                {
+                    <LabelBadge Name="@label.Name" Colour="label.Colour" @key="label.Id" />
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        @title
+    }
+
+    @if (Labels == CardLabelDisplay.Inline)
+    {
+        @foreach (var label in labels)
+        {
+            <LabelBadge Name="@label.Name" Colour="label.Colour" @key="label.Id" />
+        }
+    }
+    else if (Labels == CardLabelDisplay.Dots)
+    {
+        @foreach (var label in labels)
+        {
+            <span class="label-dot flex-shrink-0 rounded-circle @label.Colour.ThemeClass()" role="img" aria-label="@label.Name" title="@label.Name" @key="label.Id"></span>
+        }
+    }
+
+    <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @Item.Title" title="Archive" disabled="@(!Item.CanChange)" @onclick="ArchiveAsync">
+        <Icon Name="IconName.Archive" />
+    </button>
+</li>

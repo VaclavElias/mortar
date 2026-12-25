@@ -7,11 +7,6 @@ namespace Mortar.Web.Components.Shared;
 /// </summary>
 public partial class ItemRow(ItemService itemService) : CancellableComponent
 {
-    private int _refusedTicks;
-
-    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
-    private bool IsReadOnly { get; set; }
-
     [Parameter, EditorRequired]
     public required Item Item { get; set; }
 
@@ -69,18 +64,10 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
 
     private bool IsLit => IsSelected || IsDropTarget;
 
-    private async Task ToggleDoneAsync()
+    // The row shows what was stored, and stays where it is until the list is next loaded.
+    private void ApplyTick(ItemDoneResult result)
     {
-        await itemService.SetDoneAsync(Item.Id, !Item.IsDone);
-
-        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
-        if (IsReadOnly)
-        {
-            _refusedTicks++;
-            return;
-        }
-
-        Item.IsDone = !Item.IsDone;
+        if (result.IsDone is { } isDone) Item.IsDone = isDone;
     }
 
     private async Task ToggleStarredAsync()

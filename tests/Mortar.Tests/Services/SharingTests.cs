@@ -14,10 +14,11 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var projectService = sharing.Member.GetRequiredService<ProjectService>();
 
         var projects = await projectService.GetProjectsAsync(token);
-        var board = await projectService.GetBoardAsync(null, token);
+        var board = await sharing.Member.GetRequiredService<BoardQueries>().GetAsync(null, token);
 
         projects.Should().ContainSingle().Which.Should().Match<Project>(project => project.Id == sharing.SharedId && project.Role == ProjectRole.Viewer && !project.CanEdit);
-        board.Select(project => project.Id).Should().Contain(sharing.SharedId).And.NotContain(sharing.PrivateId);
+        board.Cards.Select(card => card.ProjectId).Should().Contain(sharing.SharedId).And.NotContain(sharing.PrivateId);
+        board.Cards.Single(card => card.ProjectId == sharing.SharedId).Should().Match<BoardCard>(card => card.Name == "Shared" && card.Role == ProjectRole.Viewer && !card.CanEdit);
         (await projectService.GetAsync(sharing.SharedId, token)).Should().NotBeNull();
         (await projectService.GetAsync(sharing.PrivateId, token)).Should().BeNull();
         (await sharing.Owner.GetRequiredService<ProjectService>().GetAsync(sharing.SharedId, token))!.Role.Should().Be(ProjectRole.Owner);
@@ -42,13 +43,19 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         var listed = (await memberItems.GetProjectItemsAsync(sharing.SharedId, token)).Should().ContainSingle().Subject;
         var opened = await memberItems.GetAsync(item.Id, token);
-        var board = await sharing.Member.GetRequiredService<ProjectService>().GetBoardAsync(null, token);
+        var board = await sharing.Member.GetRequiredService<BoardQueries>().GetAsync(null, token);
+        var card = board.Cards.Single(card => card.ProjectId == sharing.SharedId);
 
         listed.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
         listed.Labels.Select(label => label.Id).Should().Equal(open.Id);
         opened!.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
         opened.Labels.Select(label => label.Id).Should().Equal(open.Id);
-        board.Single(project => project.Id == sharing.SharedId).Items.Should().ContainSingle().Which.Labels.Select(label => label.Id).Should().Equal(open.Id);
+
+        // The board holds the item once, on the shared card alone, with that project's label and nothing of the private one.
+        board.Cards.SelectMany(shown => shown.ItemIds).Should().Equal(item.Id);
+        board.ItemsOn(card).Should().ContainSingle().Which.Should().Be(new BoardItem(item.Id, "Order the paint", "", false, false));
+        card.LabelsOf(item.Id).Should().Equal(new BoardLabel(open.Id, "open-secret", Colour.Sky));
+        board.Cards.SelectMany(shown => shown.Labels.Values).SelectMany(labels => labels).Should().NotContain(label => label.Id == secret.Id);
 
         (await memberItems.GetProjectItemsAsync(sharing.PrivateId, token)).Should().BeEmpty();
         (await memberItems.GetByLabelAsync("secret", token)).Should().BeEmpty();
@@ -63,6 +70,73 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         (await memberItems.GetOpenCountsAsync(token)).ByProject.Should().Contain(sharing.SharedId, 1).And.NotContainKey(sharing.PrivateId);
         (await sharing.Member.GetRequiredService<LabelService>().GetLabelsAsync(token)).Should().Contain(label => label.Id == open.Id).And.NotContain(label => label.Id == secret.Id);
         (await ownerItems.GetAsync(item.Id, token))!.Projects.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task AMemberOfOneOfAnItemsProjects_SeesItsTick_AndLearnsNothingOfTheOther()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
+        var paint = await ownerItems.CaptureAsync("Buy white paint", sharing.SharedId, token);
+        await ownerItems.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
+
+        var refused = await sharing.Member.GetRequiredService<ItemService>().SetDoneAsync(paint.Id, true, token);
+        var before = await memberBoard.GetAsync(null, token);
+        var ticked = await ownerItems.SetDoneAsync(paint.Id, true, token);
+        var after = await memberBoard.GetAsync(null, token);
+
+        // A viewer's tick stores nothing and says nothing of what is stored; the owner's shows on the member's next load.
+        refused.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, paint.Id));
+        ticked.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, paint.Id, true));
+        before.Find(paint.Id).Should().Be(new BoardItem(paint.Id, "Buy white paint", "", false, false));
+        after.Find(paint.Id).Should().Be(new BoardItem(paint.Id, "Buy white paint", "", true, false));
+
+        // The owner has the item on two cards; the member on the shared one alone, and no card of the other project.
+        (await sharing.Owner.GetRequiredService<BoardQueries>().GetAsync(null, token)).Cards.Where(card => card.ItemIds.Contains(paint.Id)).Select(card => card.ProjectId).Should().Equal(sharing.SharedId, sharing.PrivateId);
+        after.Cards.Where(card => card.ItemIds.Contains(paint.Id)).Select(card => card.ProjectId).Should().Equal(sharing.SharedId);
+        after.Cards.Select(card => card.ProjectId).Should().NotContain(sharing.PrivateId);
+    }
+
+    [Fact]
+    public async Task AMemberOfBothOfAnItemsProjects_SeesEachCardsOwnLabel_AndTakenOutOfOne_KeepsTheItemWithTheOthersLabelAlone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        await database.AddMemberAsync(sharing.PrivateId, sharing.MemberUser.Id, ProjectRole.Viewer, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
+        var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
+        var labels = await ownerLabels.GetLabelsAsync(token);
+        var blue = labels.Single(label => label.ProjectId == sharing.SharedId && label.Name == "urgent");
+        var red = labels.Single(label => label.ProjectId == sharing.PrivateId && label.Name == "urgent");
+        await ownerLabels.SetColourAsync(blue.Id, Colour.River, token);
+        var paint = await ownerItems.CaptureAsync("Buy white paint", sharing.SharedId, token);
+        var gutter = await ownerItems.CaptureAsync("Fix the gutter", sharing.PrivateId, token);
+        await ownerItems.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
+        await ownerItems.SetLabelAsync(paint.Id, blue.Id, true, token);
+        await ownerItems.SetLabelAsync(paint.Id, red.Id, true, token);
+
+        var both = await memberBoard.GetAsync(null, token);
+        var shared = both.Cards.Single(card => card.ProjectId == sharing.SharedId);
+        var looked = both.Cards.Single(card => card.ProjectId == sharing.PrivateId);
+
+        // What the member may do in a project is the card's to say, and what to the item itself the item's: the
+        // paint can be ticked from the card that is only looked at, since an edited project holds it too.
+        (shared.CanEdit, looked.CanEdit).Should().Be((true, false));
+        both.ItemsOn(looked).Select(item => (item.Id, item.CanChange)).Should().Equal((gutter.Id, false), (paint.Id, true));
+        shared.LabelsOf(paint.Id).Should().Equal(new BoardLabel(blue.Id, "urgent", Colour.River));
+        looked.LabelsOf(paint.Id).Should().Equal(new BoardLabel(red.Id, "urgent", Colour.Ivy));
+        (await sharing.Member.GetRequiredService<ItemService>().GetOpenCountsAsync(token)).OfLabel("urgent").Should().Be(1);
+
+        await sharing.Owner.GetRequiredService<SharingService>().RemoveAsync(sharing.PrivateId, sharing.MemberUser.Id, token);
+
+        var one = await memberBoard.GetAsync(null, token);
+
+        one.Cards.Select(card => card.ProjectId).Should().Contain(sharing.SharedId).And.NotContain(sharing.PrivateId);
+        one.Cards.SelectMany(card => card.ItemIds).Should().Equal(paint.Id);
+        one.Cards.SelectMany(card => card.Labels.Values).SelectMany(shown => shown).Should().Equal(new BoardLabel(blue.Id, "urgent", Colour.River));
     }
 
     [Fact]
@@ -231,19 +305,20 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
         var memberProjects = sharing.Member.GetRequiredService<ProjectService>();
-        var ownerProjects = sharing.Owner.GetRequiredService<ProjectService>();
         var first = await memberProjects.CreateAsync("First", token);
         var second = await memberProjects.CreateAsync("Second", token);
-        var ownerBefore = (await ownerProjects.GetBoardAsync(null, token)).ConvertAll(project => project.Id);
+        var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
+        var ownerBoard = sharing.Owner.GetRequiredService<BoardQueries>();
+        var ownerBefore = (await ownerBoard.GetAsync(null, token)).Cards.Select(card => card.ProjectId).ToList();
 
         await memberProjects.MoveAsync(sharing.SharedId, second.Id, token);
 
-        (await memberProjects.GetBoardAsync(null, token)).Where(project => !project.IsInbox).Select(project => project.Id).Should().Equal(first.Id, second.Id, sharing.SharedId);
-        (await ownerProjects.GetBoardAsync(null, token)).ConvertAll(project => project.Id).Should().Equal(ownerBefore);
+        (await memberBoard.GetAsync(null, token)).Cards.Where(card => !card.IsInbox).Select(card => card.ProjectId).Should().Equal(first.Id, second.Id, sharing.SharedId);
+        (await ownerBoard.GetAsync(null, token)).Cards.Select(card => card.ProjectId).Should().Equal(ownerBefore);
 
         var third = await memberProjects.CreateAsync("Third", token);
 
-        (await memberProjects.GetBoardAsync(null, token))[^1].Id.Should().Be(third.Id);
+        (await memberBoard.GetAsync(null, token)).Cards[^1].ProjectId.Should().Be(third.Id);
     }
 
     [Fact]
@@ -258,7 +333,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         await viewService.SetProjectAsync(view.Id, sharing.PrivateId, true, token);
 
         (await viewService.GetViewsAsync(token)).Should().ContainSingle().Which.Projects.Select(project => project.Id).Should().Equal(sharing.SharedId);
-        (await sharing.Member.GetRequiredService<ProjectService>().GetBoardAsync(view.Id, token)).Should().Contain(project => project.Id == sharing.SharedId);
+        (await sharing.Member.GetRequiredService<BoardQueries>().GetAsync(view.Id, token)).Cards.Should().Contain(card => card.ProjectId == sharing.SharedId);
     }
 
     [Fact]

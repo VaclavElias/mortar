@@ -5,37 +5,29 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// One project as a card on the cards page: its header, by which it is dragged, the box that captures straight
-/// into the project, and its items, each ticked, archived, opened and dragged from here. What crosses cards is
-/// the page's: the card tells <see cref="Drag"/> what is picked up and hands a drop to <see cref="OnDrop"/>.
+/// into the project, and its items, each a <see cref="CardItem"/>. What crosses cards is the page's to hold: the
+/// card tells <see cref="Drag"/> what is picked up and asks it what was dropped here, which it then moves; it hands
+/// a tick's answer to <see cref="OnTicked"/> and keeps what is typed in its add box in <see cref="AddBoxes"/>.
 /// </summary>
-public partial class ProjectCard(ItemService itemService, ProjectService projectService, LabelDrag labelDrag) : CancellableComponent
+public partial class ProjectCard(ItemService itemService, ProjectService projectService) : CancellableComponent
 {
-    private bool _isAdding;
     private bool _isFocusDue;
-    private string _newText = "";
     private ElementReference _titleInput;
-    private int _refusedTicks;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
     /// <summary>
-    /// The project with its items, as <see cref="ProjectService.GetBoardAsync"/> gives it.
+    /// The project as a card, as <see cref="BoardQueries.GetAsync"/> gives it.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Project Project { get; set; }
+    public required BoardCard Card { get; set; }
 
     /// <summary>
-    /// The card before this one, where "Move earlier" goes; none for the first card and for the one after the inbox.
+    /// The board the card is on, which holds the card's items and says which cards a move goes past.
     /// </summary>
-    [Parameter]
-    public Project? Earlier { get; set; }
-
-    /// <summary>
-    /// The card after this one, where "Move later" goes; none for the last card.
-    /// </summary>
-    [Parameter]
-    public Project? Later { get; set; }
+    [Parameter, EditorRequired]
+    public required Board Board { get; set; }
 
     /// <summary>
     /// How an item shows its labels.
@@ -50,16 +42,16 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     public required CardDrag Drag { get; set; }
 
     /// <summary>
+    /// The add boxes that are open on the page and their text, shared by its cards.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required CardAddBoxes AddBoxes { get; set; }
+
+    /// <summary>
     /// Raised after this card changed <see cref="Drag"/>, so the page draws every card again.
     /// </summary>
     [Parameter]
     public EventCallback OnDragChanged { get; set; }
-
-    /// <summary>
-    /// Raised when what is dragged is dropped on this card, with this card's project.
-    /// </summary>
-    [Parameter]
-    public EventCallback<Project> OnDrop { get; set; }
 
     /// <summary>
     /// Raised with an item's id when its title is pressed.
@@ -68,19 +60,26 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     public EventCallback<int> OnOpenItem { get; set; }
 
     /// <summary>
+    /// Raised with the answer to a tick on this card, which the page takes in for every card that shows the item.
+    /// </summary>
+    [Parameter]
+    public EventCallback<ItemDoneResult> OnTicked { get; set; }
+
+    /// <summary>
     /// Raised after an item left this card, so the page loads the cards again.
     /// </summary>
     [Parameter]
     public EventCallback OnItemsChanged { get; set; }
 
-    // The add box exists only after the render that follows its button, so it is focused here.
+    // The add box exists only after the render that follows its button, so it is focused here: after the button
+    // alone, and not when a card with an open box is drawn anew in another column.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!_isFocusDue) return;
 
         _isFocusDue = false;
 
-        if (!_isAdding) return;
+        if (!AddBoxes.IsOpen(Card.ProjectId)) return;
 
         try
         {
@@ -100,57 +99,62 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     }
 
     // The cards load again when they hear of the move from the service.
-    private async Task MoveAsync(Project? target)
+    private async Task MoveAsync(BoardCard? target)
     {
         if (target is null) return;
 
-        await projectService.MoveAsync(Project.Id, target.Id);
+        await projectService.MoveAsync(Card.ProjectId, target.ProjectId);
+    }
+
+    // What is dragged was dropped on this card. A card takes this one's place, and the cards load again when they
+    // hear of the move from the service. An item moves here from the card it was picked up on, and the page loads
+    // the cards again.
+    private async Task DropAsync()
+    {
+        var (dragged, card) = (Drag.Item, Drag.Card);
+
+        Drag.End();
+        await OnDragChanged.InvokeAsync();
+
+        if (card is not null)
+        {
+            await projectService.MoveAsync(card.ProjectId, Card.ProjectId);
+            return;
+        }
+
+        if (dragged is not var (item, from) || from.ProjectId == Card.ProjectId) return;
+
+        await itemService.MoveToProjectAsync(item.Id, from.ProjectId, Card.ProjectId);
+        await OnItemsChanged.InvokeAsync();
     }
 
     private void ToggleAdding()
     {
-        _isAdding = !_isAdding;
-        _isFocusDue = _isAdding;
-        _newText = "";
+        if (AddBoxes.IsOpen(Card.ProjectId))
+        {
+            AddBoxes.Close(Card.ProjectId);
+            return;
+        }
+
+        AddBoxes.SetText(Card.ProjectId, "");
+        _isFocusDue = true;
     }
+
+    private void SetNewText(string? text) => AddBoxes.SetText(Card.ProjectId, text ?? "");
 
     private void CloseOnEscape(KeyboardEventArgs args)
     {
-        if (args.Key == "Escape") ToggleAdding();
+        if (args.Key == "Escape") AddBoxes.Close(Card.ProjectId);
     }
 
     // The box stays open after an item is added, ready for the next one. The cards load the new item when they hear of it.
     private async Task AddAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newText)) return;
+        var text = AddBoxes.TextOf(Card.ProjectId);
 
-        await itemService.CaptureAsync(_newText, Project.Id);
-        _newText = "";
-    }
+        if (string.IsNullOrWhiteSpace(text)) return;
 
-    // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.
-    private async Task ToggleDoneAsync(Item item)
-    {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone);
-
-        // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
-        if (IsReadOnly)
-        {
-            _refusedTicks++;
-            return;
-        }
-
-        item.IsDone = !item.IsDone;
-    }
-
-    private async Task ArchiveAsync(Item item)
-    {
-        await itemService.SetArchivedAsync(item.Id, true);
-        await OnItemsChanged.InvokeAsync();
-    }
-
-    private async Task OpenOnKeyAsync(KeyboardEventArgs args, Item item)
-    {
-        if (args.Key is "Enter" or " ") await OnOpenItem.InvokeAsync(item.Id);
+        await itemService.CaptureAsync(text, Card.ProjectId);
+        AddBoxes.SetText(Card.ProjectId, "");
     }
 }

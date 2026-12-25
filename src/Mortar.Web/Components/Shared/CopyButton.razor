@@ -1,3 +1,10 @@
 @* A button that puts a text on the clipboard and says for a moment whether it did. *@
 @inherits CancellableComponent
-<button type="button" class="@Class" @onclick="CopyAsync">@Caption</button>
+<button type="button" class="@Class" title="@Title" @onclick="CopyAsync">
+    @if (HasIcon)
+    {
+        <Icon Name="@(_isCopied is true ? IconName.Check : IconName.Copy)" />
+    }
+
+    @Caption
+</button>

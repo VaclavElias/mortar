@@ -35,3 +35,7 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("NDepend", "ND1800:MethodsThatCouldHaveALowerVisibility", Scope = "deep", Target = "Mortar.Services:Mortar.Services.SearchQuery", Justification = "The tests check how a search is read without a database, which private members would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1803:TypesThatCouldBeDeclaredAsPrivateNestedInAParentType", Target = "Mortar.Services:Mortar.Services.Csv", Justification = "The tests check the reading and the writing without a database, which a private nested type would not let them.")]
 [assembly: SuppressMessage("NDepend", "ND1004:AvoidMethodsWithTooManyParameters", Scope = "deep", Target = "Mortar.Services:Mortar.Services.DemoContent", Justification = "Add takes an item on one line, its flags named; a parameter object would make the list longer.")]
+
+// The services' files are grouped in folders by area (Cards so far) and keep the project's one namespace:
+// items and projects need each other, and a namespace for each folder would be reported as a cycle.
+[assembly: SuppressMessage("NDepend", "ND2105:TypesDeclaredInTheSameNamespaceShouldHaveTheirSourceFilesStoredInTheSameDirectory", Scope = "namespace", Target = "Mortar.Services:Mortar.Services", Justification = "Folders by area with one namespace, by the plan of M3: a namespace for each folder would make a cycle.")]

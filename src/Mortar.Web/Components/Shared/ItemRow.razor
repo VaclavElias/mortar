@@ -15,7 +15,7 @@
 <li class="item-row list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
     <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" data-key="x" @onchange="OnSelect" />
 
-    <input type="checkbox" class="check rounded-circle" checked="@Item.IsDone" disabled="@(!canEdit)" aria-label="Done: @Item.Title" title="@(canEdit ? "Done" : "Shared with you to look at")" data-key="d" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
+    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" OnTicked="ApplyTick" />
 
     <button type="button" class="btn-text btn-icon @(Item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(Item.IsStarred ? "true" : "false")" aria-label="Star: @Item.Title" data-key="s" @onclick="ToggleStarredAsync">
         <Icon Name="IconName.Star" IsFilled="Item.IsStarred" />
@@ -35,7 +35,7 @@
 
     @foreach (var label in Item.Labels.OrderBy(label => label.Name))
     {
-        <LabelBadge Label="label" Class="d-none md:d-inline-flex" @key="label.Id" />
+        <LabelBadge Name="@label.Name" Colour="label.Colour" Class="d-none md:d-inline-flex" @key="label.Id" />
     }
 
     @* The projects the item is in, apart from the one the list shows. *@
@@ -78,7 +78,7 @@
                     var isOn = Item.Labels.Any(itemLabel => itemLabel.Id == label.Id);
 
                     <MenuChoice IsChosen="isOn" OnClick="() => SetLabelAsync(label, !isOn)" @key="label.Id">
-                        <LabelBadge Label="label" />
+                        <LabelBadge Name="@label.Name" Colour="label.Colour" />
                     </MenuChoice>
                 }
             }

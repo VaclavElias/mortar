@@ -1,0 +1,74 @@
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Mortar.Web.Components.Shared;
+
+/// <summary>
+/// One item on a <see cref="ProjectCard"/>, ticked, archived, opened and dragged from here. The item is the
+/// board's (<see cref="Board"/>): a tick's answer goes to the page, which takes it in for every card. What the user
+/// may do to the item, tick and archive it, is the item's to say; dragging it out and labelling it are the card's.
+/// </summary>
+public partial class CardItem(ItemService itemService, LabelDrag labelDrag) : CancellableComponent
+{
+    [Parameter, EditorRequired]
+    public required BoardItem Item { get; set; }
+
+    /// <summary>
+    /// The card that shows the item, whose project's labels the item shows here.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required BoardCard Card { get; set; }
+
+    /// <summary>
+    /// How the item shows its labels.
+    /// </summary>
+    [Parameter]
+    public CardLabelDisplay Labels { get; set; }
+
+    /// <summary>
+    /// What is dragged on the page, shared by its cards.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required CardDrag Drag { get; set; }
+
+    /// <summary>
+    /// Raised after the item changed <see cref="Drag"/>, so the page draws every card again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnDragChanged { get; set; }
+
+    /// <summary>
+    /// Raised with the item's id when its title is pressed.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnOpen { get; set; }
+
+    /// <summary>
+    /// Raised with the answer to a tick, which the page takes in for every card that shows the item.
+    /// </summary>
+    [Parameter]
+    public EventCallback<ItemDoneResult> OnTicked { get; set; }
+
+    /// <summary>
+    /// Raised after the item was archived, so the page loads the cards again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnArchived { get; set; }
+
+    private async Task ChangeDragAsync(Action change)
+    {
+        change();
+
+        await OnDragChanged.InvokeAsync();
+    }
+
+    private async Task ArchiveAsync()
+    {
+        await itemService.SetArchivedAsync(Item.Id, true);
+        await OnArchived.InvokeAsync();
+    }
+
+    private async Task OpenOnKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key is "Enter" or " ") await OnOpen.InvokeAsync(Item.Id);
+    }
+}

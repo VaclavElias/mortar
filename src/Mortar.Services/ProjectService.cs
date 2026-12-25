@@ -49,40 +49,6 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Returns the projects with their items that are not archived: the inbox, then the others, the user's own
-    /// and those shared with the user, in the user's order. With a view, only the inbox and that view's projects;
-    /// without one, every project. A project's open items come first and the done ones below them, each group
-    /// newest first, with the labels the user has access to.
-    /// </summary>
-    public async Task<List<Project>> GetBoardAsync(int? viewId = null, CancellationToken token = default)
-    {
-        var userId = await currentUser.GetIdAsync();
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var projects = await context.Projects.AsNoTracking()
-            .VisibleTo(userId)
-            .Where(project => viewId == null || project.IsInbox || project.Views.Any(view => view.Id == viewId && view.OwnerId == userId))
-            .WithMembershipOf(userId)
-            .Include(project => project.Items
-                .Where(item => !item.IsArchived)
-                .OrderBy(item => item.IsDone)
-                .ThenByDescending(item => item.CreatedAt)
-                .ThenByDescending(item => item.Id))
-            .ThenInclude(item => item.Labels.Where(label => label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId)))
-            .AsSplitQuery()
-            .ToListAsync(token);
-
-        Access.SetRoles(projects, userId);
-
-        // A shared project's place is the member's own, so the order is made here and not by the database.
-        return [.. projects
-            .OrderByDescending(project => project.IsInbox)
-            .ThenBy(project => Access.PositionFor(project, userId))
-            .ThenBy(project => project.Id)];
-    }
-
-    /// <summary>
     /// Creates a project with the default labels, last in the user's order.
     /// </summary>
     public async Task<Project> CreateAsync(string name, CancellationToken token = default)

@@ -1,0 +1,4 @@
+@* The round box that marks an item done: in a list's row, on a card and in the item's dialog. The browser draws
+   the tick as it is clicked, before the service has answered; whoever shows the box takes the answer in. *@
+@inherits CancellableComponent
+<input type="checkbox" class="check rounded-circle" checked="@IsDone" disabled="@(!CanChange)" aria-label="@Label" title="@(CanChange ? "Done" : "Shared with you to look at")" data-key="@DataKey" @onchange="ToggleAsync" @key="@($"tick-{_redraws}")" />

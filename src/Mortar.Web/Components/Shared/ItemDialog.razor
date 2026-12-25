@@ -12,7 +12,8 @@
            button. The order classes put the first two in front and the empty block after them breaks the line; from md up
            everything is one row in the order written here. *@
         <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
-            <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!CanEdit)" aria-label="Done" title="Done" @onchange="ToggleDoneAsync" @key="@($"done-{_refusedTicks}")" />
+            @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
+            <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
 
             <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" />
 

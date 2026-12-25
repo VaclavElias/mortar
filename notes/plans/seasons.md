@@ -9,7 +9,7 @@ The seasonal park landed in 0.1.19.0. The [README](../../README.md) covers the s
 
 ## Sky and footer in 0.2.4.0
 
-Built on 2026-12-25 and awaiting visual review.
+Built on 2026-12-25 and reviewed by the maintainer the same day.
 
 - The leaf, moon and sun share a centre line. The switch's SVG no longer picks up extra space from the text baseline.
 - In every season a comet crosses the welcome sky, fainter by day. It travels for 27 seconds and rests for 27. Two meteors streak past at night on separate timers. The signed-in footer repeats these effects at a smaller scale behind the trees.

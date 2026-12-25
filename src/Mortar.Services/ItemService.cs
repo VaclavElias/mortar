@@ -99,37 +99,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var projects = await context.Projects
-            .VisibleTo(userId)
-            .Select(project => new { project.Id, project.IsInbox, Count = project.Items.Count(item => !item.IsDone && !item.IsArchived) })
-            .ToListAsync(token);
-
-        var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => !item.IsDone && !item.IsArchived, token);
-        var archived = await context.Items.VisibleTo(userId).CountAsync(item => item.IsArchived, token);
-
-        // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
-        var labels = await context.Labels
-            .VisibleTo(userId)
-            .SelectMany(label => label.Items.Where(item => !item.IsDone && !item.IsArchived), (label, item) => new { label.Name, item.Id })
-            .Distinct()
-            .GroupBy(row => row.Name)
-            .Select(group => new { Name = group.Key, Count = group.Count() })
-            .ToListAsync(token);
-
-        // The database holds two names that differ in capitals equal and may give either, so the names are matched the same way.
-        var byLabelName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var label in labels)
-        {
-            byLabelName[label.Name] = byLabelName.GetValueOrDefault(label.Name) + label.Count;
-        }
-
-        return new OpenCounts(
-            projects.Where(project => project.IsInbox).Sum(project => project.Count),
-            starred,
-            archived,
-            projects.Where(project => !project.IsInbox).ToDictionary(project => project.Id, project => project.Count),
-            byLabelName);
+        return await OpenCounts.CountAsync(context, userId, token);
     }
 
     /// <summary>
@@ -175,8 +145,31 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         return result;
     }
 
-    public Task SetDoneAsync(int itemId, bool isDone, CancellationToken token = default) =>
-        SetDoneAsync([itemId], isDone, token);
+    /// <summary>
+    /// Marks an item done, or not done, and says how that ended and what is stored now: the answer a page takes in
+    /// wherever it shows the item (<see cref="ItemDoneResult"/>). An item that is so already is left as it is,
+    /// and nothing is said of one that is gone or not the user's to change.
+    /// </summary>
+    public async Task<ItemDoneResult> SetDoneAsync(int itemId, bool isDone, CancellationToken token = default)
+    {
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return new ItemDoneResult(ChangeOutcome.ReadOnly, itemId);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var item = await context.Items.EditableBy(userId).SingleOrDefaultAsync(item => item.Id == itemId, token);
+
+        if (item is null) return new ItemDoneResult(ChangeOutcome.Unavailable, itemId);
+
+        if (item.IsDone == isDone) return new ItemDoneResult(ChangeOutcome.Unchanged, itemId, isDone);
+
+        item.IsDone = isDone;
+        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+        await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Items);
+
+        return new ItemDoneResult(ChangeOutcome.Saved, itemId, isDone);
+    }
 
     /// <summary>
     /// Marks several items done, or not done, at once.

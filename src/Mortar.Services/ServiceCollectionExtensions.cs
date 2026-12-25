@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<DemoOptions>();
         services.AddScoped<ChangeNotifier>();
         services.AddScoped<AccountService>();
+        services.AddScoped<BoardQueries>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<ItemTransferService>();
         services.AddScoped<DemoService>();

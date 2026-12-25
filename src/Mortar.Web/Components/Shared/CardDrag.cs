@@ -11,21 +11,21 @@ public sealed class CardDrag
     /// <summary>
     /// The dragged item with the card it was picked up from, while an item is dragged.
     /// </summary>
-    public (Item Item, Project From)? Item { get; private set; }
+    public (BoardItem Item, BoardCard From)? Item { get; private set; }
 
     /// <summary>
-    /// The dragged card's project, while a card is dragged.
+    /// The dragged card, while a card is dragged.
     /// </summary>
-    public Project? Card { get; private set; }
+    public BoardCard? Card { get; private set; }
 
-    public void Start(Item item, Project from)
+    public void Start(BoardItem item, BoardCard from)
     {
         Item = (item, from);
         Card = null;
     }
 
     // The inbox is always the first card, so it is not picked up.
-    public void Start(Project card)
+    public void Start(BoardCard card)
     {
         if (card.IsInbox) return;
 
@@ -36,11 +36,11 @@ public sealed class CardDrag
     /// <summary>
     /// What is dragged is over a card now. A dragged card cannot take the inbox's place, so the inbox is not lit for one.
     /// </summary>
-    public void Enter(Project project)
+    public void Enter(BoardCard card)
     {
         if (Item is null && Card is null) return;
 
-        _overProjectId = Card is not null && project.IsInbox ? null : project.Id;
+        _overProjectId = Card is not null && card.IsInbox ? null : card.ProjectId;
     }
 
     public void End()
@@ -50,12 +50,12 @@ public sealed class CardDrag
         _overProjectId = null;
     }
 
-    public bool IsOver(Project project) => _overProjectId == project.Id;
+    public bool IsOver(BoardCard card) => _overProjectId == card.ProjectId;
 
     /// <summary>
     /// Whether the item, as shown on this card, is the one being dragged away.
     /// </summary>
-    public bool IsLeaving(Item item, Project project) => Item is { } dragged && dragged.Item.Id == item.Id && dragged.From.Id == project.Id;
+    public bool IsLeaving(BoardItem item, BoardCard card) => Item is { } dragged && dragged.Item.Id == item.Id && dragged.From.ProjectId == card.ProjectId;
 
-    public bool IsMoving(Project project) => Card?.Id == project.Id;
+    public bool IsMoving(BoardCard card) => Card?.ProjectId == card.ProjectId;
 }

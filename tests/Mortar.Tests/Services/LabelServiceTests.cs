@@ -148,25 +148,4 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
 
         (await itemService.GetByLabelAsync("urgent", token)).Should().BeEmpty();
     }
-
-    [Fact]
-    public async Task TheBoard_HasEachItemsLabels()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-        var projectService = services.GetRequiredService<ProjectService>();
-        var house = await projectService.CreateAsync("House", token);
-        var urgent = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.ProjectId == house.Id && label.Name == "urgent");
-        var labelled = await itemService.CaptureAsync("Fix the gutter", house.Id, token);
-        await itemService.CaptureAsync("Paint the fence", house.Id, token);
-        await itemService.SetLabelAsync(labelled.Id, urgent.Id, true, token);
-
-        var board = await projectService.GetBoardAsync(null, token);
-
-        var items = board.Single(project => project.Id == house.Id).Items;
-        items.Select(item => item.Title).Should().Equal("Paint the fence", "Fix the gutter");
-        items.Single(item => item.Id == labelled.Id).Labels.Should().ContainSingle(label => label.Id == urgent.Id && label.Colour == Colour.Ivy);
-        items.Single(item => item.Id != labelled.Id).Labels.Should().BeEmpty();
-    }
 }

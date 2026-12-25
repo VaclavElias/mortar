@@ -80,9 +80,8 @@ else if (_sharing is { } sharing)
 
                     <div class="d-flex gap-3">
                         <input type="text" class="form-control" readonly aria-label="The invitation's link" value="@_link" onfocus="this.select();" />
-                        <button type="button" class="btn-solid theme-success text-nowrap" @onclick="CopyAsync">
-                            <Icon Name="@(_isCopied ? IconName.Check : IconName.Copy)" /> @(_isCopied ? "Copied" : "Copy")
-                        </button>
+                        @* Where a browser refuses, the link is still in the box to be copied by hand. A new link gets a new button. *@
+                        <CopyButton Text="@_link" Label="Copy" Class="btn-solid theme-success text-nowrap" HasIcon="true" @key="_link" />
                     </div>
                 </div>
             }

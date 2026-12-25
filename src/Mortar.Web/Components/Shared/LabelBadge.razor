@@ -1,9 +1,12 @@
 @* A label as a badge in its colour. *@
-<span class="badge badge-subtle @Label.Colour.ThemeClass() @Class">@Label.Name</span>
+<span class="badge badge-subtle @Colour.ThemeClass() @Class">@Name</span>
 
 @code {
     [Parameter, EditorRequired]
-    public required Label Label { get; set; }
+    public required string Name { get; set; }
+
+    [Parameter, EditorRequired]
+    public Colour Colour { get; set; }
 
     [Parameter]
     public string? Class { get; set; }

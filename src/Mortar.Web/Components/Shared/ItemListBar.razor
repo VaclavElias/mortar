@@ -41,9 +41,8 @@
             </div>
         }
 
-        <button type="button" class="btn-subtle theme-secondary btn-sm" title="Copy the titles and notes as a Markdown task list" @onclick="CopyAsync">
-            <Icon Name="@(_copyResult == CopyResult.Copied ? IconName.Check : IconName.Copy)" /> @CopyText
-        </button>
+        @* The selected rows as a Markdown list, in the order of the list. *@
+        <CopyButton Text="@ItemMarkdown.ToList(selected)" Label="Copy" Class="btn-subtle theme-secondary btn-sm" HasIcon="true" Title="Copy the titles and notes as a Markdown task list" />
 
         <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ClearAsync">Clear</button>
     }

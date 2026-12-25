@@ -25,7 +25,7 @@ public class SharingServiceTests(DatabaseFixture database) : IClassFixture<Datab
         preview.Should().Be(new InvitationPreview(people.ProjectId, "Allotment", people.OwnerUser.DisplayName, ProjectRole.Editor, false));
         accepted.Should().Be(people.ProjectId);
         timesChanged.Should().Be(1);
-        (await friendProjects.GetBoardAsync(null, token)).Where(project => !project.IsInbox).Select(project => project.Id).Should().Equal(own.Id, people.ProjectId);
+        (await people.Friend.GetRequiredService<BoardQueries>().GetAsync(null, token)).Cards.Where(card => !card.IsInbox).Select(card => card.ProjectId).Should().Equal(own.Id, people.ProjectId);
         (await friendProjects.GetAsync(people.ProjectId, token))!.Role.Should().Be(ProjectRole.Editor);
 
         await using var stranger = await database.SignInNewUserAsync(token);

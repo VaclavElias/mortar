@@ -24,6 +24,15 @@ public partial class CopyButton(IJSRuntime js) : CancellableComponent
     [Parameter]
     public string Class { get; set; } = "btn-outline theme-secondary btn-sm";
 
+    /// <summary>
+    /// Whether the label has the copy icon before it, which turns into a tick once the text is copied.
+    /// </summary>
+    [Parameter]
+    public bool HasIcon { get; set; }
+
+    [Parameter]
+    public string? Title { get; set; }
+
     private string Caption => _isCopied switch
     {
         true => "Copied",

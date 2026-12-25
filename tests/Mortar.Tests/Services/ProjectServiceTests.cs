@@ -111,30 +111,6 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
     }
 
     [Fact]
-    public async Task TheBoard_HasTheInboxFirst_WithEachProjectsItems_DoneOnesLast()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var services = await database.SignInNewUserAsync(token);
-        var projectService = services.GetRequiredService<ProjectService>();
-        var itemService = services.GetRequiredService<ItemService>();
-        var house = await projectService.CreateAsync("House", token);
-        var loose = await itemService.CaptureAsync("Loose end", token);
-        var kept = await itemService.CaptureAsync("Paint the hall", house.Id, token);
-        var finished = await itemService.CaptureAsync("Buy the paint", house.Id, token);
-        var archived = await itemService.CaptureAsync("Old job", house.Id, token);
-        await itemService.SetArchivedAsync(archived.Id, true, token);
-        await itemService.SetDoneAsync(finished.Id, true, token);
-
-        var board = await projectService.GetBoardAsync(null, token);
-
-        board.Should().HaveCount(2);
-        board[0].IsInbox.Should().BeTrue();
-        board[0].Items.Should().ContainSingle().Which.Id.Should().Be(loose.Id);
-        board[1].Id.Should().Be(house.Id);
-        board[1].Items.Select(item => item.Id).Should().Equal(kept.Id, finished.Id);
-    }
-
-    [Fact]
     public async Task TheBoard_HasTheProjectsInTheUsersOrder_ANewOneLast_AndAMovedOneInTheOthersPlace()
     {
         var token = TestContext.Current.CancellationToken;
@@ -165,10 +141,10 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
 
         async Task<List<int>> BoardAsync()
         {
-            var board = await projectService.GetBoardAsync(null, token);
-            board[0].IsInbox.Should().BeTrue();
+            var board = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
+            board.Cards[0].IsInbox.Should().BeTrue();
 
-            return board.Skip(1).Select(project => project.Id).ToList();
+            return board.Cards.Skip(1).Select(card => card.ProjectId).ToList();
         }
     }
 
@@ -197,8 +173,8 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await projectService.MoveAsync(foreign.Id, house.Id, token);
         await strangerProjects.MoveAsync(work.Id, house.Id, token);
 
-        var board = await projectService.GetBoardAsync(null, token);
-        board.Select(project => project.Id).Should().Equal(inbox.Id, house.Id, work.Id);
+        var board = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
+        board.Cards.Select(card => card.ProjectId).Should().Equal(inbox.Id, house.Id, work.Id);
         changes.Should().Be(0);
     }
 

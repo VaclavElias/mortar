@@ -4,16 +4,19 @@ namespace Mortar.Web.Components.Pages;
 
 /// <summary>
 /// The projects as cards with their items: all of them, or those of one view. A card is <see cref="ProjectCard"/>;
-/// what crosses cards is here: an item dragged from one card to another moves, and a card dragged by its header
-/// onto another takes its place (<see cref="CardDrag"/>).
+/// what crosses cards is held here and handed to every card: the <see cref="Board"/>, which holds each item once,
+/// so a tick on one card shows on every card that has the item; what is dragged, an item to another card or a card
+/// by its header onto another (<see cref="CardDrag"/>), which the card it is dropped on moves; and what is typed in
+/// the add boxes (<see cref="CardAddBoxes"/>).
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
 /// <see cref="CardGrid{TCard}"/> sets the cards out in columns.
 /// </summary>
-public partial class Cards(ProjectService projectService, ItemService itemService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
+public partial class Cards(BoardQueries boardQueries, ProjectService projectService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
     private readonly CardDrag _drag = new();
+    private readonly CardAddBoxes _addBoxes = new();
 
-    private List<Project>? _projects;
+    private Board? _board;
     private int? _openItemId;
 
     private List<View> _views = [];
@@ -71,8 +74,8 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     }
 
     // A project or a view changed, here, in the row of tabs or in the sidebar, an item was added, or one was changed in
-    // a dialog of the shell's. Any other change to an item that exists is drawn by the card that made it, and a label
-    // has no change the cards show.
+    // a dialog of the shell's. Any other change to an item that exists is drawn here by whoever made it, a tick from
+    // its answer, and a label has no change the cards show.
     private void OnDataChanged(DataChange change)
     {
         if (change is DataChange.Projects or DataChange.Views or DataChange.ItemCaptured or DataChange.ItemsElsewhere) OnChanged();
@@ -97,24 +100,10 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
         StateHasChanged();
     });
 
-    // A dropped card takes the place of the card it lands on, and the cards load again when they hear of the move
-    // from the service. A dropped item moves to that card.
-    private async Task DropAsync(Project target)
-    {
-        var (dragged, card) = (_drag.Item, _drag.Card);
-        _drag.End();
-
-        if (card is not null)
-        {
-            await projectService.MoveAsync(card.Id, target.Id);
-            return;
-        }
-
-        if (dragged is not var (item, from) || from.Id == target.Id) return;
-
-        await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id);
-        await ReloadAsync();
-    }
+    // The board takes the answer in by the item's id, and the page then draws every card again: the item is done,
+    // or not, on each card that shows it, and stays where it is until the cards are next loaded, so a wrong tick
+    // is easy to undo.
+    private void ApplyTick(ItemDoneResult result) => _board?.Apply(result);
 
     private async Task CloseItemAsync()
     {
@@ -152,7 +141,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
         // The list a view's projects are picked from; a view that is gone shows no cards at all.
         _allProjects = _view is null ? [] : await projectService.GetProjectsAsync(DisposalToken);
-        _projects = ViewId is not null && _view is null ? [] : await projectService.GetBoardAsync(ViewId, DisposalToken);
+        _board = ViewId is not null && _view is null ? new Board([], []) : await boardQueries.GetAsync(ViewId, DisposalToken);
 
         _loadedViewId = ViewId;
         _isLoaded = true;

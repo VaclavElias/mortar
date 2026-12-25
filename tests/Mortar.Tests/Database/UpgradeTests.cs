@@ -33,7 +33,7 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         await using var services = upgraded.Database.CreateServicesFor(ann);
         var items = services.GetRequiredService<ItemService>();
 
-        var board = await services.GetRequiredService<ProjectService>().GetBoardAsync(token: token);
+        var board = await services.GetRequiredService<BoardQueries>().GetAsync(token: token);
         var views = await services.GetRequiredService<ViewService>().GetViewsAsync(token);
         var settings = await services.GetRequiredService<UserSettingsService>().GetAsync(token);
         var counts = await items.GetOpenCountsAsync(token);
@@ -43,8 +43,8 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         var paint = await items.GetAsync(starred.Single(item => item.Title == "Buy white paint").Id, token);
 
         // The cards are in her order, which is not the order they were made in.
-        board.Select(project => project.Name).Should().Equal("Inbox", "Home DIY", "Shopping", "Private notes");
-        board.Select(project => project.Colour).Should().Equal(null, Colour.Ivy, Colour.Sky, null);
+        board.Cards.Select(card => card.Name).Should().Equal("Inbox", "Home DIY", "Shopping", "Private notes");
+        board.Cards.Select(card => card.Colour).Should().Equal(null, Colour.Ivy, Colour.Sky, null);
         TitlesOn(board, "Home DIY").Should().Equal("Buy white paint", "Fix the gutter");
         TitlesOn(board, "Shopping").Should().Equal("Buy white paint");
         TitlesOn(board, "Private notes").Should().Equal("Diary", "Fix the gutter");
@@ -54,6 +54,10 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         paint!.Projects.Select(project => project.Name).Should().BeEquivalentTo("Shopping", "Home DIY");
         paint.Labels.Select(label => (label.Name, label.Colour)).Should().BeEquivalentTo(new[] { ("urgent", Colour.Sky), ("urgent", Colour.Ivy) });
 
+        // Each card shows the label of its own project: a blue "urgent" on Shopping and a red one on Home DIY.
+        Card(board, "Shopping").LabelsOf(paint.Id).Select(label => (label.Name, label.Colour)).Should().Equal(("urgent", Colour.Sky));
+        Card(board, "Home DIY").LabelsOf(paint.Id).Select(label => (label.Name, label.Colour)).Should().Equal(("urgent", Colour.Ivy));
+
         starred.Select(item => item.Title).Should().BeEquivalentTo("Buy white paint", "Diary");
         archive.Should().ContainSingle().Which.Should().Match<Item>(item => item.Title == "Old receipts" && item.IsDone && item.Labels.Single().Name == "soon");
         inbox.Should().ContainSingle().Which.Should().Match<Item>(item => item.Title == "Sort the post" && item.Labels.Single().Name == "idea");
@@ -61,7 +65,7 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         // The paint counts once under "urgent", and the gutter, which is done, not at all. The inbox has a count of its own.
         counts.Should().Match<OpenCounts>(open => open.Inbox == 1 && open.Starred == 2 && open.Archived == 1);
         counts.OfLabel("urgent").Should().Be(1);
-        board.Skip(1).Select(project => counts.OfProject(project.Id)).Should().Equal(1, 1, 1);
+        board.Cards.Skip(1).Select(card => counts.OfProject(card.ProjectId)).Should().Equal(1, 1, 1);
 
         views.Select(view => view.Name).Should().Equal("Home", "Quiet");
         views[0].Projects.Select(project => project.Name).Should().BeEquivalentTo("Home DIY", "Shopping");
@@ -78,19 +82,24 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         var items = services.GetRequiredService<ItemService>();
         var diaryId = await upgraded.Database.ScalarAsync<int>("SELECT Id FROM dbo.Items WHERE Title = N'Diary'");
 
-        var board = await services.GetRequiredService<ProjectService>().GetBoardAsync(token: token);
+        var board = await services.GetRequiredService<BoardQueries>().GetAsync(token: token);
         var views = await services.GetRequiredService<ViewService>().GetViewsAsync(token);
         var settings = await services.GetRequiredService<UserSettingsService>().GetAsync(token);
         var counts = await items.GetOpenCountsAsync(token);
         var starred = await items.GetStarredAsync(token);
         var archive = await items.GetArchiveAsync(token);
-        var gutter = await items.GetAsync(board.Single(project => project.Name == "Home DIY").Items.Single(item => item.Title == "Fix the gutter").Id, token);
+        var gutter = await items.GetAsync(board.ItemsOn(Card(board, "Home DIY")).Single(item => item.Title == "Fix the gutter").Id, token);
 
         // His own order: the shared Shopping first, his Garden, and the shared Home DIY last.
-        board.Select(project => project.Name).Should().Equal("Inbox", "Shopping", "Garden", "Home DIY");
-        board.Select(project => project.Role).Should().Equal(ProjectRole.Owner, ProjectRole.Editor, ProjectRole.Owner, ProjectRole.Viewer);
+        board.Cards.Select(card => card.Name).Should().Equal("Inbox", "Shopping", "Garden", "Home DIY");
+        board.Cards.Select(card => card.Role).Should().Equal(ProjectRole.Owner, ProjectRole.Editor, ProjectRole.Owner, ProjectRole.Viewer);
         TitlesOn(board, "Home DIY").Should().Equal("Buy white paint", "Fix the gutter");
         TitlesOn(board, "Garden").Should().Equal("Plant the tulips");
+
+        // He edits Shopping and only looks at Home DIY, and may change an item that an edited project holds: the
+        // paint, which is in both, and not the gutter.
+        board.Cards.Select(card => card.CanEdit).Should().Equal(true, true, true, false);
+        board.ItemsOn(Card(board, "Home DIY")).Select(item => item.CanChange).Should().Equal(true, false);
 
         // Of an item that is also in a private project he sees the shared one alone, and a private item not at all.
         gutter!.Projects.Select(project => project.Name).Should().Equal("Home DIY");
@@ -122,23 +131,23 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         await using var benServices = database.CreateServicesFor(ben);
         var annItems = annServices.GetRequiredService<ItemService>();
         var benItems = benServices.GetRequiredService<ItemService>();
-        var board = await annServices.GetRequiredService<ProjectService>().GetBoardAsync(token: token);
-        var shopping = board.Single(project => project.Name == "Shopping");
-        var homeDiy = board.Single(project => project.Name == "Home DIY");
-        var paint = shopping.Items.Single();
+        var board = await annServices.GetRequiredService<BoardQueries>().GetAsync(token: token);
+        var shopping = Card(board, "Shopping").ProjectId;
+        var homeDiy = Card(board, "Home DIY").ProjectId;
+        var paint = board.ItemsOn(Card(board, "Shopping")).Single();
 
         // An editor saves the notes of a converted item and adds one to the owner's project; the owner deletes a
         // project, which sends the item that was in it alone to her inbox.
         var saved = await benItems.SaveTextAsync(new ItemTextEdit(paint.Id, new TextEdit(paint.Title, paint.Title), new TextEdit(paint.Body, "Three tins.")), token);
-        var added = await benItems.CaptureAsync("Brushes", shopping.Id, token);
-        await annServices.GetRequiredService<ProjectService>().DeleteAsync(board.Single(project => project.Name == "Private notes").Id, token);
+        var added = await benItems.CaptureAsync("Brushes", shopping, token);
+        await annServices.GetRequiredService<ProjectService>().DeleteAsync(Card(board, "Private notes").ProjectId, token);
 
         saved.Should().Be(new ItemTextResult(ChangeOutcome.Saved, "Buy white paint", "Three tins."));
         added.Should().Match<Item>(item => item.OwnerId == ann.Id && item.CreatedById == ben.Id);
         (await annItems.GetAsync(paint.Id, token)).Should().Match<Item>(item => item.Body == "Three tins." && item.Labels.Count == 2 && item.Projects.Count == 2);
         (await annItems.GetInboxAsync(token)).Select(item => item.Title).Should().BeEquivalentTo("Sort the post", "Diary");
-        (await annItems.GetProjectItemsAsync(homeDiy.Id, token)).Select(item => item.Title).Should().BeEquivalentTo("Buy white paint", "Fix the gutter");
-        (await annItems.GetProjectItemsAsync(shopping.Id, token)).Select(item => item.Title).Should().BeEquivalentTo("Buy white paint", "Brushes");
+        (await annItems.GetProjectItemsAsync(homeDiy, token)).Select(item => item.Title).Should().BeEquivalentTo("Buy white paint", "Fix the gutter");
+        (await annItems.GetProjectItemsAsync(shopping, token)).Select(item => item.Title).Should().BeEquivalentTo("Buy white paint", "Brushes");
     }
 
     [Fact]
@@ -197,8 +206,10 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         Lines((await DatabaseSnapshot.TakeAsync(upgraded.Database, token)).DifferencesFrom(upgraded.After)).Should().BeEmpty("a script that refuses changes nothing");
     }
 
-    private static IEnumerable<string> TitlesOn(List<Project> board, string projectName) =>
-        board.Single(project => project.Name == projectName).Items.Select(item => item.Title);
+    private static BoardCard Card(Board board, string projectName) => board.Cards.Single(card => card.Name == projectName);
+
+    private static IEnumerable<string> TitlesOn(Board board, string projectName) =>
+        board.ItemsOn(Card(board, projectName)).Select(item => item.Title);
 
     // As one text, so that a failure names every difference and not the first alone.
     private static string Lines(IReadOnlyList<string> differences) => string.Join(Environment.NewLine, differences);

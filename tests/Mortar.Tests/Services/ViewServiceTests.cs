@@ -93,13 +93,13 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
         var home = await viewService.CreateAsync("Home", token);
         await viewService.SetProjectAsync(home.Id, house.Id, true, token);
 
-        var board = await projectService.GetBoardAsync(home.Id, token);
-        var everything = await projectService.GetBoardAsync(null, token);
+        var board = await services.GetRequiredService<BoardQueries>().GetAsync(home.Id, token);
+        var everything = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
 
-        board.Should().HaveCount(2);
-        board[0].IsInbox.Should().BeTrue();
-        board[1].Id.Should().Be(house.Id);
-        everything.Select(project => project.Id).Should().Contain([house.Id, office.Id]);
+        board.Cards.Should().HaveCount(2);
+        board.Cards[0].IsInbox.Should().BeTrue();
+        board.Cards[1].ProjectId.Should().Be(house.Id);
+        everything.Cards.Select(card => card.ProjectId).Should().Contain([house.Id, office.Id]);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class ViewServiceTests(DatabaseFixture database) : IClassFixture<Database
         await ownerViews.SetProjectAsync(view.Id, theirs.Id, true, token);
 
         (await strangerViews.GetViewsAsync(token)).Should().BeEmpty();
-        (await strangerProjects.GetBoardAsync(view.Id, token)).Should().ContainSingle().Which.IsInbox.Should().BeTrue();
+        (await strangerServices.GetRequiredService<BoardQueries>().GetAsync(view.Id, token)).Cards.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
 
         var kept = (await ownerViews.GetViewsAsync(token)).Should().ContainSingle().Subject;
         kept.Name.Should().Be("Home");
