@@ -63,7 +63,7 @@
 
                     @* An item takes a label dragged from the sidebar, of this card's project. The drop is cancelled in the browser too:
                        what is dragged is a link, and Firefox would open it. *@
-                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(item, Project) ? "card-item-dragged" : "")" draggable="@(Project.CanEdit ? "true" : "false")" @key="item.Id" @ondragstart="() => ChangeDragAsync(() => Drag.Start(item, Project))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(item.Id))" @ondrop="() => labelDrag.DropAsync(item.Id, Project.Id, DisposalToken)" @ondrop:preventDefault="true">
+                    <li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(item, Project) ? "card-item-dragged" : "")" draggable="@(Project.CanEdit ? "true" : "false")" @key="item.Id" @ondragstart="() => ChangeDragAsync(() => Drag.Start(item, Project))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(item.Id))" @ondrop="() => labelDrag.DropAsync(item.Id, Project.Id)" @ondrop:preventDefault="true">
                         <input type="checkbox" class="check rounded-circle" checked="@item.IsDone" disabled="@(!Project.CanEdit)" aria-label="Done: @item.Title" title="@(Project.CanEdit ? "Done" : "Shared with you to look at")" @onchange="() => ToggleDoneAsync(item)" @key="@($"done-{item.Id}-{_refusedTicks}")" />
 
                         @if (areLabelsBelow)

@@ -105,13 +105,13 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
 
         if (card is not null)
         {
-            await projectService.MoveAsync(card.Id, target.Id, DisposalToken);
+            await projectService.MoveAsync(card.Id, target.Id);
             return;
         }
 
         if (dragged is not var (item, from) || from.Id == target.Id) return;
 
-        await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id, DisposalToken);
+        await itemService.MoveToProjectAsync(item.Id, from.Id, target.Id);
         await ReloadAsync();
     }
 
@@ -137,7 +137,7 @@ public partial class Cards(ProjectService projectService, ItemService itemServic
     {
         if (IsReadOnly || IsViewMissing) return;
 
-        await settingsService.SetCardsViewAsync(ViewId, DisposalToken);
+        await settingsService.SetCardsViewAsync(ViewId);
     }
 
     private async Task ReloadAsync()

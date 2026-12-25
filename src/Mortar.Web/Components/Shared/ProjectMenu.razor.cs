@@ -24,7 +24,7 @@ public partial class ProjectMenu(ProjectService projectService, ViewService view
     private bool IsOwner => Project.Role == ProjectRole.Owner;
 
     // Both services raise Changed, and whoever shows the menu reloads the project and the views from that.
-    private Task SetColourAsync(Colour? colour) => projectService.SetColourAsync(Project.Id, colour, DisposalToken);
+    private Task SetColourAsync(Colour? colour) => projectService.SetColourAsync(Project.Id, colour);
 
-    private Task ToggleViewAsync(View view, bool isIn) => viewService.SetProjectAsync(view.Id, Project.Id, !isIn, DisposalToken);
+    private Task ToggleViewAsync(View view, bool isIn) => viewService.SetProjectAsync(view.Id, Project.Id, !isIn);
 }

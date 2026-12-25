@@ -1,17 +1,16 @@
-using System.Data.Common;
-
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// A component whose work stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
-/// of a service. It is for cancellation only; a component that listens to a service overrides
+/// A component whose loading stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
+/// that loads something, and to none that changes something, since a change the user made is stored whatever page
+/// is shown by then. It is for cancellation only; a component that listens to a service overrides
 /// <see cref="Dispose(bool)"/> to stop listening and calls the base. The <c>.razor</c> file needs
 /// <c>@inherits CancellableComponent</c>, or its two halves disagree about the base class.
 /// </summary>
 /// <remarks>
 /// Blazor ignores a cancelled task, but SQL Server's client can report a query cancelled while it runs as an error
 /// of the database, which would end the circuit. Such an error of a component that is gone is dropped here, for what
-/// it loads and for what it does on an event.
+/// it loads and for what it does on an event. Any other error is not: a change that failed must not pass unnoticed.
 /// </remarks>
 public abstract class CancellableComponent : ComponentBase, IHandleEvent, IDisposable
 {
@@ -62,9 +61,9 @@ public abstract class CancellableComponent : ComponentBase, IHandleEvent, IDispo
         {
             await work;
         }
-        catch (Exception exception) when (DisposalToken.IsCancellationRequested && (exception is DbException || exception.InnerException is DbException))
+        catch (Exception exception) when (DisposalToken.IsCancellationRequested && DatabaseErrors.IsCancelledQuery(exception))
         {
-            // The component is gone, and nobody waits for what it asked for. EF Core wraps the error of a save in one of its own.
+            // The component is gone, and nobody waits for what it asked for.
         }
     }
 }

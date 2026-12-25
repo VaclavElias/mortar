@@ -70,7 +70,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
 
         if (title == _item.Title && body == _item.Body) return;
 
-        await itemService.UpdateAsync(_item.Id, title, body, DisposalToken);
+        await itemService.UpdateAsync(_item.Id, title, body);
 
         _item.Title = title;
         _item.Body = body;
@@ -86,7 +86,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         await SaveTextAsync();
         _isPreview = !_isPreview && _body.Length > 0;
 
-        if (!_isPreview) return;
+        if (!_isPreview || DisposalToken.IsCancellationRequested) return;
 
         // Ctrl+Enter presses "Save" from the box, which now goes: the focus moves to the button, so that Enter
         // brings the box back. After a click the button has it already.
@@ -104,7 +104,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetDoneAsync(_item.Id, !_item.IsDone, DisposalToken);
+        await itemService.SetDoneAsync(_item.Id, !_item.IsDone);
         await ReloadItemAsync();
 
         // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
@@ -115,7 +115,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetStarredAsync(_item.Id, !_item.IsStarred, DisposalToken);
+        await itemService.SetStarredAsync(_item.Id, !_item.IsStarred);
         await ReloadItemAsync();
     }
 
@@ -123,7 +123,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived, DisposalToken);
+        await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived);
         await ReloadItemAsync();
     }
 
@@ -131,7 +131,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetInProjectAsync(_item.Id, project.Id, !isIn, DisposalToken);
+        await itemService.SetInProjectAsync(_item.Id, project.Id, !isIn);
         await ReloadItemAsync();
     }
 
@@ -139,7 +139,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
     {
         if (_item is null) return;
 
-        await itemService.SetLabelAsync(_item.Id, label.Id, !isOn, DisposalToken);
+        await itemService.SetLabelAsync(_item.Id, label.Id, !isOn);
         await ReloadItemAsync();
     }
 

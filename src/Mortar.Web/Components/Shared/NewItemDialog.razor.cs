@@ -42,11 +42,11 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
 
         if (_projectId is { } projectId)
         {
-            await itemService.CaptureAsync(_text, projectId, DisposalToken);
+            await itemService.CaptureAsync(_text, projectId);
         }
         else
         {
-            await itemService.CaptureAsync(_text, DisposalToken);
+            await itemService.CaptureAsync(_text);
         }
 
         await CloseAsync();

@@ -58,10 +58,11 @@ public partial class ModalDialog(IJSRuntime js) : CancellableComponent, IAsyncDi
 
     /// <summary>
     /// Asks the browser to close the dialog; its close event then raises <see cref="OnClosed"/>, as it does after Escape.
+    /// Nothing happens when the dialog was closed and taken away already, while its content was still being stored.
     /// </summary>
     public async Task CloseAsync()
     {
-        if (_module is null) return;
+        if (_module is null || DisposalToken.IsCancellationRequested) return;
 
         try
         {

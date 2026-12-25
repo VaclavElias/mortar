@@ -54,7 +54,7 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
     // The link carries the token, which is not stored: the page shows it until it is left.
     private async Task InviteAsync(ProjectRole role)
     {
-        var token = await sharingService.InviteAsync(ProjectId, role, DisposalToken);
+        var token = await sharingService.InviteAsync(ProjectId, role);
 
         _link = navigation.ToAbsoluteUri($"invitations/{token}").ToString();
         _linkRole = role;
@@ -81,7 +81,7 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
     // The link on the page may be the one taken back, and which it is cannot be told: the token is not stored.
     private async Task RevokeAsync(ProjectInvitation invitation)
     {
-        await sharingService.RevokeAsync(invitation.Id, DisposalToken);
+        await sharingService.RevokeAsync(invitation.Id);
 
         _link = null;
 
@@ -90,26 +90,26 @@ public partial class Members(SharingService sharingService, CurrentUser currentU
 
     private async Task SetRoleAsync(ProjectMember member, ProjectRole role)
     {
-        await sharingService.SetRoleAsync(ProjectId, member.UserId, role, DisposalToken);
+        await sharingService.SetRoleAsync(ProjectId, member.UserId, role);
         await ReloadAsync();
     }
 
     private async Task RemoveAsync(ProjectMember member)
     {
-        await sharingService.RemoveAsync(ProjectId, member.UserId, DisposalToken);
+        await sharingService.RemoveAsync(ProjectId, member.UserId);
 
         _removingId = null;
 
         await ReloadAsync();
     }
 
-    // Nothing was stored for a read-only user, who stays on the page.
+    // Nothing was stored for a read-only user, who stays on the page, and whoever went to another page stays there.
     private async Task LeaveAsync()
     {
-        await sharingService.LeaveAsync(ProjectId, DisposalToken);
+        await sharingService.LeaveAsync(ProjectId);
 
         _isLeaving = false;
 
-        if (!IsReadOnly) navigation.NavigateTo("inbox");
+        if (!IsReadOnly && !DisposalToken.IsCancellationRequested) navigation.NavigateTo("inbox");
     }
 }

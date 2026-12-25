@@ -89,11 +89,11 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
         if (ProjectId is { } projectId)
         {
-            await itemService.CaptureAsync(_newText, projectId, DisposalToken);
+            await itemService.CaptureAsync(_newText, projectId);
         }
         else
         {
-            await itemService.CaptureAsync(_newText, DisposalToken);
+            await itemService.CaptureAsync(_newText);
         }
 
         _newText = "";
@@ -130,14 +130,14 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
         {
             _dropItemId = null;
 
-            if (await labelDrag.DropAsync(item.Id, ProjectId, DisposalToken)) await ReloadAsync();
+            if (await labelDrag.DropAsync(item.Id, ProjectId)) await ReloadAsync();
 
             return;
         }
 
         EndLabelDrag();
 
-        await itemService.SetLabelAsync(item.Id, label.Id, true, DisposalToken);
+        await itemService.SetLabelAsync(item.Id, label.Id, true);
         await ReloadAsync();
     }
 

@@ -38,13 +38,13 @@ public partial class CardOptions(UserSettingsService settingsService) : Cancella
 
     private async Task SetLayoutAsync(CardLayout layout)
     {
-        await settingsService.SetCardLayoutAsync(layout, DisposalToken);
+        await settingsService.SetCardLayoutAsync(layout);
         await LayoutChanged.InvokeAsync(layout);
     }
 
     private async Task SetLabelsAsync(CardLabelDisplay display)
     {
-        await settingsService.SetCardLabelsAsync(display, DisposalToken);
+        await settingsService.SetCardLabelsAsync(display);
         await LabelsChanged.InvokeAsync(display);
     }
 }

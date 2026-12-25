@@ -41,7 +41,7 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private async Task SetPrimaryColourAsync(Colour? colour)
     {
-        await settingsService.SetPrimaryColourAsync(colour == UserSettings.DefaultPrimaryColour ? null : colour, DisposalToken);
+        await settingsService.SetPrimaryColourAsync(colour == UserSettings.DefaultPrimaryColour ? null : colour);
 
         // Nothing was stored for a read-only user, and loading the page again would take the message that says so with it.
         if (IsReadOnly) return;
@@ -52,7 +52,7 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private async Task SetSeasonAsync((Season Season, bool ReduceMotion) choice)
     {
-        await settingsService.SetSeasonAsync(choice.Season, choice.ReduceMotion, DisposalToken);
+        await settingsService.SetSeasonAsync(choice.Season, choice.ReduceMotion);
 
         if (IsReadOnly) return;
 
@@ -61,7 +61,7 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private async Task SetDensityAsync(Density density)
     {
-        await settingsService.SetDensityAsync(density, DisposalToken);
+        await settingsService.SetDensityAsync(density);
 
         if (IsReadOnly) return;
 

@@ -104,7 +104,7 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     {
         if (target is null) return;
 
-        await projectService.MoveAsync(Project.Id, target.Id, DisposalToken);
+        await projectService.MoveAsync(Project.Id, target.Id);
     }
 
     private void ToggleAdding()
@@ -124,14 +124,14 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
     {
         if (string.IsNullOrWhiteSpace(_newText)) return;
 
-        await itemService.CaptureAsync(_newText, Project.Id, DisposalToken);
+        await itemService.CaptureAsync(_newText, Project.Id);
         _newText = "";
     }
 
     // A ticked item stays where it is until the cards are next loaded, so a wrong tick is easy to undo.
     private async Task ToggleDoneAsync(Item item)
     {
-        await itemService.SetDoneAsync(item.Id, !item.IsDone, DisposalToken);
+        await itemService.SetDoneAsync(item.Id, !item.IsDone);
 
         // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
         if (IsReadOnly)
@@ -145,7 +145,7 @@ public partial class ProjectCard(ItemService itemService, ProjectService project
 
     private async Task ArchiveAsync(Item item)
     {
-        await itemService.SetArchivedAsync(item.Id, true, DisposalToken);
+        await itemService.SetArchivedAsync(item.Id, true);
         await OnItemsChanged.InvokeAsync();
     }
 

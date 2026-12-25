@@ -79,14 +79,14 @@ public partial class ItemListBar(ItemService itemService, IJSRuntime js) : Cance
 
     private async Task SetDoneAsync(bool isDone)
     {
-        await itemService.SetDoneAsync(Ids(), isDone, DisposalToken);
+        await itemService.SetDoneAsync(Ids(), isDone);
         await OnItemsChanged.InvokeAsync();
     }
 
     // Archived rows leave the list, or come back to theirs, so nothing stays selected.
     private async Task SetArchivedAsync(bool isArchived)
     {
-        await itemService.SetArchivedAsync(Ids(), isArchived, DisposalToken);
+        await itemService.SetArchivedAsync(Ids(), isArchived);
         SelectedIds.Clear();
 
         await OnItemsChanged.InvokeAsync();
@@ -94,7 +94,7 @@ public partial class ItemListBar(ItemService itemService, IJSRuntime js) : Cance
 
     private async Task AddToProjectAsync(Project project)
     {
-        await itemService.AddToProjectAsync(Ids(), project.Id, DisposalToken);
+        await itemService.AddToProjectAsync(Ids(), project.Id);
         await OnItemsChanged.InvokeAsync();
     }
 

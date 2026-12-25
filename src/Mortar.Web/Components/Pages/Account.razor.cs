@@ -47,7 +47,7 @@ public partial class Account(AccountService accountService, ItemTransferService 
             await using var stream = file.OpenReadStream(MaxFileSize, DisposalToken);
             using var reader = new StreamReader(stream);
 
-            return await transferService.ImportAsync(await reader.ReadToEndAsync(DisposalToken), DisposalToken);
+            return await transferService.ImportAsync(await reader.ReadToEndAsync(DisposalToken));
         }
         catch (IOException)
         {
@@ -67,7 +67,7 @@ public partial class Account(AccountService accountService, ItemTransferService 
 
     private async Task DeleteDataAsync()
     {
-        await accountService.DeleteDataAsync(DisposalToken);
+        await accountService.DeleteDataAsync();
 
         _asking = null;
         _isDataDeleted = true;
@@ -75,7 +75,7 @@ public partial class Account(AccountService accountService, ItemTransferService 
 
     private async Task DeleteAccountAsync()
     {
-        var isDeleted = await accountService.DeleteAccountAsync(DisposalToken);
+        var isDeleted = await accountService.DeleteAccountAsync();
         _asking = null;
 
         if (!isDeleted) return;

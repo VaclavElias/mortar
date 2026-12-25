@@ -31,10 +31,10 @@ public partial class ProjectHeader(ProjectService projectService) : CancellableC
     {
         if (string.IsNullOrWhiteSpace(_newName)) return;
 
-        await projectService.RenameAsync(Project.Id, _newName, DisposalToken);
+        await projectService.RenameAsync(Project.Id, _newName);
         ShowRename(false);
     }
 
     // The project is gone after this, and the page leaves for the inbox.
-    private Task DeleteAsync() => projectService.DeleteAsync(Project.Id, DisposalToken);
+    private Task DeleteAsync() => projectService.DeleteAsync(Project.Id);
 }

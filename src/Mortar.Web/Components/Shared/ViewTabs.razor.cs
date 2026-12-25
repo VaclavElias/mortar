@@ -42,8 +42,11 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
 
     private async Task AddAsync(string name)
     {
-        var view = await viewService.CreateAsync(name, DisposalToken);
+        var view = await viewService.CreateAsync(name);
         ShowNameBox(null);
+
+        // Whoever went to another page in the meantime stays there.
+        if (DisposalToken.IsCancellationRequested) return;
 
         navigation.NavigateTo($"cards/{view.Id}");
     }
@@ -52,7 +55,7 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
     {
         if (View is null) return;
 
-        await viewService.RenameAsync(View.Id, name, DisposalToken);
+        await viewService.RenameAsync(View.Id, name);
         ShowNameBox(null);
     }
 
@@ -61,13 +64,13 @@ public partial class ViewTabs(ViewService viewService, NavigationManager navigat
     {
         if (View is null) return;
 
-        await viewService.DeleteAsync(View.Id, DisposalToken);
+        await viewService.DeleteAsync(View.Id);
     }
 
     private async Task ToggleProjectAsync(Project project, bool isIn)
     {
         if (View is null) return;
 
-        await viewService.SetProjectAsync(View.Id, project.Id, !isIn, DisposalToken);
+        await viewService.SetProjectAsync(View.Id, project.Id, !isIn);
     }
 }

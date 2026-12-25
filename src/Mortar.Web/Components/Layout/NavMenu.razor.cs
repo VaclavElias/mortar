@@ -65,7 +65,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task AddProjectAsync(string name)
     {
-        var project = await projectService.CreateAsync(name, DisposalToken);
+        var project = await projectService.CreateAsync(name);
         _isAddingProject = false;
 
         navigation.NavigateTo($"projects/{project.Id}");
@@ -73,20 +73,20 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task RenameProjectAsync(Project project, string name)
     {
-        await projectService.RenameAsync(project.Id, name, DisposalToken);
+        await projectService.RenameAsync(project.Id, name);
         CloseRow();
     }
 
     // A page that shows the deleted project or view leaves by itself when it hears of the change.
     private async Task DeleteProjectAsync(Project project)
     {
-        await projectService.DeleteAsync(project.Id, DisposalToken);
+        await projectService.DeleteAsync(project.Id);
         CloseRow();
     }
 
     private async Task AddViewAsync(string name)
     {
-        var view = await viewService.CreateAsync(name, DisposalToken);
+        var view = await viewService.CreateAsync(name);
         _isAddingView = false;
 
         navigation.NavigateTo($"cards/{view.Id}");
@@ -94,13 +94,13 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
 
     private async Task RenameViewAsync(View view, string name)
     {
-        await viewService.RenameAsync(view.Id, name, DisposalToken);
+        await viewService.RenameAsync(view.Id, name);
         CloseRow();
     }
 
     private async Task DeleteViewAsync(View view)
     {
-        await viewService.DeleteAsync(view.Id, DisposalToken);
+        await viewService.DeleteAsync(view.Id);
         CloseRow();
     }
 

@@ -71,7 +71,7 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
 
     private async Task ToggleDoneAsync()
     {
-        await itemService.SetDoneAsync(Item.Id, !Item.IsDone, DisposalToken);
+        await itemService.SetDoneAsync(Item.Id, !Item.IsDone);
 
         // Nothing was stored for a read-only user, and the browser has drawn the tick already: a new key draws the box again.
         if (IsReadOnly)
@@ -85,25 +85,25 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
 
     private async Task ToggleStarredAsync()
     {
-        await itemService.SetStarredAsync(Item.Id, !Item.IsStarred, DisposalToken);
+        await itemService.SetStarredAsync(Item.Id, !Item.IsStarred);
         await OnChanged.InvokeAsync();
     }
 
     private async Task ToggleArchivedAsync()
     {
-        await itemService.SetArchivedAsync(Item.Id, !Item.IsArchived, DisposalToken);
+        await itemService.SetArchivedAsync(Item.Id, !Item.IsArchived);
         await OnChanged.InvokeAsync();
     }
 
     private async Task SetInProjectAsync(Project project, bool isIn)
     {
-        await itemService.SetInProjectAsync(Item.Id, project.Id, isIn, DisposalToken);
+        await itemService.SetInProjectAsync(Item.Id, project.Id, isIn);
         await OnChanged.InvokeAsync();
     }
 
     private async Task SetLabelAsync(Label label, bool isOn)
     {
-        await itemService.SetLabelAsync(Item.Id, label.Id, isOn, DisposalToken);
+        await itemService.SetLabelAsync(Item.Id, label.Id, isOn);
         await OnChanged.InvokeAsync();
     }
 }

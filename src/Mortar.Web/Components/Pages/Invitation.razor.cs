@@ -28,14 +28,18 @@ public partial class Invitation(SharingService sharingService, NavigationManager
     }
 
     // A second click while the first is being stored accepts nothing more. An invitation that stopped working
-    // in the meantime shows as one that does not work.
+    // in the meantime shows as one that does not work, and whoever went to another page stays there.
     private async Task AcceptAsync()
     {
         if (_isAccepting || Token is null) return;
 
         _isAccepting = true;
 
-        if (await sharingService.AcceptAsync(Token, DisposalToken) is { } projectId)
+        var acceptedProjectId = await sharingService.AcceptAsync(Token);
+
+        if (DisposalToken.IsCancellationRequested) return;
+
+        if (acceptedProjectId is { } projectId)
         {
             navigation.NavigateTo($"projects/{projectId}");
             return;

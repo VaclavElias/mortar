@@ -46,14 +46,14 @@ public sealed class LabelDrag(ItemService itemService)
     /// when the item is shown under one, as on a card. A name whose labels differ in colour has none to hand on,
     /// so a label made from it takes the colour of a new label. See <see cref="ItemService.AddLabelByNameAsync"/>.
     /// </summary>
-    public async Task<bool> DropAsync(int itemId, int? projectId, CancellationToken token = default)
+    public async Task<bool> DropAsync(int itemId, int? projectId)
     {
         if (_label is not { } label) return false;
 
         _label = null;
         _overItemId = null;
 
-        await itemService.AddLabelByNameAsync(itemId, label.Name, label.Colour ?? Label.DefaultColour, projectId, token);
+        await itemService.AddLabelByNameAsync(itemId, label.Name, label.Colour ?? Label.DefaultColour, projectId);
         Ended?.Invoke();
 
         return true;

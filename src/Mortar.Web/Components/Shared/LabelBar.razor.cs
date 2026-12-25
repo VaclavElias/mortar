@@ -83,7 +83,7 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
 
     private async Task AddAsync(string name)
     {
-        await labelService.CreateAsync(ProjectId, name, Label.DefaultColour, DisposalToken);
+        await labelService.CreateAsync(ProjectId, name, Label.DefaultColour);
 
         _message = null;
         _addedCount++;
@@ -91,7 +91,7 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
 
     private async Task RenameAsync(Label label, string name)
     {
-        if (!await labelService.RenameAsync(label.Id, name, DisposalToken))
+        if (!await labelService.RenameAsync(label.Id, name))
         {
             _message = $"There is already a label \"{name.Trim()}\" here.";
             return;
@@ -103,12 +103,12 @@ public partial class LabelBar(LabelService labelService) : CancellableComponent
     // The picker has no "no colour" here, so it always hands over one.
     private async Task SetColourAsync(Label label, Colour? colour)
     {
-        if (colour is { } chosen) await labelService.SetColourAsync(label.Id, chosen, DisposalToken);
+        if (colour is { } chosen) await labelService.SetColourAsync(label.Id, chosen);
     }
 
     private async Task DeleteAsync(Label label)
     {
-        await labelService.DeleteAsync(label.Id, DisposalToken);
+        await labelService.DeleteAsync(label.Id);
         CloseRow();
     }
 }
