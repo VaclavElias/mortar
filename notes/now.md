@@ -10,8 +10,8 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ Notes typed and not saved are stored when the browser's Back takes the dialog away (0.2.2.2), ready for review.
-- ⏸ To decide: the plan for M3, [plans/m3-rework.md](plans/m3-rework.md). Its proposed decisions R1 to R11 change the database and what you see; nothing is built before you agree.
+- ⏸ To decide: the go-ahead for M3 as merged, [plans/m3-rework.md](plans/m3-rework.md). The plan of 2026-12-25 and the feedback on it are one page now, in ten steps. The six directions are agreed; the design, the order and the conversion of the database are yours to accept, and nothing is built. Its section "Where the merge departs from the feedback" lists what I changed, each for you to overrule.
+- ⏸ To decide: [plans/m3-rework-feedback.md](plans/m3-rework-feedback.md) is taken in whole by the plan and can be deleted. I did not make it, so I left it.
 
 ## 1. Roadmap
 
@@ -49,13 +49,18 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ A project's colour in the sidebar (2026-12-25).
     - ✅ Added after it, by your request: filters in the search (2026-12-25).
     - ✅ Added after it, by your request: a title and its notes typed in one line (2026-12-25).
-- ⏸ **M3, cards you arrange and refactoring round 3** - proposed 2026-12-25 → [plans/m3-rework.md](plans/m3-rework.md); the masonry card wall is dropped by your decision:
-    - ⬜ Step 1, every card stays in the column and the place you give it, for each number of columns.
-    - ⬜ Step 2, one rule for who sees and changes a project.
-    - ⬜ Step 3, when an item was done and archived, deleting one, and only the changed field stored.
-    - ⬜ Step 4, one filter behind every list, and saved searches.
-    - ⬜ Step 5, pages that hear of every change, and services that can work for a sync.
-    - ⬜ Step 6, the instruction file cut down.
+- ⏸ **M3, cards you arrange and refactoring round 3** - proposed 2026-12-25, merged with its feedback the same day → [plans/m3-rework.md](plans/m3-rework.md); the six directions are agreed and the masonry card wall stays dropped:
+    - ⬜ Step 1, edits protected: notes are not overwritten, a conflict is shown, "Saved" is true.
+    - ⬜ Step 2, tests that upgrade a database and run two changes at once.
+    - ⬜ Step 3, the board holds each item once, so a tick shows on every card.
+    - ⬜ Step 4, every card stays in the column and the place you give it, for each number of columns.
+    - ⬜ Step 5, read models for the lists and the dialog, and the caller set at the edge.
+    - ⬜ Step 6, an item's place in a project and its labels there, kept by the database.
+    - ⬜ Step 7, when an item was done and archived, and deleting one.
+    - ⬜ Step 8, saved searches.
+    - ⬜ Step 9, a page takes a change in place.
+    - ⬜ Step 10, the instruction file cut down; can move earlier.
+    - 💡 Later, with a plan of its own: telling a page of a change made in another tab or by somebody else.
 - ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
@@ -82,7 +87,8 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-25 - Notes typed and left with Back are stored (0.2.2.2), built and waiting for review. `ItemDialog` stores its title and notes when it is taken away with its page, not only when it closes. The build had no warnings, all 286 tests passed (none is new: the dialog has no test of its own) and NDepend showed ND1407 alone. Checked in the browser: notes typed with the box still in use, then Back, and the same with another address loaded in the tab, were both stored, with no error. Not checked: a lost connection with the dialog open, Firefox and Safari.
+- 2026-12-25 - M3 feedback drafted separately from the current plan. The links, file formatting and unchanged original plan were checked. No application or database changes.
+- 2026-12-25 - Notes typed and left with Back are stored (0.2.2.2). `ItemDialog` stores its title and notes when it is taken away with its page, not only when it closes.
 - 2026-12-25 - A change outlives its page (0.2.2.1). A component passes its `DisposalToken` only to what loads; the 59 calls that change something, and the import, take none, so leaving a page stops its loading and nothing else. What follows a change looks first whether the page is still there: a new view, leaving a project and accepting an invitation do not pull the user back, and a dialog that is gone is not closed again. `CancellableComponent` drops only a cancelled query (`DatabaseErrors.IsCancelledQuery`) and no other error of the database, so a change that failed does not pass unnoticed.
 - 2026-12-25 - A title and its notes in one line, and an ended circuit (0.2.2.0). In every add box `Plot improvements: - Add a dropdown - Check the names` makes an item with a list in its notes, and `[]` or `[x]` in place of the dashes a checklist (`CapturedText`); a line under the box says what will be added (`CaptureHint`). The circuit ended when a page was left while its query ran: SqlClient can report the cancelled query as a `SqlException`, and Blazor ignores only a cancelled task. `CancellableComponent` now drops such an error of a component that is gone, for its loading and for its events.
 - 2026-12-25 - Filters in the search (0.2.1.0). `SearchQuery` writes and reads `label:to-do`, `project:the-cabin`, `in:inbox`, `in:archive` and `is:starred`; `SearchBox` came out of `MainLayout` and holds the filter of a label's, a project's, the starred and the archive page, so that typing on narrows it; "/" goes to the box, and a search that was sent gives the keys back to the list. A filter finds what its page shows, so not the archived items unless `in:archive` stands beside it; words alone search the archive as before.
