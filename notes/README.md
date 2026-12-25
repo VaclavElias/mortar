@@ -13,6 +13,7 @@ Links run one way, from here outwards: source code and the README do not cite a 
 | [`plans/foundation.md`](plans/foundation.md) | The concept, the domain model and the numbered decisions | Until the first milestones are built |
 | [`plans/welcome-and-demo.md`](plans/welcome-and-demo.md) | The welcome page and the read-only demo, landed: what stayed open, what was not checked and the settled questions | Until its open points are closed or moved |
 | [`plans/seasons.md`](plans/seasons.md) | The park on the welcome page and in the shell, and the choice of season and motion | Until the maintainer has reviewed the work |
+| [`plans/m3-rework.md`](plans/m3-rework.md) | M3, proposed: cards that stay where they are put, and refactoring round 3 with what the review of the code found | Until its steps are built |
 | [`plans/m1-items.md`](plans/m1-items.md) | M1, landed: what stayed open, what was not checked, the refactors and the settled questions | Until its open points are closed or moved |
 
 ## How to use them

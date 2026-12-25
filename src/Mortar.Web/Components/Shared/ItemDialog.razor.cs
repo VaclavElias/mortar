@@ -6,7 +6,7 @@ namespace Mortar.Web.Components.Shared;
 /// One item in a dialog, to read and to change. Whoever shows it gives the item's id, takes the dialog away
 /// when <see cref="OnClosed"/> is raised and reloads what it lists.
 /// </summary>
-public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent
+public partial class ItemDialog(ItemService itemService, ProjectService projectService, LabelService labelService) : CancellableComponent, IAsyncDisposable
 {
     private ModalDialog? _dialog;
     private ElementReference _saveButton;
@@ -48,6 +48,15 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         _body = _item?.Body ?? "";
         _isPreview = _body.Length > 0 || !CanEdit;
         _isLoaded = true;
+    }
+
+    // The page can be left with the dialog open, by the browser's Back: what is typed is stored then too.
+    // After an ordinary close it is stored already, and this does nothing.
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+
+        await SaveTextAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

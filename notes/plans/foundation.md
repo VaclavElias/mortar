@@ -9,7 +9,7 @@ One item, many contexts. An item ("renew the car insurance", "fix the login bug"
 - A **project** is a container: it has an owner and members, can be shared, and can be linked to an external source (a GitHub repository, an Azure DevOps project).
 - The **inbox** is a project too: every user has one, it cannot be deleted or shared, and a new item lands in it. An item therefore always belongs to at least one project.
 - A **label** belongs to a project. A new project starts with a default set, as a GitHub repository does. An item in two projects can carry labels of both.
-- A **saved view** is a filter with a layout. The list and the card wall are two layouts of the same query.
+- A **saved view** is a filter with a layout. The list and the card wall are two layouts of the same query. (The card wall was dropped on 2026-12-25; [m3-rework.md](m3-rework.md) proposes saved searches in place of saved views.)
 
 ## Domain model
 

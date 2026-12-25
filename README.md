@@ -5,7 +5,7 @@ Mortar is an open-source app for managing everything you're working on - persona
 Most tools force each task into a single project. Mortar doesn't: an item lives once and can belong to as many projects as it needs, the same way a Gmail message can carry several labels.
 
 > [!NOTE]
-> Mortar is early in its development. The core works for one person; sharing and sync are not built yet, and breaking changes still happen.
+> Mortar is early in its development. The core works, sharing included; sync is not built yet, and breaking changes still happen.
 
 ## What works today
 
@@ -16,15 +16,15 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 - Keyboard shortcuts - J and K through a list, a letter for each action, and ? for all of them
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
 - Cards - every project as a card of its items, grouped into views and in an order of your own, with drag and drop between projects
+- Sharing - invite others to a project by a link, to edit or only to look
 - Colours - thirteen to pick from, one per project and per label, a main colour of your own, and light and dark
 - Seasons - preview the park with the leaf on the welcome page. In your account menu, follow the calendar, pick a season, turn off motion or hide the artwork
 - A read-only demo - look round a filled-in Mortar without an account
 
 ## Planned
 
-- Card wall - see your items as a masonry wall of cards, with saved views
-- Capture from any page, and an order of your own for the projects
-- Sharing - invite others to individual projects
+- Cards that stay in the column where you put them, for each number of columns
+- Saved searches
 - Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
 
 ## Run it

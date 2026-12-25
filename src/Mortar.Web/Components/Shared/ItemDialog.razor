@@ -1,7 +1,7 @@
 @* One item in a dialog: its title, its notes as Markdown, its projects and its labels. An item of a project shared
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
-   which then shows the notes as they read and leaves the dialog open, and when the dialog closes. Ctrl+Enter in the notes is "Save".
+   which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save".
    The row above the notes says whether they are stored. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
