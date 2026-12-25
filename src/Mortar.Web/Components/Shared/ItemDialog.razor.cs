@@ -40,7 +40,7 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         ? creator.DisplayName
         : null;
 
-    // What the line beside "Save" says of the notes. "Saved" is said only after a save that stored something.
+    // What the line above the notes says of them, beside the button. "Saved" is said only after a save that stored something.
     private string NotesStatus => _draft switch
     {
         { Body.Conflicting: not null } => "Not saved: changed elsewhere",
@@ -149,9 +149,9 @@ public partial class ItemDialog(ItemService itemService, ProjectService projectS
         if (item is not null) _draft?.See(item.Title, item.Body);
     }
 
-    // "Save" stores the text and shows the notes as they read, and "Edit" brings the box back. With no notes
-    // there is nothing to show, so the box stays, as it does while the notes are not stored: after a conflict,
-    // or without access.
+    // "Save" stores the text and shows the notes as they read, as "Preview" does when all of it is stored
+    // already, and "Edit" brings the box back. With no notes there is nothing to show, so the box stays, as it
+    // does while the notes are not stored: after a conflict, or without access.
     private async Task TogglePreviewAsync()
     {
         await SaveTextAsync();

@@ -1,8 +1,8 @@
 @* One item in a dialog: its title, its notes as Markdown, its projects and its labels. An item of a project shared
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
-   which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save".
-   The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
+   which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save",
+   and in the title it is "Done", which stores both and closes the dialog. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
    elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
@@ -15,7 +15,8 @@
             @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
             <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
 
-            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" />
+            @* Ctrl+Enter, or Cmd+Enter, presses "Done", by name as in the notes: what is typed is stored as the dialog closes. *@
+            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('dialog').querySelector('[data-closes-item]')?.click(); }" />
 
             <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
@@ -55,11 +56,21 @@
 
                     @if (CanEdit)
                     {
-                        @* The line is always there, empty or not, so that a screen reader hears it change. "Save" and "Edit" are one
-                           button: the press that takes the focus off the box stores the text and draws this row again, and a button
-                           that was replaced meanwhile would not get the click. *@
+                        // The button says what a press does. "Save" only while the box holds something that is not stored;
+                        // with everything stored it shows the notes as they read, "Preview"; and beside an empty box
+                        // with nothing to store there is no button, there being nothing to save or to show.
+                        var isSave = !_isPreview && draft.Body.IsEdited;
+                        var hasButton = _isPreview || isSave || draft.Body.Current.Length > 0;
+
+                        @* The line is always there, empty or not, so that a screen reader hears it change. "Save", "Preview" and
+                           "Edit" are one button: the press that takes the focus off the box stores the text and draws this row
+                           again, and a button that was replaced meanwhile would not get the click. *@
                         <span class="ms-auto fs-xs @(draft.Body.IsEdited ? "fg-3" : "fg-success")" role="status">@NotesStatus</span>
-                        <button type="button" class="@(_isPreview ? "btn-text theme-secondary" : "btn-solid theme-primary") btn-xs" title="@(_isPreview ? null : "Save (Ctrl+Enter)")" data-saves-notes @ref="_saveButton" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : "Save")</button>
+
+                        if (hasButton)
+                        {
+                            <button type="button" class="@(isSave ? "btn-solid theme-primary" : "btn-text theme-secondary") btn-xs" title="@(_isPreview ? null : isSave ? "Save (Ctrl+Enter)" : "Show the notes as they read (Ctrl+Enter)")" data-saves-notes @ref="_saveButton" @onclick="TogglePreviewAsync">@(_isPreview ? "Edit" : isSave ? "Save" : "Preview")</button>
+                        }
                     }
                 </div>
 
@@ -74,8 +85,8 @@
                 }
                 else
                 {
-                    @* Ctrl+Enter, or Cmd+Enter, presses "Save". The browser does it by name: a handler of Blazor's would be told
-                       of every key typed, and cannot keep one key alone from writing a line break. *@
+                    @* Ctrl+Enter, or Cmd+Enter, presses the button above, "Save" or "Preview". The browser does it by name: a handler
+                       of Blazor's would be told of every key typed, and cannot keep one key alone from writing a line break. *@
                     <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="draft.Body.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
                 }
             </section>
@@ -130,7 +141,7 @@
         <div class="dialog-footer justify-content-between">
             <span class="fs-sm fg-3">Added @(AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
 
-            <button type="button" class="btn-solid theme-primary" @onclick="CloseAsync">Done</button>
+            <button type="button" class="btn-solid theme-primary" data-closes-item @onclick="CloseAsync">Done</button>
         </div>
     }
     else if (_isLoaded)
