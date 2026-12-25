@@ -8,7 +8,8 @@ namespace Mortar.Tests.Database;
 /// change and, as the work, a second change made through other services: the second is then stored after the first
 /// has read and before it writes, which two tasks started together would do only by chance. The work is awaited,
 /// so it has to be one that can finish before the first change writes: one that waits for a lock the first
-/// change holds would wait for ever.
+/// change holds would wait for ever. Such a change is started in the work and awaited by the test afterwards,
+/// the work going on once the change waits (<see cref="DatabaseFixture.WaitUntilBlockedAsync"/>).
 /// </summary>
 /// <param name="isMatch">Says of a command's text whether it is the one to wait for.</param>
 /// <param name="work">What to do before the command goes.</param>
@@ -31,6 +32,12 @@ public sealed class BeforeCommand(Func<string, bool> isMatch, Func<Task> work, i
     /// </summary>
     public static Func<string, bool> InsertsInto(string table) =>
         commandText => commandText.Contains("INSERT", StringComparison.Ordinal) && commandText.Contains($"[{table}]", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A command with a delete in it that names the table: rows taken from there, by one statement or among the writes of one save.
+    /// </summary>
+    public static Func<string, bool> DeletesFrom(string table) =>
+        commandText => commandText.Contains("DELETE", StringComparison.Ordinal) && commandText.Contains($"[{table}]", StringComparison.Ordinal);
 
     public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {

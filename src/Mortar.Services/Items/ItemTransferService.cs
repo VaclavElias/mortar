@@ -37,12 +37,12 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         var items = await context.Items
             .AsNoTracking()
             .Where(item => item.OwnerId == userId)
-            .WithProjectsAndLabelsFor(userId)
+            .WithPlacesFor(userId)
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.Id)
             .ToListAsync(token);
 
-        return Csv.Write(items.Select(RowOf).Prepend(_columns));
+        return Csv.Write(items.Select(item => RowOf(item.ToSummary(userId))).Prepend(_columns));
     }
 
     /// <summary>
@@ -72,8 +72,11 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
         // The user's own projects, the inbox among them: an imported item goes to no project of somebody else.
-        var projects = await context.Projects.Where(project => project.OwnerId == userId).Include(project => project.Labels).ToListAsync(token);
+        // They are read locked, so that none is deleted while items are added to it.
+        var projects = await context.LockedProjectsOf(userId).Include(project => project.Labels).ToListAsync(token);
         var import = new Import(context, projects, userId, timeProvider.GetUtcNow().UtcDateTime);
 
         for (var index = 1; index < rows.Count; index++)
@@ -82,6 +85,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         }
 
         await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
         if (import.ItemCount > 0)
         {
@@ -92,13 +96,14 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         return new ImportResult(import.ItemCount, import.ProjectCount, import.Problems);
     }
 
-    private static string[] RowOf(Item item) =>
+    // An item's own row is read through its summary, which names its projects and its labels as the user sees them.
+    private static string[] RowOf(ItemSummary item) =>
     [
         item.Title,
         item.Body,
         item.IsDone ? Yes : "",
         item.IsArchived ? Yes : "",
-        item.Stars.Count > 0 ? Yes : "",
+        item.IsStarred ? Yes : "",
         string.Join("; ", item.Projects.Where(project => !project.IsInbox).Select(project => project.Name).Order()),
         string.Join("; ", item.Labels.Select(label => label.Name).Distinct().Order()),
         item.CreatedAt.ToString(CreatedFormat, CultureInfo.InvariantCulture)
@@ -146,7 +151,6 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
                 return;
             }
 
-            var places = PlacesOf(row);
             var item = new Item
             {
                 OwnerId = _userId,
@@ -159,8 +163,9 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
                 UpdatedAt = _now
             };
 
-            item.Projects.AddRange(places);
-            item.Labels.AddRange(LabelsOf(row, places));
+            // The projects the row names, or the inbox when it names none.
+            var places = ItemPlaces.Place(item, ProjectsOf(row), _projects.Single(project => project.IsInbox));
+            PutLabelsOn(item, row, places);
 
             if (row.Says(Starred)) item.Stars.Add(new ItemStar { UserId = _userId });
 
@@ -179,8 +184,8 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
             return null;
         }
 
-        // The projects the row names, made where the user has none of that name; the inbox when it names none.
-        private List<Project> PlacesOf(Row row)
+        // The projects the row names, made where the user has none of that name.
+        private List<Project> ProjectsOf(Row row)
         {
             var places = new List<Project>();
 
@@ -201,29 +206,29 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
                 places.Add(project);
             }
 
-            return places.Count > 0 ? places : [_projects.Single(project => project.IsInbox)];
+            return places;
         }
 
-        // A label is one of the item's projects': the first of them that has the name, or a new one in the first.
-        private static List<Label> LabelsOf(Row row, List<Project> places)
+        // A label is one of the item's projects', and goes on the item there: in the first of them that has the
+        // name, or as a new label in the first.
+        private static void PutLabelsOn(Item item, Row row, List<Project> places)
         {
-            var labels = new List<Label>();
-
             foreach (var name in row.Names(Labels).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                var label = places.SelectMany(project => project.Labels).FirstOrDefault(label => label.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                var project = places.Find(project => project.Labels.Exists(label => IsNamed(label, name))) ?? places[0];
+                var label = project.Labels.Find(label => IsNamed(label, name));
 
                 if (label is null)
                 {
                     label = new Label { Name = name, Colour = Label.DefaultColour };
-                    places[0].Labels.Add(label);
+                    project.Labels.Add(label);
                 }
 
-                labels.Add(label);
+                ItemPlaces.PutOn(item, project, label);
             }
-
-            return labels;
         }
+
+        private static bool IsNamed(Label label, string name) => label.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
 
         // The time the file gives, when it is one and not in the future; otherwise now.
         private DateTime CreatedOf(Row row) =>

@@ -37,11 +37,12 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var urgent = (await services.GetRequiredService<LabelService>().GetLabelsAsync(token)).Single(label => label.ProjectId == house.Id && label.Name == "urgent");
         var labelled = await itemService.CaptureAsync("Fix the gutter", house.Id, token);
         var plain = await itemService.CaptureAsync("Paint the fence", house.Id, token);
-        await itemService.SetLabelAsync(labelled.Id, urgent.Id, true, token);
+        await placementService.SetLabelAsync(labelled.Id, urgent.Id, true, token);
 
         var board = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
 
@@ -57,6 +58,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var labelService = services.GetRequiredService<LabelService>();
         var projectService = services.GetRequiredService<ProjectService>();
@@ -67,9 +69,9 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         var red = labels.Single(label => label.ProjectId == homeDiy.Id && label.Name == "urgent");
         await labelService.SetColourAsync(blue.Id, Colour.River, token);
         var paint = await itemService.CaptureAsync("Buy white paint", shopping.Id, token);
-        await itemService.SetInProjectAsync(paint.Id, homeDiy.Id, true, token);
-        await itemService.SetLabelAsync(paint.Id, blue.Id, true, token);
-        await itemService.SetLabelAsync(paint.Id, red.Id, true, token);
+        await placementService.SetInProjectAsync(paint.Id, homeDiy.Id, true, token);
+        await placementService.SetLabelAsync(paint.Id, blue.Id, true, token);
+        await placementService.SetLabelAsync(paint.Id, red.Id, true, token);
         var queries = services.GetRequiredService<BoardQueries>();
 
         var board = await queries.GetAsync(null, token);

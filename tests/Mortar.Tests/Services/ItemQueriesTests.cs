@@ -83,6 +83,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var project = await services.GetRequiredService<ProjectService>().CreateAsync("Plot improvements", token);
         var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "To Do", Colour.Sky, token);
@@ -94,7 +95,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
 
         foreach (var item in new[] { fence, gate, archived })
         {
-            await itemService.SetLabelAsync(item.Id, label.Id, true, token);
+            await placementService.SetLabelAsync(item.Id, label.Id, true, token);
         }
 
         await itemService.SetArchivedAsync(archived.Id, true, token);
@@ -123,6 +124,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
@@ -139,7 +141,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
 
         foreach (var item in new[] { open, starred, done, archived })
         {
-            await itemService.SetLabelAsync(item.Id, idea.Id, true, token);
+            await placementService.SetLabelAsync(item.Id, idea.Id, true, token);
         }
 
         await itemService.SetStarredAsync(starred.Id, true, token);
@@ -166,17 +168,18 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
         var labels = await services.GetRequiredService<LabelService>().GetLabelsAsync(token);
         var shared = await itemService.CaptureAsync("In both", house.Id, token);
         var single = await itemService.CaptureAsync("In the garden", garden.Id, token);
-        await itemService.SetInProjectAsync(shared.Id, garden.Id, true, token);
+        await placementService.SetInProjectAsync(shared.Id, garden.Id, true, token);
 
-        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == house.Id && label.Name == "urgent").Id, true, token);
-        await itemService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
-        await itemService.SetLabelAsync(single.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
+        await placementService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == house.Id && label.Name == "urgent").Id, true, token);
+        await placementService.SetLabelAsync(shared.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
+        await placementService.SetLabelAsync(single.Id, labels.Single(label => label.ProjectId == garden.Id && label.Name == "urgent").Id, true, token);
 
         var counts = await itemQueries.GetOpenCountsAsync(token);
 
@@ -195,6 +198,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         await using var ownerDisposal = owner;
         await using var memberDisposal = member;
         var ownerItems = owner.GetRequiredService<ItemService>();
+        var ownerPlacements = owner.GetRequiredService<ItemPlacementService>();
         var projectService = owner.GetRequiredService<ProjectService>();
         var looked = await projectService.CreateAsync("Looked at", token);
         var edited = await projectService.CreateAsync("Edited", token);
@@ -205,7 +209,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         // One item the member only looks at, and one that an edited project holds too. The owner starred the second.
         var gutter = await ownerItems.CaptureAsync("Fix the gutter", looked.Id, token);
         var paint = await ownerItems.CaptureAsync("Buy white paint", looked.Id, token);
-        await ownerItems.SetInProjectAsync(paint.Id, edited.Id, true, token);
+        await ownerPlacements.SetInProjectAsync(paint.Id, edited.Id, true, token);
         await ownerItems.SetStarredAsync(paint.Id, true, token);
 
         var forOwner = await owner.GetRequiredService<ItemQueries>().GetAsync(paint.Id, token);
@@ -239,6 +243,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var labelService = services.GetRequiredService<LabelService>();
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
         var item = await itemService.CaptureAsync("Fix the gutter", house.Id, token);
@@ -246,7 +251,7 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
         foreach (var name in new[] { "Zinc", "apple", "Mango" })
         {
             var label = await labelService.CreateAsync(house.Id, name, Colour.Sky, token);
-            await itemService.SetLabelAsync(item.Id, label.Id, true, token);
+            await placementService.SetLabelAsync(item.Id, label.Id, true, token);
         }
 
         var listed = (await services.GetRequiredService<ItemQueries>().GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Subject;

@@ -8,7 +8,7 @@ namespace Mortar.Web.Components.Shared;
 /// <see cref="ItemDraft"/>: only what the user edited is stored, a text that was changed elsewhere meanwhile is
 /// shown and not overwritten, and what could not be stored when the dialog goes is kept by <see cref="UnsavedDrafts"/>.
 /// </summary>
-public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
+public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
 {
     private ModalDialog? _dialog;
     private ElementReference _saveButton;
@@ -185,7 +185,7 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
     {
         if (_item is null) return;
 
-        await itemService.SetInProjectAsync(_item.Id, project.Id, !isIn);
+        await placementService.SetInProjectAsync(_item.Id, project.Id, !isIn);
         await ReloadItemAsync();
     }
 
@@ -193,7 +193,7 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
     {
         if (_item is null) return;
 
-        await itemService.SetLabelAsync(_item.Id, label.Id, !isOn);
+        await placementService.SetLabelAsync(_item.Id, label.Id, !isOn);
         await ReloadItemAsync();
     }
 }

@@ -84,7 +84,8 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
     /// <summary>
     /// Deletes a project with its labels and its members, which only its owner does. Its items stay: one that
-    /// belongs to no other project goes back to the inbox. A project that is gone, somebody else's or the inbox is left alone.
+    /// belongs to no other project goes back to the inbox (<see cref="ItemPlaces.MoveOutAsync"/>). A project that
+    /// is gone, somebody else's or the inbox is left alone.
     /// </summary>
     public async Task DeleteAsync(int projectId, CancellationToken token = default)
     {
@@ -92,23 +93,19 @@ public class ProjectService(IDbContextFactory<MortarDbContext> contextFactory, C
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var project = await context.Projects
-            .Include(project => project.Items)
-            .ThenInclude(item => item.Projects)
-            .OwnedBy(userId)
-            .SingleOrDefaultAsync(project => project.Id == projectId, token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        // Read locked, as whoever adds an item to the project reads it: the two wait for each other, so no item
+        // comes to the project between the look at its items and its deletion.
+        var project = await context.LockedProject(projectId).OwnedBy(userId).SingleOrDefaultAsync(token);
 
         if (project is null) return;
 
-        var inbox = await context.Projects.SingleAsync(project => project.OwnerId == userId && project.IsInbox, token);
-
-        foreach (var item in project.Items.Where(item => item.Projects.Count == 1))
-        {
-            item.Projects.Add(inbox);
-        }
+        await ItemPlaces.MoveOutAsync(context, project, timeProvider.GetUtcNow().UtcDateTime, token);
 
         context.Projects.Remove(project);
         await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
         changes.Notify(DataChange.Projects);
     }

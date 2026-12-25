@@ -45,13 +45,14 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Labels ? 1 : 0;
 
         var label = await labelService.CreateAsync(null, "later", Colour.Slate, token);
         var item = await itemService.CaptureAsync("Renew the car insurance", token);
-        await itemService.SetLabelAsync(item.Id, label.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, label.Id, true, token);
 
         var isRenamed = await labelService.RenameAsync(label.Id, "  much later ", token);
         await labelService.SetColourAsync(label.Id, Colour.Park, token);
@@ -117,6 +118,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         await using var services = await database.SignInNewUserAsync(token);
         var labelService = services.GetRequiredService<LabelService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var projectService = services.GetRequiredService<ProjectService>();
         var house = await projectService.CreateAsync("House", token);
@@ -127,26 +129,26 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         var inboxIdea = labels.Single(label => label.Project!.IsInbox && label.Name == "idea");
         var item = await itemService.CaptureAsync("Fix the gutter", token);
 
-        await itemService.SetLabelAsync(item.Id, inboxIdea.Id, true, token);
-        await itemService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, inboxIdea.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
 
         (await itemQueries.GetInboxAsync(token)).Single().Labels.Select(label => label.Id).Should().Equal(inboxIdea.Id);
 
         // Into the house: the inbox's label stays behind, and the house's can go on.
-        await itemService.SetInProjectAsync(item.Id, house.Id, true, token);
-        await itemService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
-        await itemService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
+        await placementService.SetInProjectAsync(item.Id, house.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, houseUrgent.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
 
         (await itemQueries.GetProjectItemsAsync(house.Id, token)).Single().Labels.Select(label => label.Id).Should().Equal(houseUrgent.Id);
         (await itemQueries.GetByLabelAsync("urgent", token)).Should().ContainSingle(listed => listed.Id == item.Id);
         (await itemQueries.GetByLabelAsync("idea", token)).Should().BeEmpty();
 
-        await itemService.MoveToProjectAsync(item.Id, house.Id, work.Id, token);
+        await placementService.MoveToProjectAsync(item.Id, house.Id, work.Id, token);
 
         (await itemQueries.GetProjectItemsAsync(work.Id, token)).Single().Labels.Should().BeEmpty();
 
-        await itemService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
-        await itemService.SetLabelAsync(item.Id, workUrgent.Id, false, token);
+        await placementService.SetLabelAsync(item.Id, workUrgent.Id, true, token);
+        await placementService.SetLabelAsync(item.Id, workUrgent.Id, false, token);
 
         (await itemQueries.GetByLabelAsync("urgent", token)).Should().BeEmpty();
     }

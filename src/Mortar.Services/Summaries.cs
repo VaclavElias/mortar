@@ -22,12 +22,13 @@ internal static class Summaries
     };
 
     /// <summary>
-    /// The item as the user sees it. It must have been loaded with its projects and labels as that user sees
-    /// them (<see cref="Access.WithProjectsAndLabelsFor"/>).
+    /// The item as the user sees it. It must have been loaded with its places as that user sees them
+    /// (<see cref="Access.WithPlacesFor"/>): a place that came without its project, or a label without its
+    /// label, is not shown.
     /// </summary>
     internal static ItemSummary ToSummary(this Item item, int userId)
     {
-        var projects = item.Projects.ConvertAll(project => project.ToSummary(userId));
+        var projects = item.Placements.Select(placement => placement.Project).OfType<Project>().Select(project => project.ToSummary(userId)).ToList();
 
         return new ItemSummary
         {
@@ -41,7 +42,10 @@ internal static class Summaries
             CanChange = item.OwnerId == userId || projects.Exists(project => project.CanEdit),
             CreatedAt = item.CreatedAt,
             Projects = projects,
-            Labels = item.Labels
+            Labels = item.Placements
+                .SelectMany(placement => placement.Labels)
+                .Select(use => use.Label)
+                .OfType<Label>()
                 .OrderBy(label => label.Name, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(label => label.Id)
                 .Select(label => new ItemLabel(label.Id, label.ProjectId, label.Name, label.Colour))

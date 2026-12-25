@@ -10,7 +10,7 @@ namespace Mortar.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(ItemService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService), typeof(CardArrangementService)];
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ItemPlacementService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService), typeof(CardArrangementService)];
 
     // The arrangement the seed's user has, of all the cards in two columns, and one the user has not.
     private static readonly ArrangementKey _arranged = new(null, 2);
@@ -27,11 +27,11 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ItemService.SetStarredAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetStarredAsync(seed.InboxItemId, true, token),
         ["ItemService.SetArchivedAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync(seed.InboxItemId, true, token),
         ["ItemService.SetArchivedAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token),
-        ["ItemService.AddToProjectAsync(IReadOnlyCollection`1, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().AddToProjectAsync([seed.InboxItemId, seed.GardenItemId], seed.ShedId, token),
-        ["ItemService.SetInProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token),
-        ["ItemService.MoveToProjectAsync(Int32, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token),
-        ["ItemService.SetLabelAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token),
-        ["ItemService.AddLabelByNameAsync(Int32, String, Colour, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token),
+        ["ItemPlacementService.AddToProjectAsync(IReadOnlyCollection`1, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().AddToProjectAsync([seed.InboxItemId, seed.GardenItemId], seed.ShedId, token),
+        ["ItemPlacementService.SetInProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token),
+        ["ItemPlacementService.MoveToProjectAsync(Int32, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token),
+        ["ItemPlacementService.SetLabelAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token),
+        ["ItemPlacementService.AddLabelByNameAsync(Int32, String, Colour, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token),
         ["ProjectService.CreateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<ProjectService>().CreateAsync("New", token),
         ["ProjectService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().RenameAsync(seed.GardenId, "Changed", token),
         ["ProjectService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ProjectService>().SetColourAsync(seed.GardenId, Colour.Sky, token),
@@ -145,18 +145,19 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var seed = await SeedAsync(token);
         await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
 
         (await itemService.SetDoneAsync(seed.InboxItemId, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.ReadOnly, seed.InboxItemId));
         (await itemService.SetStarredAsync(seed.InboxItemId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
         (await itemService.SetArchivedAsync(seed.InboxItemId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
-        (await itemService.SetInProjectAsync(seed.InboxItemId, seed.GardenId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
-        (await itemService.SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token)).Should().Be(ChangeOutcome.ReadOnly);
-        (await itemService.MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token)).Should().Be(ChangeOutcome.ReadOnly);
-        (await itemService.SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
-        (await itemService.AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await placementService.SetInProjectAsync(seed.InboxItemId, seed.GardenId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await placementService.SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await placementService.MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await placementService.SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
+        (await placementService.AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token)).Should().Be(ChangeOutcome.ReadOnly);
         (await itemService.SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
         (await itemService.SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
-        (await itemService.AddToProjectAsync([seed.InboxItemId], seed.ShedId, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
+        (await placementService.AddToProjectAsync([seed.InboxItemId], seed.ShedId, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
     }
 
     [Fact]
@@ -231,7 +232,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         var user = await context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, token);
         var projects = await context.Projects.AsNoTracking().Include(project => project.Labels).Where(project => project.OwnerId == userId).OrderBy(project => project.Id).ToListAsync(token);
-        var items = await context.Items.AsNoTracking().Include(item => item.Projects).Include(item => item.Labels).Include(item => item.Stars).AsSplitQuery().Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
+        var items = await context.Items.AsNoTracking().Include(item => item.Placements).ThenInclude(placement => placement.Labels).Include(item => item.Stars).AsSplitQuery().Where(item => item.OwnerId == userId).OrderBy(item => item.Id).ToListAsync(token);
         var views = await context.Views.AsNoTracking().Include(view => view.Projects).Where(view => view.OwnerId == userId).OrderBy(view => view.Id).ToListAsync(token);
         var members = await context.ProjectMembers.AsNoTracking().Where(member => member.UserId == userId || member.Project!.OwnerId == userId).OrderBy(member => member.ProjectId).ThenBy(member => member.UserId).ToListAsync(token);
         var invitationIds = await context.ProjectInvitations.Where(invitation => invitation.Project!.OwnerId == userId).OrderBy(invitation => invitation.Id).Select(invitation => invitation.Id).ToListAsync(token);
@@ -248,8 +249,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         foreach (var item in items)
         {
-            var projectIds = string.Join(", ", item.Projects.Select(project => project.Id).Order());
-            var labelIds = string.Join(", ", item.Labels.Select(label => label.Id).Order());
+            var projectIds = string.Join(", ", item.Placements.Select(placement => placement.ProjectId).Order());
+            var labelIds = string.Join(", ", item.Placements.SelectMany(placement => placement.Labels).Select(use => $"{use.ProjectId}:{use.LabelId}").Order());
             snapshot.AppendLine($"item {item.Id} {item.Title} | {item.Body} | {item.IsDone} {item.Stars.Count} {item.IsArchived} {item.UpdatedAt:O} [{projectIds}] [{labelIds}]");
         }
 

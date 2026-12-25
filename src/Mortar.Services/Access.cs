@@ -46,51 +46,51 @@ internal static class Access
     /// The user's own items and those in a project the user is a member of.
     /// </summary>
     internal static IQueryable<Item> VisibleTo(this IQueryable<Item> items, int userId) =>
-        items.Where(item => item.OwnerId == userId || item.Projects.Any(project => project.Members.Any(member => member.UserId == userId)));
+        items.Where(item => item.OwnerId == userId || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId)));
 
     /// <summary>
     /// The user's own items and those in a project the user is an editor of.
     /// </summary>
     internal static IQueryable<Item> EditableBy(this IQueryable<Item> items, int userId) =>
         items.Where(item => item.OwnerId == userId
-            || item.Projects.Any(project => project.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor)));
+            || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor)));
 
     /// <summary>
     /// The items in a project, which must be one the user has access to: an item a member sees can also be
     /// in a project of its owner's that the member does not see.
     /// </summary>
     internal static IQueryable<Item> InProject(this IQueryable<Item> items, int projectId, int userId) =>
-        items.Where(item => item.Projects.Any(project => project.Id == projectId
-            && (project.OwnerId == userId || project.Members.Any(member => member.UserId == userId))));
+        items.Where(item => item.Placements.Any(placement => placement.ProjectId == projectId
+            && (placement.OwnerId == userId || placement.Project!.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
     /// The items that carry a label of the given name from a project the user has access to.
     /// </summary>
     internal static IQueryable<Item> WithLabelNamed(this IQueryable<Item> items, string labelName, int userId) =>
-        items.Where(item => item.Labels.Any(label => label.Name == labelName
-            && (label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId))));
+        items.Where(item => item.Placements.Any(placement => placement.Labels.Any(use => use.Label!.Name == labelName)
+            && (placement.OwnerId == userId || placement.Project!.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
     /// The items in a project the user has access to whose name is this one with a dash for each space,
     /// as <see cref="SearchQuery"/> writes it.
     /// </summary>
     internal static IQueryable<Item> InProjectWritten(this IQueryable<Item> items, string projectName, int userId) =>
-        items.Where(item => item.Projects.Any(project => !project.IsInbox && project.Name.Replace(" ", "-") == projectName
-            && (project.OwnerId == userId || project.Members.Any(member => member.UserId == userId))));
+        items.Where(item => item.Placements.Any(placement => !placement.Project!.IsInbox && placement.Project.Name.Replace(" ", "-") == projectName
+            && (placement.OwnerId == userId || placement.Project.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
     /// The items that carry a label from a project the user has access to whose name is this one with a dash
     /// for each space, as <see cref="SearchQuery"/> writes it.
     /// </summary>
     internal static IQueryable<Item> WithLabelWritten(this IQueryable<Item> items, string labelName, int userId) =>
-        items.Where(item => item.Labels.Any(label => label.Name.Replace(" ", "-") == labelName
-            && (label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId))));
+        items.Where(item => item.Placements.Any(placement => placement.Labels.Any(use => use.Label!.Name.Replace(" ", "-") == labelName)
+            && (placement.OwnerId == userId || placement.Project!.Members.Any(member => member.UserId == userId))));
 
     /// <summary>
     /// The items in the user's own inbox.
     /// </summary>
     internal static IQueryable<Item> InInboxOf(this IQueryable<Item> items, int userId) =>
-        items.Where(item => item.OwnerId == userId && item.Projects.Any(project => project.IsInbox));
+        items.Where(item => item.OwnerId == userId && item.Placements.Any(placement => placement.Project!.IsInbox));
 
     /// <summary>
     /// The items the user starred. A star is the user's own, so this says nothing of access: start from
@@ -105,18 +105,22 @@ internal static class Access
     internal static IQueryable<ItemStar> OutOfSightOf(this IQueryable<ItemStar> stars, int userId) =>
         stars.Where(star => star.UserId == userId
             && star.Item!.OwnerId != userId
-            && !star.Item.Projects.Any(project => project.Members.Any(member => member.UserId == userId)));
+            && !star.Item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId)));
 
     /// <summary>
-    /// Loads an item's projects and labels as the user sees them: a member gets the shared projects and their labels,
-    /// and nothing of the owner's other projects. Each project comes with the user's own membership, and the item
-    /// with the user's own star: what <see cref="Summaries"/> makes an <see cref="ItemSummary"/> from.
+    /// Loads an item's places as the user sees them, each with its project and the labels put on the item there:
+    /// a member gets the places in the shared projects, and nothing of the owner's other projects. Each project
+    /// comes with the user's own membership, and the item with the user's own star: what <see cref="Summaries"/>
+    /// makes an <see cref="ItemSummary"/> from. Whoever must count every place of an item does not ask this.
     /// </summary>
-    internal static IQueryable<Item> WithProjectsAndLabelsFor(this IQueryable<Item> items, int userId) =>
+    internal static IQueryable<Item> WithPlacesFor(this IQueryable<Item> items, int userId) =>
         items
-            .Include(item => item.Projects.Where(project => project.OwnerId == userId || project.Members.Any(member => member.UserId == userId)))
+            .Include(item => item.Placements.Where(placement => placement.OwnerId == userId || placement.Project!.Members.Any(member => member.UserId == userId)))
+            .ThenInclude(placement => placement.Project!)
             .ThenInclude(project => project.Members.Where(member => member.UserId == userId))
-            .Include(item => item.Labels.Where(label => label.Project!.OwnerId == userId || label.Project.Members.Any(member => member.UserId == userId)))
+            .Include(item => item.Placements)
+            .ThenInclude(placement => placement.Labels)
+            .ThenInclude(use => use.Label)
             .Include(item => item.Stars.Where(star => star.UserId == userId))
             .AsSplitQuery();
 

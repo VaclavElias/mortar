@@ -12,4 +12,10 @@ public static class DatabaseErrors
     /// this way instead of as a cancelled task: a severe error with no number of its own.
     /// </summary>
     public static bool IsCancelledQuery(Exception exception) => exception is SqlException { Number: 0, Class: 11 };
+
+    /// <summary>
+    /// Says whether the database refused a write to keep its rows together: a row that another still points at
+    /// was to be deleted, or one was written that points at none. SQL Server's error 547.
+    /// </summary>
+    internal static bool IsBrokenReference(Exception exception) => exception is SqlException { Number: 547 };
 }

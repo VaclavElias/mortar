@@ -5,7 +5,7 @@ namespace Mortar.Web.Components.Shared;
 /// and the labels to filter by. The page says which items to show; the list reloads them after every change.
 /// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
-public partial class ItemList(ItemService itemService, ProjectService projectService, LabelService labelService, ChangeNotifier changes, LabelDrag labelDrag) : CancellableComponent
+public partial class ItemList(ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, ChangeNotifier changes, LabelDrag labelDrag) : CancellableComponent
 {
     private readonly HashSet<int> _selectedIds = [];
 
@@ -147,7 +147,7 @@ public partial class ItemList(ItemService itemService, ProjectService projectSer
 
         EndLabelDrag();
 
-        await itemService.SetLabelAsync(item.Id, label.Id, true);
+        await placementService.SetLabelAsync(item.Id, label.Id, true);
         await ReloadAsync();
     }
 

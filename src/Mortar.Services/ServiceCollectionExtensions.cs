@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CurrentUser>();
         services.AddScoped<ItemTransferService>();
         services.AddScoped<DemoService>();
+        services.AddScoped<ItemPlacementService>();
         services.AddScoped<ItemQueries>();
         services.AddScoped<ItemService>();
         services.AddScoped<LabelService>();

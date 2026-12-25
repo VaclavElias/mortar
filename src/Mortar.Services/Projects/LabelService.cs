@@ -3,10 +3,13 @@ namespace Mortar.Services;
 /// <summary>
 /// Lists the labels of the projects the signed-in user has access to, the inbox included, and creates, renames,
 /// recolours and deletes those of the projects the user owns or is an editor of.
-/// Putting a label on an item is <see cref="ItemService.SetLabelAsync"/>.
+/// Putting a label on an item is <see cref="ItemPlacementService.SetLabelAsync"/>.
 /// </summary>
 public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
+    // A deletion that finds the label put on an item since it took the label off them all does both again: this often at most.
+    private const int MaxWrites = 3;
+
     /// <summary>
     /// Returns every label of the user's projects, each with its project, by name.
     /// </summary>
@@ -123,7 +126,8 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
     }
 
     /// <summary>
-    /// Deletes a label, which takes it off every item that carries it. The items stay.
+    /// Deletes a label, which takes it off every item that carries it. The items stay. A label that is gone or
+    /// somebody else's is left alone.
     /// </summary>
     public async Task DeleteAsync(int labelId, CancellationToken token = default)
     {
@@ -131,8 +135,34 @@ public class LabelService(IDbContextFactory<MortarDbContext> contextFactory, Cur
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        await context.Labels.EditableBy(userId).Where(label => label.Id == labelId).ExecuteDeleteAsync(token);
+        var isEditable = await context.Labels.EditableBy(userId).AnyAsync(label => label.Id == labelId, token);
+
+        if (isEditable) await DeleteWithUsesAsync(context, labelId, token);
 
         changes.Notify(DataChange.Labels);
+    }
+
+    // The database refuses to delete a label that is on an item, so the label is taken off its items first, in one
+    // transaction with its deletion: both happen or neither. Where somebody puts the label on an item between the
+    // two, the deletion is refused and both are done again, so the label never goes without its uses.
+    private static async Task DeleteWithUsesAsync(MortarDbContext context, int labelId, CancellationToken token)
+    {
+        for (var writes = 1; ; writes++)
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+            try
+            {
+                await context.ItemProjectLabels.Where(use => use.LabelId == labelId).ExecuteDeleteAsync(token);
+                await context.Labels.Where(label => label.Id == labelId).ExecuteDeleteAsync(token);
+                await transaction.CommitAsync(token);
+
+                return;
+            }
+            catch (Exception exception) when (DatabaseErrors.IsBrokenReference(exception) && writes < MaxWrites)
+            {
+                await transaction.RollbackAsync(token);
+            }
+        }
     }
 }

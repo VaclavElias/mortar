@@ -12,14 +12,15 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         await using var services = await database.SignInNewUserAsync(token);
         await using var other = await database.SignInNewUserAsync(token);
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
         var house = await services.GetRequiredService<ProjectService>().CreateAsync("House, inside", token);
         var plain = await itemService.CaptureAsync("Sort the post", token);
         var rich = await itemService.CaptureAsync("To be renamed", garden.Id, token);
         await itemService.RewriteAsync(rich, RichTitle, RichNotes, token);
-        await itemService.SetInProjectAsync(rich.Id, house.Id, true, token);
-        await itemService.AddLabelByNameAsync(rich.Id, "urgent", Colour.Ivy, garden.Id, token);
-        await itemService.AddLabelByNameAsync(rich.Id, "spring", Colour.Park, garden.Id, token);
+        await placementService.SetInProjectAsync(rich.Id, house.Id, true, token);
+        await placementService.AddLabelByNameAsync(rich.Id, "urgent", Colour.Ivy, garden.Id, token);
+        await placementService.AddLabelByNameAsync(rich.Id, "spring", Colour.Park, garden.Id, token);
         await itemService.SetStarredAsync(rich.Id, true, token);
         await itemService.SetDoneAsync(plain.Id, true, token);
         await itemService.SetArchivedAsync(plain.Id, true, token);

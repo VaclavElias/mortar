@@ -5,7 +5,7 @@ namespace Mortar.Web.Components.Shared;
 /// and ends, and a list or a card that an item is dropped on asks here what was dragged. The browser's own drag
 /// data is not needed. A label chip above a list is dragged within its list and does not come through here.
 /// </summary>
-public sealed class LabelDrag(ItemService itemService)
+public sealed class LabelDrag(ItemPlacementService placementService)
 {
     private LabelName? _label;
     private int? _overItemId;
@@ -44,7 +44,7 @@ public sealed class LabelDrag(ItemService itemService)
     /// <summary>
     /// Puts the dragged label on the item it was dropped on and says whether there was one: of the given project
     /// when the item is shown under one, as on a card. A name whose labels differ in colour has none to hand on,
-    /// so a label made from it takes the colour of a new label. See <see cref="ItemService.AddLabelByNameAsync"/>.
+    /// so a label made from it takes the colour of a new label. See <see cref="ItemPlacementService.AddLabelByNameAsync"/>.
     /// </summary>
     public async Task<bool> DropAsync(int itemId, int? projectId)
     {
@@ -53,7 +53,7 @@ public sealed class LabelDrag(ItemService itemService)
         _label = null;
         _overItemId = null;
 
-        await itemService.AddLabelByNameAsync(itemId, label.Name, label.Colour ?? Label.DefaultColour, projectId);
+        await placementService.AddLabelByNameAsync(itemId, label.Name, label.Colour ?? Label.DefaultColour, projectId);
         Ended?.Invoke();
 
         return true;

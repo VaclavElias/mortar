@@ -5,7 +5,7 @@ namespace Mortar.Web.Components.Shared;
 /// the bar changes it, and tells the list when it did and when the items themselves changed. An action says how
 /// many items it changed and how many it passed over, and the bar says so when it passed any over.
 /// </summary>
-public partial class ItemListBar(ItemService itemService) : CancellableComponent
+public partial class ItemListBar(ItemService itemService, ItemPlacementService placementService) : CancellableComponent
 {
     private const string PassedOverMeaning = "An item is left as it was when it is gone, when it is yours only to look at, or when it cannot go to that project: an item stays among its owner's projects.";
 
@@ -89,7 +89,7 @@ public partial class ItemListBar(ItemService itemService) : CancellableComponent
 
     private async Task AddToProjectAsync(ProjectSummary project)
     {
-        var result = await itemService.AddToProjectAsync(Ids(), project.Id);
+        var result = await placementService.AddToProjectAsync(Ids(), project.Id);
 
         await OnItemsChanged.InvokeAsync();
         Say(result);

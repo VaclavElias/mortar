@@ -62,7 +62,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         var item = await context.Items.AsNoTracking()
             .VisibleTo(userId)
-            .WithProjectsAndLabelsFor(userId)
+            .WithPlacesFor(userId)
             .Include(item => item.CreatedBy)
             .SingleOrDefaultAsync(item => item.Id == itemId, token);
 
@@ -89,7 +89,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         var projects = await context.Projects
             .VisibleTo(userId)
-            .Select(project => new { project.Id, project.IsInbox, Count = project.Items.Count(item => !item.IsDone && !item.IsArchived) })
+            .Select(project => new { project.Id, project.IsInbox, Count = project.Placements.Count(placement => !placement.Item!.IsDone && !placement.Item.IsArchived) })
             .ToListAsync(token);
 
         var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => !item.IsDone && !item.IsArchived, token);
@@ -98,7 +98,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
             .VisibleTo(userId)
-            .SelectMany(label => label.Items.Where(item => !item.IsDone && !item.IsArchived), (label, item) => new { label.Name, item.Id })
+            .SelectMany(label => label.Uses.Where(use => !use.Placement!.Item!.IsDone && !use.Placement.Item.IsArchived), (label, use) => new { label.Name, use.ItemId })
             .Distinct()
             .GroupBy(row => row.Name)
             .Select(group => new { Name = group.Key, Count = group.Count() })
@@ -129,7 +129,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var items = await filter(context.Items.AsNoTracking().VisibleTo(userId), userId)
-            .WithProjectsAndLabelsFor(userId)
+            .WithPlacesFor(userId)
             .OrderBy(item => item.IsDone)
             .ThenByDescending(item => item.CreatedAt)
             .ThenByDescending(item => item.Id)

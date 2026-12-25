@@ -6,7 +6,8 @@ namespace Mortar.Tests.Database;
 /// The scripts after version 7, run against a database that holds data (<see cref="Version7Data"/>): nothing that
 /// was there is lost, and the application of today reads and changes what came out. A script that converts
 /// something brings a test of its own, against a database that stops at that script and is looked at with SQL,
-/// since the model fits the newest version alone; <c>Script008...</c> and <c>Script009...</c> are the pattern.
+/// since the model fits the newest version alone; <c>Script008...</c> and <c>Script009...</c> are the pattern,
+/// and <c>Script010...</c> for a script that stops at data it cannot convert.
 /// </summary>
 public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDatabase>
 {
@@ -245,6 +246,70 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         database.Version.Should().Be(8);
         (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = N'CardArrangements'")).Should().Be(0);
         (await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions")).Should().Be(8);
+        Lines((await DatabaseSnapshot.TakeAsync(database, token)).DifferencesFrom(before)).Should().BeEmpty("a script applies completely or not at all");
+    }
+
+    [Fact]
+    public async Task Script010_GivesEveryPlaceItsOwner_AndCopiesEveryLabelToThePlaceInItsProject_AndLeavesItemLabels()
+    {
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(9);
+        var places = await database.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.ItemProjects");
+
+        await database.UpgradeAsync(10);
+
+        // Every place names the owner of its item, who is the owner of its project too.
+        var owned = await database.ScalarAsync<int>("""
+            SELECT COUNT(*)
+            FROM dbo.ItemProjects AS place
+            JOIN dbo.Items AS item ON item.Id = place.ItemId AND item.OwnerId = place.OwnerId
+            JOIN dbo.Projects AS project ON project.Id = place.ProjectId AND project.OwnerId = place.OwnerId
+            """);
+
+        // Each label is on its item in the label's own project: the paint has the "urgent" of each of its two.
+        var labels = await database.ScalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(item.Title, N' / ', project.Name, N' / ', label.Name), N'; ') WITHIN GROUP (ORDER BY item.Title, project.Name, label.Name)
+            FROM dbo.ItemProjectLabels AS used
+            JOIN dbo.Items AS item ON item.Id = used.ItemId
+            JOIN dbo.Projects AS project ON project.Id = used.ProjectId
+            JOIN dbo.Labels AS label ON label.Id = used.LabelId AND label.ProjectId = used.ProjectId
+            """);
+
+        places.Should().Be(9);
+        owned.Should().Be(9);
+        labels.Should().Be("Buy white paint / Home DIY / urgent; Buy white paint / Shopping / urgent; Fix the gutter / Home DIY / urgent; Old receipts / Shopping / soon; Plant the tulips / Garden / spring; Sort the post / Inbox / idea");
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.ItemLabels")).Should().Be(6, "the table the version before reads is left for a later script");
+
+        // The script says that the application before it is stopped first: a place written as that application
+        // writes one names no owner, and is refused.
+        var olderWrite = () => database.ExecuteAsync("""
+            INSERT INTO dbo.ItemProjects (ItemId, ProjectId)
+            SELECT item.Id, project.Id FROM dbo.Items AS item CROSS JOIN dbo.Projects AS project WHERE item.Title = N'Diary' AND project.Name = N'Shopping';
+            """);
+
+        (await olderWrite.Should().ThrowAsync<SqlException>()).WithMessage("*OwnerId*");
+    }
+
+    // What the tables of version 9 could hold and the keys of script 010 cannot: the script does not guess what
+    // was meant, it says what it found and changes nothing.
+    [Theory]
+    [InlineData("INSERT INTO dbo.ItemProjects (ItemId, ProjectId) SELECT item.Id, project.Id FROM dbo.Items AS item CROSS JOIN dbo.Projects AS project WHERE item.Title = N'Plant the tulips' AND project.Name = N'Shopping';", "An item is in a project of another owner than its own*")]
+    [InlineData("INSERT INTO dbo.ItemLabels (ItemId, LabelId) SELECT item.Id, label.Id FROM dbo.Items AS item CROSS JOIN dbo.Labels AS label WHERE item.Title = N'Sort the post' AND label.Name = N'spring';", "A label is on an item that is not in the label's project*")]
+    public async Task Script010_ThatFindsALinkItsKeysWouldRefuse_SaysSo_AndChangesNothing(string wrongLink, string message)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(9);
+        await database.ExecuteAsync(wrongLink);
+        var before = await DatabaseSnapshot.TakeAsync(database, token);
+        var upgrade = () => database.UpgradeAsync(10);
+
+        (await upgrade.Should().ThrowAsync<SqlException>()).WithMessage(message);
+
+        database.Version.Should().Be(9);
+        (await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions")).Should().Be(9);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = N'ItemProjectLabels'")).Should().Be(0);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = N'ItemProjects' AND COLUMN_NAME = N'OwnerId'")).Should().Be(0);
         Lines((await DatabaseSnapshot.TakeAsync(database, token)).DifferencesFrom(before)).Should().BeEmpty("a script applies completely or not at all");
     }
 

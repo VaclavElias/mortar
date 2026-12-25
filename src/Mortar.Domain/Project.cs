@@ -28,7 +28,10 @@ public class Project
 
     public List<Label> Labels { get; } = [];
 
-    public List<Item> Items { get; } = [];
+    /// <summary>
+    /// The items the project holds, a place each.
+    /// </summary>
+    public List<ItemProject> Placements { get; } = [];
 
     public List<View> Views { get; } = [];
 }

@@ -30,16 +30,17 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
         var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
         var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
         var memberQueries = sharing.Member.GetRequiredService<ItemQueries>();
 
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
+        await ownerPlacements.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var open = await ownerLabels.CreateAsync(sharing.SharedId, "open-secret", Colour.Sky, token);
         var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
-        await ownerItems.SetLabelAsync(item.Id, open.Id, true, token);
-        await ownerItems.SetLabelAsync(item.Id, secret.Id, true, token);
+        await ownerPlacements.SetLabelAsync(item.Id, open.Id, true, token);
+        await ownerPlacements.SetLabelAsync(item.Id, secret.Id, true, token);
         var inInbox = await ownerItems.CaptureAsync("The owner's own", token);
 
         var listed = (await memberQueries.GetProjectItemsAsync(sharing.SharedId, token)).Should().ContainSingle().Subject;
@@ -79,9 +80,10 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
         var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
         var paint = await ownerItems.CaptureAsync("Buy white paint", sharing.SharedId, token);
-        await ownerItems.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
+        await ownerPlacements.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
 
         var refused = await sharing.Member.GetRequiredService<ItemService>().SetDoneAsync(paint.Id, true, token);
         var before = await memberBoard.GetAsync(null, token);
@@ -107,6 +109,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         await using var sharing = await ShareAsync(ProjectRole.Editor, token);
         await database.AddMemberAsync(sharing.PrivateId, sharing.MemberUser.Id, ProjectRole.Viewer, token);
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
         var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
         var memberBoard = sharing.Member.GetRequiredService<BoardQueries>();
         var labels = await ownerLabels.GetLabelsAsync(token);
@@ -115,9 +118,9 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         await ownerLabels.SetColourAsync(blue.Id, Colour.River, token);
         var paint = await ownerItems.CaptureAsync("Buy white paint", sharing.SharedId, token);
         var gutter = await ownerItems.CaptureAsync("Fix the gutter", sharing.PrivateId, token);
-        await ownerItems.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
-        await ownerItems.SetLabelAsync(paint.Id, blue.Id, true, token);
-        await ownerItems.SetLabelAsync(paint.Id, red.Id, true, token);
+        await ownerPlacements.SetInProjectAsync(paint.Id, sharing.PrivateId, true, token);
+        await ownerPlacements.SetLabelAsync(paint.Id, blue.Id, true, token);
+        await ownerPlacements.SetLabelAsync(paint.Id, red.Id, true, token);
 
         var both = await memberBoard.GetAsync(null, token);
         var shared = both.Cards.Single(card => card.ProjectId == sharing.SharedId);
@@ -189,6 +192,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Viewer, token);
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberPlacements = sharing.Member.GetRequiredService<ItemPlacementService>();
         var memberLabels = sharing.Member.GetRequiredService<LabelService>();
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
         var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
@@ -203,9 +207,9 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         ChangeOutcome[] refused =
         [
             await memberItems.SetArchivedAsync(item.Id, true, token),
-            await memberItems.SetLabelAsync(item.Id, label.Id, true, token),
-            await memberItems.AddLabelByNameAsync(item.Id, "new", Colour.Sky, sharing.SharedId, token),
-            await memberItems.SetInProjectAsync(item.Id, sharing.SharedId, false, token)
+            await memberPlacements.SetLabelAsync(item.Id, label.Id, true, token),
+            await memberPlacements.AddLabelByNameAsync(item.Id, "new", Colour.Sky, sharing.SharedId, token),
+            await memberPlacements.SetInProjectAsync(item.Id, sharing.SharedId, false, token)
         ];
 
         await memberLabels.RenameAsync(label.Id, "changed", token);
@@ -237,22 +241,23 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Editor, token);
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
         var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
         var ownerLabels = sharing.Owner.GetRequiredService<LabelService>();
-        var memberItems = sharing.Member.GetRequiredService<ItemService>();
         var memberLabels = sharing.Member.GetRequiredService<LabelService>();
+        var memberPlacements = sharing.Member.GetRequiredService<ItemPlacementService>();
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
+        await ownerPlacements.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var secret = await ownerLabels.CreateAsync(sharing.PrivateId, "secret", Colour.Ivy, token);
-        await ownerItems.SetLabelAsync(item.Id, secret.Id, true, token);
+        await ownerPlacements.SetLabelAsync(item.Id, secret.Id, true, token);
 
         var soon = await memberLabels.CreateAsync(sharing.SharedId, "soon", Colour.Sky, token);
-        await memberItems.SetLabelAsync(item.Id, soon.Id, true, token);
-        await memberItems.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, null, token);
+        await memberPlacements.SetLabelAsync(item.Id, soon.Id, true, token);
+        await memberPlacements.AddLabelByNameAsync(item.Id, "autumn", Colour.Plane, null, token);
         await memberLabels.RenameAsync(soon.Id, "sooner", token);
 
         // Somebody else's label, which the editor cannot see, stays as it is.
-        await memberItems.SetLabelAsync(item.Id, secret.Id, false, token);
+        await memberPlacements.SetLabelAsync(item.Id, secret.Id, false, token);
         await memberLabels.RenameAsync(secret.Id, "found", token);
         await memberLabels.DeleteAsync(secret.Id, token);
 
@@ -268,20 +273,22 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var token = TestContext.Current.CancellationToken;
         await using var sharing = await ShareAsync(ProjectRole.Editor, token);
         var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
         var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberPlacements = sharing.Member.GetRequiredService<ItemPlacementService>();
         var memberQueries = sharing.Member.GetRequiredService<ItemQueries>();
         var ownProject = await sharing.Member.GetRequiredService<ProjectService>().CreateAsync("The member's own", token);
         var item = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
-        await ownerItems.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
+        await ownerPlacements.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
         var own = await memberItems.CaptureAsync("The member's own item", token);
 
         ChangeOutcome[] refused =
         [
-            await memberItems.SetInProjectAsync(item.Id, ownProject.Id, true, token),
-            await memberItems.MoveToProjectAsync(item.Id, sharing.SharedId, ownProject.Id, token),
-            await memberItems.SetInProjectAsync(item.Id, sharing.PrivateId, false, token),
-            await memberItems.SetInProjectAsync(own.Id, sharing.SharedId, true, token)
+            await memberPlacements.SetInProjectAsync(item.Id, ownProject.Id, true, token),
+            await memberPlacements.MoveToProjectAsync(item.Id, sharing.SharedId, ownProject.Id, token),
+            await memberPlacements.SetInProjectAsync(item.Id, sharing.PrivateId, false, token),
+            await memberPlacements.SetInProjectAsync(own.Id, sharing.SharedId, true, token)
         ];
 
         refused.Should().OnlyContain(outcome => outcome == ChangeOutcome.Unavailable);
@@ -289,7 +296,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         (await memberQueries.GetAsync(own.Id, token))!.Projects.Should().ContainSingle().Which.IsInbox.Should().BeTrue();
 
         // Of two items added to the member's own project at once, the member's own goes and the shared one is passed over.
-        var several = await memberItems.AddToProjectAsync([item.Id, own.Id], ownProject.Id, token);
+        var several = await memberPlacements.AddToProjectAsync([item.Id, own.Id], ownProject.Id, token);
 
         several.Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 1, PassedOver: 1));
         (await ownerQueries.GetAsync(item.Id, token))!.Projects.Select(project => project.Id).Should().BeEquivalentTo([sharing.SharedId, sharing.PrivateId]);
@@ -303,14 +310,42 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         await using var sharing = await ShareAsync(ProjectRole.Editor, token);
         var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
         var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberPlacements = sharing.Member.GetRequiredService<ItemPlacementService>();
         var memberQueries = sharing.Member.GetRequiredService<ItemQueries>();
         var item = await memberItems.CaptureAsync("Bring the ladder", sharing.SharedId, token);
 
-        await memberItems.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
+        await memberPlacements.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
 
         (await ownerQueries.GetInboxAsync(token)).Should().ContainSingle(inInbox => inInbox.Id == item.Id);
         (await memberQueries.GetAsync(item.Id, token)).Should().BeNull();
         (await memberQueries.GetInboxAsync(token)).Should().BeEmpty();
+    }
+
+    // The inbox rule counts every project that holds an item, also one the member who makes the change does not see.
+    [Fact]
+    public async Task AnItemTakenOutOfTheSharedProject_StaysOutOfTheInbox_WhileAProjectTheMemberDoesNotSeeHoldsIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerPlacements = sharing.Owner.GetRequiredService<ItemPlacementService>();
+        var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
+        var memberPlacements = sharing.Member.GetRequiredService<ItemPlacementService>();
+        var item = await sharing.Owner.GetRequiredService<ItemService>().CaptureAsync("Order the paint", sharing.SharedId, token);
+        await ownerPlacements.SetInProjectAsync(item.Id, sharing.PrivateId, true, token);
+
+        var outcome = await memberPlacements.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
+
+        outcome.Should().Be(ChangeOutcome.Saved);
+        (await ownerQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await ownerQueries.GetAsync(item.Id, token))!.Projects.Select(project => project.Id).Should().Equal(sharing.PrivateId);
+        (await sharing.Member.GetRequiredService<ItemQueries>().GetAsync(item.Id, token)).Should().BeNull();
+
+        // Put back by the owner and taken out of the private project: the member's change now leaves it in no
+        // project, and it goes to the owner's inbox.
+        await ownerPlacements.MoveToProjectAsync(item.Id, sharing.PrivateId, sharing.SharedId, token);
+        await memberPlacements.SetInProjectAsync(item.Id, sharing.SharedId, false, token);
+
+        (await ownerQueries.GetInboxAsync(token)).Should().ContainSingle(inInbox => inInbox.Id == item.Id);
     }
 
     [Theory]

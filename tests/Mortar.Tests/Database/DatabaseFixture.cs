@@ -114,8 +114,33 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// The same, with an interceptor on every command these services send to the database, such as
     /// <see cref="BeforeCommand"/>: a test puts another change between a change's read and its write with it.
     /// </summary>
-    public ServiceProvider CreateServicesFor(User user, IInterceptor interceptor) =>
-        SignIn(new ServiceCollection().AddLogging().AddMortarServices(ConnectionString).ConfigureDbContext<MortarDbContext>(options => options.AddInterceptors(interceptor)), user);
+    public ServiceProvider CreateServicesFor(User user, IInterceptor interceptor) => SignIn(Services(interceptor), user);
+
+    /// <summary>
+    /// The same, with a clock of the test's own in the place of the system's, such as <see cref="StandingClock"/>,
+    /// and with an interceptor when one is given.
+    /// </summary>
+    public ServiceProvider CreateServicesFor(User user, TimeProvider clock, IInterceptor? interceptor = null) => SignIn(Services(interceptor, clock), user);
+
+    /// <summary>
+    /// Waits until a piece of work has ended or waits for a lock in this database, whichever comes first. A test
+    /// starts a change that has to wait for another one's lock, and goes on with the other once it does.
+    /// </summary>
+    public async Task WaitUntilBlockedAsync(Task work, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+
+        var giveUpAt = DateTime.UtcNow.AddSeconds(10);
+
+        while (!work.IsCompleted && DateTime.UtcNow < giveUpAt)
+        {
+            var waiting = await ScalarAsync<int>("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND blocking_session_id <> 0");
+
+            if (waiting > 0) return;
+
+            await Task.Delay(20, token);
+        }
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -170,6 +195,22 @@ public sealed class DatabaseFixture : IAsyncLifetime
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql")
             .Select(file => (Version: int.Parse(Path.GetFileName(file)[..3], CultureInfo.InvariantCulture), File: file))
             .OrderBy(script => script.Version);
+
+    // Mortar's services over this database. A clock of the test's own is registered first, so that it stands in
+    // the place of the system's, which is added only where there is none.
+    private ServiceCollection Services(IInterceptor? interceptor = null, TimeProvider? clock = null)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        if (clock is not null) services.AddSingleton(clock);
+
+        services.AddMortarServices(ConnectionString);
+
+        if (interceptor is not null) services.ConfigureDbContext<MortarDbContext>(options => options.AddInterceptors(interceptor));
+
+        return services;
+    }
 
     // Says who the services work for, as the web project does for a circuit and for a request. A test takes its
     // services from the provider itself, which is one scope: one provider, one user.

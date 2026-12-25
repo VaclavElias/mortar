@@ -22,5 +22,8 @@ public class Label
 
     public required Colour Colour { get; set; }
 
-    public List<Item> Items { get; } = [];
+    /// <summary>
+    /// The items that carry the label, each in the label's project.
+    /// </summary>
+    public List<ItemProjectLabel> Uses { get; } = [];
 }

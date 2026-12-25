@@ -264,22 +264,23 @@ internal sealed class DemoContent
         Views.Add(view);
     }
 
-    // A label is named, and found in the item's own projects: no other label can go on an item.
+    // A label is named, and found in the item's own projects: no other label can go on an item, and it goes on
+    // in the first of them that has it.
     // Items of one day keep the order they are written in, the first the newest.
     private void Add(string title, int daysAgo, Project[] projects, string[]? labels = null, bool isDone = false, bool isStarred = false, bool isArchived = false, string body = "")
     {
         var createdAt = _now.AddDays(-daysAgo).AddMinutes(-Items.Count);
         var item = new Item { Owner = User, CreatedBy = User, Title = title, Body = body, IsDone = isDone, IsArchived = isArchived, CreatedAt = createdAt, UpdatedAt = createdAt };
-        item.Projects.AddRange(projects);
+        var places = ItemPlaces.Place(item, projects, _inbox);
 
         if (isStarred) item.Stars.Add(new ItemStar { User = User });
 
         foreach (var labelName in labels ?? [])
         {
-            var label = projects.SelectMany(project => project.Labels).FirstOrDefault(label => label.Name == labelName)
+            var project = places.Find(project => project.Labels.Exists(label => label.Name == labelName))
                 ?? throw new InvalidOperationException($"The demo item \"{title}\" asks for the label \"{labelName}\", which none of its projects has.");
 
-            item.Labels.Add(label);
+            ItemPlaces.PutOn(item, project, project.Labels.First(label => label.Name == labelName));
         }
 
         Items.Add(item);

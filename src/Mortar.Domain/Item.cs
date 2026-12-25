@@ -45,9 +45,11 @@ public class Item
     /// </summary>
     public byte[] Version { get; set; } = [];
 
-    public List<Project> Projects { get; } = [];
-
-    public List<Label> Labels { get; } = [];
+    /// <summary>
+    /// Where the item is: a place in each project that holds it, with the labels put on it there. An item in
+    /// no other project is in its owner's inbox.
+    /// </summary>
+    public List<ItemProject> Placements { get; } = [];
 
     /// <summary>
     /// The stars users gave the item, one each.

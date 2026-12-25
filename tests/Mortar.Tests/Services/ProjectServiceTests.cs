@@ -82,12 +82,13 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await using var services = await database.SignInNewUserAsync(token);
         var projectService = services.GetRequiredService<ProjectService>();
         var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var house = await projectService.CreateAsync("House", token);
         var garden = await projectService.CreateAsync("Garden", token);
         var lonely = await itemService.CaptureAsync("Paint the hall", house.Id, token);
         var shared = await itemService.CaptureAsync("Fix the fence", house.Id, token);
-        await itemService.SetInProjectAsync(shared.Id, garden.Id, true, token);
+        await placementService.SetInProjectAsync(shared.Id, garden.Id, true, token);
 
         await projectService.DeleteAsync(house.Id, token);
 

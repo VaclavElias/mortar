@@ -5,7 +5,7 @@ namespace Mortar.Web.Components.Shared;
 /// The row changes its item through the service and says so with <see cref="OnChanged"/>; the item itself,
 /// which rows are selected and which one a dragged label is over are the list's to know.
 /// </summary>
-public partial class ItemRow(ItemService itemService) : CancellableComponent
+public partial class ItemRow(ItemService itemService, ItemPlacementService placementService) : CancellableComponent
 {
     [Parameter, EditorRequired]
     public required ItemSummary Item { get; set; }
@@ -84,13 +84,13 @@ public partial class ItemRow(ItemService itemService) : CancellableComponent
 
     private async Task SetInProjectAsync(ProjectSummary project, bool isIn)
     {
-        await itemService.SetInProjectAsync(Item.Id, project.Id, isIn);
+        await placementService.SetInProjectAsync(Item.Id, project.Id, isIn);
         await OnChanged.InvokeAsync();
     }
 
     private async Task SetLabelAsync(Label label, bool isOn)
     {
-        await itemService.SetLabelAsync(Item.Id, label.Id, isOn);
+        await placementService.SetLabelAsync(Item.Id, label.Id, isOn);
         await OnChanged.InvokeAsync();
     }
 }

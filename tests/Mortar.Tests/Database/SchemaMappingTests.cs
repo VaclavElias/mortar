@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(9);
+        version.Should().Be(10);
     }
 
     [Fact]
@@ -40,9 +40,11 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             home.Members.Add(new ProjectMember { User = friend, Role = ProjectRole.Editor, AddedAt = _now });
 
             var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", CreatedAt = _now, UpdatedAt = _now };
-            item.Projects.AddRange([inbox, home]);
+            // A placement is told its project alone: the item and the owner both come from what it hangs on.
+            var inHome = new ItemProject { Project = home };
+            inHome.Labels.Add(new ItemProjectLabel { Label = urgent });
+            item.Placements.AddRange([new ItemProject { Project = inbox }, inHome]);
             item.Stars.Add(new ItemStar { User = friend });
-            item.Labels.Add(urgent);
 
             var personal = new View { Owner = user, Name = "Personal" };
             personal.Projects.Add(home);
@@ -60,10 +62,10 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var item = await context.Items
                 .Include(i => i.Owner!).ThenInclude(u => u.Logins)
                 .Include(i => i.CreatedBy)
-                .Include(i => i.Projects).ThenInclude(p => p.Members).ThenInclude(m => m.User)
-                .Include(i => i.Projects).ThenInclude(p => p.Labels)
-                .Include(i => i.Projects).ThenInclude(p => p.Views)
-                .Include(i => i.Labels)
+                .Include(i => i.Placements).ThenInclude(p => p.Project!).ThenInclude(p => p.Members).ThenInclude(m => m.User)
+                .Include(i => i.Placements).ThenInclude(p => p.Project!).ThenInclude(p => p.Labels)
+                .Include(i => i.Placements).ThenInclude(p => p.Project!).ThenInclude(p => p.Views)
+                .Include(i => i.Placements).ThenInclude(p => p.Labels).ThenInclude(use => use.Label)
                 .Include(i => i.Stars).ThenInclude(s => s.User)
                 .AsSplitQuery()
                 .SingleAsync(i => i.Id == itemId, token);
@@ -77,17 +79,22 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
             item.Owner!.Email.Should().Be("mapping@example.com");
             item.Owner.Logins.Should().ContainSingle(l => l.Provider == "google");
-            item.Projects.Select(p => p.Name).Should().BeEquivalentTo("Inbox", "Home");
-            item.Projects.Single(p => p.Name == "Home").Labels.Should().ContainSingle(l => l.Name == "urgent");
-            item.Labels.Should().ContainSingle(l => l.Colour == Colour.Ivy);
             item.Owner.Settings.PrimaryColour.Should().Be(Colour.Sky);
-            item.Projects.Single(p => p.Name == "Home").Colour.Should().Be(Colour.Park);
-            item.Projects.Single(p => p.Name == "Home").Views.Should().ContainSingle(v => v.Name == "Personal");
-            item.Projects.Single(p => p.Name == "Inbox").Colour.Should().BeNull();
             item.CreatedBy!.Email.Should().Be("friend@example.com");
-            item.Projects.Single(p => p.Name == "Inbox").Members.Should().BeEmpty();
 
-            var member = item.Projects.Single(p => p.Name == "Home").Members.Should().ContainSingle().Subject;
+            // The item is in two projects of its owner's, and carries a label where the label's project holds it.
+            var inInbox = item.Placements.Single(p => p.Project!.Name == "Inbox");
+            var inHome = item.Placements.Single(p => p.Project!.Name == "Home");
+            item.Placements.Should().HaveCount(2).And.OnlyContain(p => p.OwnerId == item.OwnerId && p.Project!.OwnerId == item.OwnerId);
+            inInbox.Labels.Should().BeEmpty();
+            inInbox.Project!.Colour.Should().BeNull();
+            inInbox.Project.Members.Should().BeEmpty();
+            inHome.Labels.Should().ContainSingle().Which.Should().Match<ItemProjectLabel>(use => use.ProjectId == inHome.ProjectId && use.Label!.Name == "urgent" && use.Label.Colour == Colour.Ivy);
+            inHome.Project!.Labels.Should().ContainSingle(l => l.Name == "urgent");
+            inHome.Project.Colour.Should().Be(Colour.Park);
+            inHome.Project.Views.Should().ContainSingle(v => v.Name == "Personal");
+
+            var member = inHome.Project.Members.Should().ContainSingle().Subject;
             member.User!.Email.Should().Be("friend@example.com");
             member.Role.Should().Be(ProjectRole.Editor);
             member.AddedAt.Should().Be(_now);
@@ -261,8 +268,9 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             user.Projects.Add(work);
 
             var item = new Item { Owner = user, CreatedBy = user, Title = "Fix the login bug", CreatedAt = _now, UpdatedAt = _now };
-            item.Projects.Add(work);
-            item.Labels.Add(waiting);
+            var inWork = new ItemProject { Project = work };
+            inWork.Labels.Add(new ItemProjectLabel { Label = waiting });
+            item.Placements.Add(inWork);
 
             context.AddRange(user, item);
             await context.SaveChangesAsync(token);
@@ -277,13 +285,115 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
         await using (var context = database.CreateContext())
         {
-            var item = await context.Items.Include(i => i.Projects).Include(i => i.Labels).SingleAsync(i => i.Id == itemId, token);
+            var item = await context.Items.Include(i => i.Placements).SingleAsync(i => i.Id == itemId, token);
 
-            item.Projects.Should().BeEmpty();
-            item.Labels.Should().BeEmpty();
+            item.Placements.Should().BeEmpty();
+            (await context.ItemProjectLabels.AnyAsync(use => use.ItemId == itemId, token)).Should().BeFalse();
             (await context.Labels.AnyAsync(l => l.ProjectId == projectId, token)).Should().BeFalse();
             (await context.ProjectMembers.AnyAsync(m => m.ProjectId == projectId, token)).Should().BeFalse();
         }
+    }
+
+    // The keys of script 010. An item is in its owner's projects alone: a place names one owner, who must be the
+    // item's and the project's, so whichever of the two a wrong row names, the other key finds no match.
+    [Theory]
+    [InlineData(false, "FK_ItemProjects_Projects")]
+    [InlineData(true, "FK_ItemProjects_Items")]
+    public async Task AnItemInAnotherOwnersProject_IsRefused(bool namesTheProjectsOwner, string constraint)
+    {
+        var token = TestContext.Current.CancellationToken;
+        int itemId, ownerId, strangerId, projectId;
+
+        await using (var context = database.CreateContext())
+        {
+            var owner = NewUser($"owner-{Guid.NewGuid():N}");
+            var stranger = NewUser($"stranger-{Guid.NewGuid():N}");
+            var theirs = new Project { Name = "Theirs", CreatedAt = _now };
+            stranger.Projects.Add(theirs);
+            var item = new Item { Owner = owner, CreatedBy = owner, Title = "Renew the car insurance", CreatedAt = _now, UpdatedAt = _now };
+
+            context.AddRange(owner, stranger, item);
+            await context.SaveChangesAsync(token);
+
+            (itemId, ownerId, strangerId, projectId) = (item.Id, owner.Id, stranger.Id, theirs.Id);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            context.ItemProjects.Add(new ItemProject { ItemId = itemId, ProjectId = projectId, OwnerId = namesTheProjectsOwner ? strangerId : ownerId });
+            var act = () => context.SaveChangesAsync(token);
+
+            (await act.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage($"*{constraint}*");
+        }
+    }
+
+    // A label is on an item in the label's project, and only where that project holds the item.
+    [Theory]
+    [InlineData(true, "FK_ItemProjectLabels_Labels")]
+    [InlineData(false, "FK_ItemProjectLabels_ItemProjects")]
+    public async Task ALabelOnAnItem_ThatItsProjectDoesNotHold_IsRefused(bool namesTheItemsProject, string constraint)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var placed = await PlaceWithLabelAsync(token);
+
+        await using var context = database.CreateContext();
+
+        // The label of the project that does not hold the item, said to be on it in the one that does, or in its own.
+        context.ItemProjectLabels.Add(new ItemProjectLabel { ItemId = placed.ItemId, ProjectId = namesTheItemsProject ? placed.HomeId : placed.WorkId, LabelId = placed.WaitingId });
+        var act = () => context.SaveChangesAsync(token);
+
+        (await act.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage($"*{constraint}*");
+    }
+
+    [Fact]
+    public async Task ALabelThatIsOnAnItem_IsNotDeleted_AndIsNotOnItTwice_AndGoesWithThePlace()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var placed = await PlaceWithLabelAsync(token);
+
+        await using var context = database.CreateContext();
+
+        // The database takes no label away from under an item: whoever deletes one takes it off its items first.
+        var delete = () => context.Labels.Where(label => label.Id == placed.UrgentId).ExecuteDeleteAsync(token);
+
+        (await delete.Should().ThrowAsync<SqlException>()).WithMessage("*FK_ItemProjectLabels_Labels*");
+
+        context.ItemProjectLabels.Add(new ItemProjectLabel { ItemId = placed.ItemId, ProjectId = placed.HomeId, LabelId = placed.UrgentId });
+        var twice = () => context.SaveChangesAsync(token);
+
+        (await twice.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*PK_ItemProjectLabels*");
+
+        // An item that leaves a project leaves that project's labels behind, and the label itself stays.
+        await context.ItemProjects.Where(placement => placement.ItemId == placed.ItemId && placement.ProjectId == placed.HomeId).ExecuteDeleteAsync(token);
+
+        (await context.ItemProjectLabels.AnyAsync(use => use.ItemId == placed.ItemId, token)).Should().BeFalse();
+        (await context.Labels.AnyAsync(label => label.Id == placed.UrgentId, token)).Should().BeTrue();
+    }
+
+    // A user's item in the project "Home", with that project's label "urgent" on it, and a second project, "Work",
+    // which does not hold the item and has the label "waiting".
+    private async Task<(int ItemId, int HomeId, int WorkId, int UrgentId, int WaitingId)> PlaceWithLabelAsync(CancellationToken token)
+    {
+        await using var context = database.CreateContext();
+
+        var user = NewUser($"labels-{Guid.NewGuid():N}");
+        var home = new Project { Name = "Home", CreatedAt = _now };
+        var work = new Project { Name = "Work", CreatedAt = _now };
+        var urgent = new Label { Name = "urgent", Colour = Colour.Ivy };
+        var waiting = new Label { Name = "waiting", Colour = Colour.Plane };
+        home.Labels.Add(urgent);
+        work.Labels.Add(waiting);
+        user.Projects.AddRange([home, work]);
+
+        var item = new Item { Owner = user, CreatedBy = user, Title = "Fix the login bug", CreatedAt = _now, UpdatedAt = _now };
+        var inHome = new ItemProject { Project = home };
+        inHome.Labels.Add(new ItemProjectLabel { Label = urgent });
+        item.Placements.Add(inHome);
+
+        context.AddRange(user, item);
+        await context.SaveChangesAsync(token);
+
+        return (item.Id, home.Id, work.Id, urgent.Id, waiting.Id);
     }
 
     private static User NewUser(string name) => new() { DisplayName = name, Email = $"{name}@example.com", CreatedAt = _now };

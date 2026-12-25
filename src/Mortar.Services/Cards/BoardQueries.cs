@@ -24,7 +24,7 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
         var projectIds = projects.ConvertAll(project => project.Id);
         var shown = context.Items.AsNoTracking()
             .VisibleTo(userId)
-            .Where(item => !item.IsArchived && item.Projects.Any(project => projectIds.Contains(project.Id)));
+            .Where(item => !item.IsArchived && item.Placements.Any(placement => projectIds.Contains(placement.ProjectId)));
 
         var items = await shown
             .OrderBy(item => item.IsDone)
@@ -36,14 +36,15 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
         // Whether the user may change an item does not depend on the cards shown: the project that gives the right may be on none of them.
         var changeable = (await shown.EditableBy(userId).Select(item => item.Id).ToListAsync(token)).ToHashSet();
 
-        var placements = await context.Projects.AsNoTracking()
-            .Where(project => projectIds.Contains(project.Id))
-            .SelectMany(project => project.Items.Where(item => !item.IsArchived), (project, item) => new { ProjectId = project.Id, ItemId = item.Id })
+        var placements = await context.ItemProjects.AsNoTracking()
+            .Where(placement => projectIds.Contains(placement.ProjectId) && !placement.Item!.IsArchived)
+            .Select(placement => new { placement.ProjectId, placement.ItemId })
             .ToListAsync(token);
 
-        var labels = await context.Labels.AsNoTracking()
-            .Where(label => projectIds.Contains(label.ProjectId))
-            .SelectMany(label => label.Items.Where(item => !item.IsArchived), (label, item) => new { label.ProjectId, ItemId = item.Id, Label = new ItemLabel(label.Id, label.ProjectId, label.Name, label.Colour) })
+        // A label is on an item in one project, so a card gets the labels put on the item there and no others.
+        var labels = await context.ItemProjectLabels.AsNoTracking()
+            .Where(use => projectIds.Contains(use.ProjectId) && !use.Placement!.Item!.IsArchived)
+            .Select(use => new { use.ProjectId, use.ItemId, Label = new ItemLabel(use.LabelId, use.ProjectId, use.Label!.Name, use.Label.Colour) })
             .ToListAsync(token);
 
         // The items come in the order of a card, so their place in the list is their place on every card.
