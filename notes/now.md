@@ -10,7 +10,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ To decide: the go-ahead for M3 as merged, [plans/m3-rework.md](plans/m3-rework.md). The plan of 2026-12-25 and the feedback on it are one page now, in ten steps. The six directions are agreed; the design, the order and the conversion of the database are yours to accept, and nothing is built. Its section "Where the merge departs from the feedback" lists what I changed, each for you to overrule.
+- ⏸ Review the [merged M3 plan](plans/m3-rework.md) with the [second review](plans/m3-rework-feedback-v2.md), especially how placement changes check the item's version and how step 6 switches over. The six directions are agreed. The design, sequence and database conversion await your go-ahead. Implementation has yet to start.
 - ⏸ To decide: [plans/m3-rework-feedback.md](plans/m3-rework-feedback.md) is taken in whole by the plan and can be deleted. I did not make it, so I left it.
 
 ## 1. Roadmap
@@ -87,6 +87,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
+- 2026-12-25 - [Second review of the merged M3 plan](plans/m3-rework-feedback-v2.md). An isolated EF Core 11.0.1 model generated the composite keys and tracked a placement removal without changing the item. No database was connected. Mortar's mappings, concurrent writes and SQL upgrades remain to be tested.
 - 2026-12-25 - M3 feedback drafted separately from the current plan. The links, file formatting and unchanged original plan were checked. No application or database changes.
 - 2026-12-25 - Notes typed and left with Back are stored (0.2.2.2). `ItemDialog` stores its title and notes when it is taken away with its page, not only when it closes.
 - 2026-12-25 - A change outlives its page (0.2.2.1). A component passes its `DisposalToken` only to what loads; the 59 calls that change something, and the import, take none, so leaving a page stops its loading and nothing else. What follows a change looks first whether the page is still there: a new view, leaving a project and accepting an invitation do not pull the user back, and a dialog that is gone is not closed again. `CancellableComponent` drops only a cancelled query (`DatabaseErrors.IsCancelledQuery`) and no other error of the database, so a change that failed does not pass unnoticed.
