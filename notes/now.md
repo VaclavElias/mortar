@@ -12,14 +12,9 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **An add box that loses nothing, and a long title shown in full: for your review** (0.3.1.2, no script).
-    - The add box. `wwwroot/boxes.js` empties the box in the browser as its form is sent, and the server no longer does: its answer came a trip later and took with it what was typed meanwhile. A list's box and a card's.
-    - The title. In the item's dialog the title is text, all of it, on as many lines as it takes. A click makes it the box, with the caret where the click was, and it stays the box until the dialog closes (`TitleBox`). Tab reaches the text, and Enter or the space bar makes it the box too. The title of an item you may only look at stays text. On a narrow screen the close button stands at the top beside a long title.
-    - Checked: a build with no warnings, 481 tests, NDepend with the accepted issue alone, and the format of every changed file. In a browser, on a build and a database of the session's own, dropped afterwards:
-        - Titles typed key by key with no pause after Enter, in a list and on a card: every item whole, where the build before this change, given the same keys, ran three titles into one and lost a letter. A title typed while a store was held up for ten seconds stayed in the box. Enter three times adds one item.
-        - A title of two lines: the border under the pointer; a click in the first and in the second line, the caret where the click was and in sight; what was typed there stored by Ctrl+Enter; the text at the same place before and after; the text reached with Tab and made the box with the space bar; seven lines at 375 wide, in dark; and as a viewer of a shared project, where a click leaves it text.
-    - Not checked: a touch screen, so whether a phone brings its keyboard at the first tap; Firefox and Safari; a screen reader.
-    - J and K are as they were, J to the next row and K to the previous, as in Gmail: yours to say whether to turn them round.
+- ⏸ **The tick, the star and the close button at the title's first line: for your review** (0.3.1.3, no script). In the item's dialog the three stand at the first line of a title of several lines, where they stood in the middle of it. A title of one line looks as it did.
+    - Checked: a build with no warnings, 481 tests, NDepend with the accepted issue alone, and the format of the changed files. In a browser, on a build and a database of the session's own, dropped afterwards, by where each stands: beside a title of five lines the middle of the tick, of the star and of the close button is the middle of the first line; the same once the title is its box; beside a title of one line all four are where they were; at 375 wide the close button is at the top beside the title, and the tick and the star share the line below.
+    - Not checked: Firefox and Safari. The star and the close button were measured and not seen: the session's browser showed the left of the dialog only.
 
 ## 1. Roadmap
 
@@ -43,6 +38,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2026-12-26 - An add box keeps what is typed straight after Enter, and the title in the item's dialog shows in full until it is clicked (0.3.1.2).
 - 2026-12-26 - The schema as one script, `sql\001-initial.sql`, in place of eleven (0.3.1.1). You ran the statement that left the hosted database's `SchemaVersions` with its first row.
 - 2026-12-26 - Ctrl+Click on an item's title copies the item with its notes (0.3.1.0).
 - 2026-12-26 - M3, cards that stay where you put them and refactoring round 3 (0.2.3.0 to 0.3.0.1).

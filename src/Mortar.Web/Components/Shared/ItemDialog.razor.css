@@ -1,0 +1,5 @@
+/* The tick stands in the middle of the title's first line, which is as high as Bootstrap's control, and
+   Bootstrap has no class for that height. The star and the close button are that high themselves. */
+.first-line {
+    min-height: var(--bs-btn-input-min-height);
+}

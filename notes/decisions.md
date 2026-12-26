@@ -39,6 +39,7 @@ Left as it is, each by the maintainer's word:
 - The import always adds and matches nothing with what is there; a label it makes gets the default colour.
 - Escape stores what is typed in an item's dialog, as every other way of closing it does.
 - The footer keeps the "v" before the version.
+- J goes to the next row and K to the previous, as in Gmail, and not the other way round, as the arrows to the left and to the right would have it.
 - The cards page alone has a refresh button; a list has none.
 
 ## Decided against

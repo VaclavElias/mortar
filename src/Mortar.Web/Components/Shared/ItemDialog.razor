@@ -12,11 +12,13 @@
     {
         @* On a narrow screen the header is two lines: the title and the close button, then the tick and the star.
            The order classes put the first two in front and the empty block after them breaks the line; from md up
-           everything is one row in the order written here. Beside a title of several lines the close button stands
-           at the top there, and in the middle with the tick and the star from md up. *@
-        <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
+           everything is one row in the order written here. The row is aligned at its top, so beside a title of
+           several lines the tick, the star and the close button stand at its first line. *@
+        <div class="dialog-header align-items-start flex-wrap md:flex-nowrap gap-3">
             @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
-            <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
+            <div class="first-line d-flex align-items-center">
+                <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
+            </div>
 
             @* The title takes what its row has left, from nothing (col): a long title's own width would take a line
                for itself on a narrow screen, and the close button would go below it. *@
@@ -24,7 +26,7 @@
 
             <StarButton ItemId="item.Id" IsStarred="item.IsStarred" OnStarred="ReloadItemAsync" />
 
-            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0 align-self-start md:align-self-center" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
             </button>
             <div class="w-100 order-first md:d-none"></div>
