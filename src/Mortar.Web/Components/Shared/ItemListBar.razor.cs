@@ -18,7 +18,7 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
     /// The rows the list shows. Only they count: a filter hides rows, and nothing is done to what cannot be seen.
     /// </summary>
     [Parameter, EditorRequired]
-    public required List<ItemSummary> Items { get; set; }
+    public required IReadOnlyList<ItemSummary> Items { get; set; }
 
     /// <summary>
     /// The ids of the selected rows: the list's own set, which the bar fills and empties.

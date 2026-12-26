@@ -8,7 +8,9 @@ namespace Mortar.Services;
 /// user. Every change starts from <see cref="Access"/> and says how it ended (<see cref="ChangeOutcome"/>): one
 /// that found nothing it may change says so, and does not pass for one that worked. A captured item is announced
 /// as <see cref="DataChange.ItemCaptured"/> and a change to one that exists, its deletion too, as
-/// <see cref="DataChange.Items"/>, and only when something was stored. Reading items is <see cref="ItemQueries"/>,
+/// <see cref="DataChange.Items"/>, each with the items it is about, and only when something was stored. Where
+/// several items were asked for, the notice names them all: which of them were written is not known, and a page
+/// reads what is stored. Reading items is <see cref="ItemQueries"/>,
 /// and where an item is and the labels it carries there are <see cref="ItemPlacementService"/>'s.
 /// </summary>
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
@@ -52,7 +54,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 
-        changes.Notify(DataChange.ItemCaptured);
+        changes.Notify(new ChangeNotice(DataChange.ItemCaptured) { ItemIds = [item.Id] });
 
         return item.ToSummary(userId);
     }
@@ -74,7 +76,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         var (result, isWritten) = await ItemTextWriter.WriteAsync(context, userId, checkedEdit, timeProvider.GetUtcNow().UtcDateTime, token);
 
-        if (isWritten) changes.Notify(DataChange.Items);
+        if (isWritten) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = [checkedEdit.ItemId] });
 
         return result;
     }
@@ -120,7 +122,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         if (!isStarred)
         {
             await context.ItemStars.Where(star => star.ItemId == itemId && star.UserId == userId).ExecuteDeleteAsync(token);
-            changes.Notify(DataChange.Items);
+            changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = [itemId] });
 
             return ChangeOutcome.Saved;
         }
@@ -137,7 +139,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             return await HasStarAsync(context, itemId, userId, token) is null ? ChangeOutcome.Unavailable : ChangeOutcome.Unchanged;
         }
 
-        changes.Notify(DataChange.Items);
+        changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = [itemId] });
 
         return ChangeOutcome.Saved;
     }
@@ -179,7 +181,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
         // An item's places, the labels on them and its stars go with its row, by the database's keys.
         var deleted = await context.Items.OwnedBy(userId).Where(item => itemIds.Contains(item.Id)).ExecuteDeleteAsync(token);
 
-        if (deleted > 0) changes.Notify(DataChange.Items);
+        if (deleted > 0) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = itemIds });
 
         return ItemsChangeResult.Of(deleted, itemIds.Distinct().Count() - deleted);
     }
@@ -218,7 +220,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             },
             token);
 
-        if (changed > 0) changes.Notify(DataChange.Items);
+        if (changed > 0) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = itemIds });
 
         // An item that was not written is so already, or it is not the user's to change: what is there now says which.
         var available = changed == asked ? asked : Math.Max(changed, await items.CountAsync(token));

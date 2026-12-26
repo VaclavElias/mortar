@@ -48,7 +48,7 @@ public class LabelServiceTests(DatabaseFixture database) : IClassFixture<Databas
         var placementService = services.GetRequiredService<ItemPlacementService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Labels ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change.Kind == DataChange.Labels ? 1 : 0;
 
         var label = await labelService.CreateAsync(null, "later", Colour.Slate, token);
         var item = await itemService.CaptureAsync("Renew the car insurance", token);

@@ -12,16 +12,18 @@
     </div>
 }
 
-@if (CanFilter && _items is not null)
+@if (CanFilter && _listed.IsLoaded)
 {
     <LabelBar Labels="OwnLabels" ProjectId="ProjectId" CanEdit="CanEditLabels" @bind-Selected="_filterLabelId" OnDragStart="label => _draggedLabel = label" OnDragEnd="EndLabelDrag" />
 }
 
-@if (_items is null)
+<NewItemsLine Count="_listed.WaitingCount" OnShow="ShowWaitingAsync" />
+
+@if (!_listed.IsLoaded)
 {
     <Loading />
 }
-else if (_items.Count == 0)
+else if (_listed.Items.Count == 0)
 {
     @Empty
 }
@@ -31,12 +33,12 @@ else if (ShownItems.Count == 0)
 }
 else
 {
-    <ItemListBar Items="ShownItems" SelectedIds="_selectedIds" Projects="_projects" OnSelectionChanged="StateHasChanged" OnItemsChanged="ReloadAsync" />
+    <ItemListBar Items="ShownItems" SelectedIds="_selectedIds" Projects="_projects" OnSelectionChanged="StateHasChanged" OnItemsChanged="RefreshAsync" />
 
     <ul class="list-group list-group-flush">
         @foreach (var item in ShownItems)
         {
-            <ItemRow Item="item" Projects="_projects" Labels="_labels" ProjectId="ProjectId" ShowsArchivedDay="ShowsArchivedDay" IsSelected="_selectedIds.Contains(item.Id)" IsDropTarget="_dropItemId == item.Id" OnSelect="() => ToggleSelected(item)" OnOpen="() => _openItemId = item.Id" OnTicked="ApplyTick" OnChanged="ReloadAsync" OnDragEnter="() => EnterRow(item)" OnDrop="() => DropLabelAsync(item)" @key="@($"row-{item.Id}")" />
+            <ItemRow Item="item" Projects="_projects" Labels="_labels" ProjectId="ProjectId" ShowsArchivedDay="ShowsArchivedDay" IsSelected="_selectedIds.Contains(item.Id)" IsDropTarget="_dropItemId == item.Id" OnSelect="() => ToggleSelected(item)" OnOpen="() => _openItemId = item.Id" OnTicked="ApplyTick" OnChanged="RefreshAsync" OnDragEnter="() => EnterRow(item)" OnDrop="() => DropLabelAsync(item)" @key="@($"row-{item.Id}")" />
         }
     </ul>
 }

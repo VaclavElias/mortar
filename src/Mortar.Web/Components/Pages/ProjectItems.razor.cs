@@ -38,9 +38,9 @@ public partial class ProjectItems(ProjectService projectService, ItemQueries ite
 
     // The project or a view changed, in the header or in the sidebar: the event comes from that code, so go back through
     // the renderer. A project that was here and is gone was deleted, and the page leaves for the inbox.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is DataChange.Projects or DataChange.Views) _ = InvokeAsync(FollowAsync);
+        if (notice.Kind is DataChange.Projects or DataChange.Views) _ = InvokeAsync(FollowAsync);
     }
 
     private async Task FollowAsync()

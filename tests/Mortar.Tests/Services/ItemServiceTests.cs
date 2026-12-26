@@ -11,7 +11,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var itemService = services.GetRequiredService<ItemService>();
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var timesRaised = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => timesRaised += change == DataChange.ItemCaptured ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => timesRaised += change.Kind == DataChange.ItemCaptured ? 1 : 0;
 
         var captured = await itemService.CaptureAsync("  Renew the car insurance  ", token);
 
@@ -38,7 +38,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "later", Colour.Slate, token);
         var item = await itemService.CaptureAsync("Renew the car insurance", token);
         var announced = new List<DataChange>();
-        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         await itemService.RewriteAsync(item, "Renew the insurance", "Notes", token);
         await itemService.SetDoneAsync(item.Id, true, token);
@@ -64,6 +64,48 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task AChange_NamesTheItemsItIsAbout_SoAPageKnowsWhichRowsToLookAt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
+        var project = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        var label = await services.GetRequiredService<LabelService>().CreateAsync(project.Id, "later", Colour.Slate, token);
+        var heard = new List<ChangeNotice>();
+        services.GetRequiredService<ChangeNotifier>().Changed += heard.Add;
+
+        var insurance = await itemService.CaptureAsync("Renew the car insurance", token);
+        var boiler = await itemService.CaptureAsync("Service the boiler", project.Id, token);
+
+        heard.Should().HaveCount(2).And.OnlyContain(notice => notice.Kind == DataChange.ItemCaptured && !notice.IsFromElsewhere);
+        heard[0].ItemIds.Should().Equal(insurance.Id);
+        heard[1].ItemIds.Should().Equal(boiler.Id);
+        heard.Clear();
+
+        await itemService.RewriteAsync(insurance, "Renew the insurance", "Notes", token);
+        await itemService.SetDoneAsync(insurance.Id, true, token);
+        await itemService.SetStarredAsync(insurance.Id, true, token);
+        await itemService.SetStarredAsync(insurance.Id, false, token);
+        await placementService.SetInProjectAsync(insurance.Id, project.Id, true, token);
+        await placementService.SetLabelAsync(insurance.Id, label.Id, true, token);
+        await placementService.AddLabelByNameAsync(insurance.Id, "soon", Colour.Sky, project.Id, token);
+
+        heard.Where(notice => notice.Kind == DataChange.Items).Should().HaveCount(7).And.OnlyContain(notice => notice.ItemIds.Single() == insurance.Id && !notice.IsFromElsewhere);
+        heard.Clear();
+
+        // A change of several items names all it was asked for, the one that was so already too: a page reads what is stored.
+        await itemService.SetDoneAsync([insurance.Id, boiler.Id], true, token);
+        await itemService.SetArchivedAsync([insurance.Id, boiler.Id], true, token);
+        await placementService.AddToProjectAsync([insurance.Id, boiler.Id], garden.Id, token);
+        await itemService.DeleteAsync([insurance.Id, boiler.Id], token);
+
+        heard.Should().HaveCount(4).And.OnlyContain(notice => notice.Kind == DataChange.Items);
+        heard.Should().AllSatisfy(notice => notice.ItemIds.Should().BeEquivalentTo([insurance.Id, boiler.Id]));
+    }
+
+    [Fact]
     public async Task AStarGivenTwiceAtTheSameMoment_IsOneStar_AndNoError()
     {
         var token = TestContext.Current.CancellationToken;
@@ -77,7 +119,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var otherWindow = new BeforeCommand(BeforeCommand.InsertsInto("ItemStars"), () => itemService.SetStarredAsync(item.Id, true, token));
         await using var starring = database.CreateServicesFor(user, otherWindow);
         var announced = new List<DataChange>();
-        starring.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        starring.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         await starring.GetRequiredService<ItemService>().SetStarredAsync(item.Id, true, token);
 
@@ -533,7 +575,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var item = await itemService.CaptureAsync("Fix the fence", house.Id, token);
         var before = (await itemQueries.GetAsync(item.Id, token))!.UpdatedAt;
         var announced = new List<DataChange>();
-        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         // Long enough for a write to show: the time is kept to the millisecond.
         await Task.Delay(30, token);
@@ -564,7 +606,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var later = onWednesday.GetRequiredService<ItemService>();
         var item = await services.GetRequiredService<ItemService>().CaptureAsync("Fix the fence", token);
         var announced = new List<DataChange>();
-        onWednesday.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        onWednesday.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         await onMonday.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
         await onTuesday.GetRequiredService<ItemService>().SetArchivedAsync(item.Id, true, token);
@@ -603,7 +645,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         var otherTick = new BeforeCommand(BeforeCommand.IsItemUpdate, () => otherWindow.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token));
         await using var ticking = database.CreateServicesFor(user, new StandingClock(first.AddMinutes(5)), otherTick);
         var announced = new List<DataChange>();
-        ticking.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        ticking.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         // The other window's tick is stored just before this one's write is sent.
         var result = await ticking.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
@@ -651,7 +693,7 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         await itemService.SetStarredAsync(item.Id, true, token);
         await friendServices.GetRequiredService<ItemService>().SetStarredAsync(item.Id, true, token);
         var announced = new List<DataChange>();
-        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         // An item that is not archived is deleted as one that is: its window deletes it wherever it is.
         var outcome = await itemService.DeleteAsync(item.Id, token);

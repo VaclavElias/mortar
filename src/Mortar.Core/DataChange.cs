@@ -1,7 +1,7 @@
 namespace Mortar.Core;
 
 /// <summary>
-/// What of the signed-in user's data changed, as <see cref="ChangeNotifier"/> says it.
+/// What of the signed-in user's data changed, the kind of a <see cref="ChangeNotice"/>.
 /// </summary>
 public enum DataChange
 {
@@ -27,19 +27,15 @@ public enum DataChange
     Labels,
 
     /// <summary>
-    /// An item was captured: a list that should show it loads again.
+    /// An item was captured, which the notice names; an import says so of all it added and names none. A list
+    /// or a card that should show the item brings it in.
     /// </summary>
     ItemCaptured,
 
     /// <summary>
-    /// An item that exists changed. Whoever changed it draws the change itself, so a list does not load again
-    /// for this and a ticked item keeps its place; what counts items does.
+    /// An item that exists changed or was deleted, and the notice names it: its text, its tick, a star, the
+    /// archive, its projects or its labels. A page that shows the item reads it again and takes the answer in
+    /// place, wherever the change was made, and what counts items counts again.
     /// </summary>
-    Items,
-
-    /// <summary>
-    /// An item that exists was changed in a dialog that the page under it did not open, as the one the shell
-    /// opens for an unsaved draft: a list or a card that may show the item loads again.
-    /// </summary>
-    ItemsElsewhere
+    Items
 }

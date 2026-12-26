@@ -20,6 +20,8 @@ public sealed class CardDrag
     /// </summary>
     public BoardCard? Card { get; private set; }
 
+    public bool IsDragging => Item is not null || Card is not null;
+
     public void Start(BoardItem item, BoardCard from)
     {
         Item = (item, from);
@@ -37,7 +39,7 @@ public sealed class CardDrag
     /// </summary>
     public void Enter(BoardCard card)
     {
-        if (Item is null && Card is null) return;
+        if (!IsDragging) return;
 
         _overProjectId = card.ProjectId;
         _overColumn = null;

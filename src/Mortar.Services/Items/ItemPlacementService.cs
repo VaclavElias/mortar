@@ -4,8 +4,8 @@ namespace Mortar.Services;
 /// Changes where items are and which labels they carry there, for the signed-in user: an item is put in a
 /// project of its owner's, taken out of one or moved, and a label of one of its projects is put on it or taken
 /// off. The rules of an item's places are <see cref="ItemPlaces"/>. Every change starts from <see cref="Access"/>,
-/// says how it ended (<see cref="ChangeOutcome"/>) and is announced as <see cref="DataChange.Items"/> when
-/// something was stored. Two changes that meet are both made, the later one to what is stored by then: an item
+/// says how it ended (<see cref="ChangeOutcome"/>) and is announced as <see cref="DataChange.Items"/>, with the
+/// items it was asked for, when something was stored. Two changes that meet are both made, the later one to what is stored by then: an item
 /// or a label given twice is there once, and nothing is refused with a question.
 /// </summary>
 public class ItemPlacementService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
@@ -169,7 +169,7 @@ public class ItemPlacementService(IDbContextFactory<MortarDbContext> contextFact
         }
 
         // The counts of the projects the items left and came to, and the inbox's, are not right any more.
-        if (changed > 0) changes.Notify(DataChange.Items);
+        if (changed > 0) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = itemIds });
 
         return ItemsChangeResult.Of(changed, passedOver + left.Count);
     }
@@ -294,7 +294,7 @@ public class ItemPlacementService(IDbContextFactory<MortarDbContext> contextFact
                 continue;
             }
 
-            changes.Notify(DataChange.Items);
+            changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = [itemId] });
 
             return ChangeOutcome.Saved;
         }

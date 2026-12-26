@@ -6,9 +6,15 @@ namespace Mortar.Web.Components.Layout;
 /// The sidebar: the lists, then the user's projects and views, each with a box that creates one
 /// and a menu on every row, and the names of the labels between them. The inbox, the starred items, a project
 /// and a label name each show how many open items they hold, counted again whenever <see cref="ChangeNotifier"/> says something changed.
+/// Of two loads that overlap, the later one's answer is the one taken in (<see cref="LatestRequest"/>).
 /// </summary>
 public partial class NavMenu(ProjectService projectService, ViewService viewService, LabelService labelService, ItemQueries itemQueries, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
+
+    // Whether the projects, the views and the label names are to be read again, and not the counts alone.
+    private bool _areRowsStale = true;
+
     private List<ProjectSummary> _projects = [];
     private List<View> _views = [];
     private List<LabelName> _labelNames = [];
@@ -44,7 +50,7 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     {
         changes.Changed += OnChanged;
 
-        await LoadAsync();
+        await RefreshAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -107,25 +113,32 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     // Something of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
     // An item that was ticked, starred, archived, moved or labelled changes the counts and nothing else of the sidebar,
     // wherever it was changed.
-    private void OnChanged(DataChange change) => _ = InvokeAsync(async () =>
+    private void OnChanged(ChangeNotice notice) => _ = InvokeAsync(async () =>
     {
-        if (change is DataChange.Items or DataChange.ItemsElsewhere)
-        {
-            _openCounts = await itemQueries.GetOpenCountsAsync(DisposalToken);
-        }
-        else
-        {
-            await LoadAsync();
-        }
+        if (notice.Kind is not DataChange.Items) _areRowsStale = true;
 
+        await RefreshAsync();
         StateHasChanged();
     });
 
-    private async Task LoadAsync()
+    // Counts again, and reads the rows again when a change asked for that. A request that is the latest when its
+    // answer is here has seen every change, so the rows are up to date then.
+    private async Task RefreshAsync()
     {
-        _projects = await projectService.GetProjectsAsync(DisposalToken);
-        _views = await viewService.GetViewsAsync(DisposalToken);
-        _labelNames = await labelService.GetNamesAsync(DisposalToken);
-        _openCounts = await itemQueries.GetOpenCountsAsync(DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var areRowsRead = _areRowsStale;
+        var projects = areRowsRead ? await projectService.GetProjectsAsync(DisposalToken) : _projects;
+        var views = areRowsRead ? await viewService.GetViewsAsync(DisposalToken) : _views;
+        var labelNames = areRowsRead ? await labelService.GetNamesAsync(DisposalToken) : _labelNames;
+        var openCounts = await itemQueries.GetOpenCountsAsync(DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _projects = projects;
+        _views = views;
+        _labelNames = labelNames;
+        _openCounts = openCounts;
+        _areRowsStale = false;
     }
 }

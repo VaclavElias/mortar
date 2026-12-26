@@ -1,0 +1,25 @@
+@* Says that items came in from elsewhere while the user was typing or dragging on the page, and were held back so
+   that nothing moved under the hand (ChangeNotice.IsFromElsewhere). The button brings them in. The line floats
+   above the shell's footer, as DemoRefusal does, and takes no room in the page, so that showing it moves nothing
+   either. Nothing is drawn while none waits. *@
+@if (Count > 0)
+{
+    <div class="new-items-line alert theme-info position-fixed start-50 translate-middle-x z-toast align-items-center gap-4 py-2 mb-0 shadow" role="status">
+        <span class="text-nowrap">@(Count == 1 ? "1 new item" : $"{Count} new items")</span>
+        <button type="button" class="btn-outline theme-info btn-sm" @onclick="OnShow">Show</button>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// How many items wait.
+    /// </summary>
+    [Parameter]
+    public int Count { get; set; }
+
+    /// <summary>
+    /// Raised by the button: whoever holds the items back lets them in.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnShow { get; set; }
+}

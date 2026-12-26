@@ -451,7 +451,7 @@ public class CardArrangementServiceTests(DatabaseFixture database) : IClassFixtu
         public Func<List<DataChange>> CountChanges()
         {
             var said = new List<DataChange>();
-            Services.GetRequiredService<ChangeNotifier>().Changed += said.Add;
+            Services.GetRequiredService<ChangeNotifier>().Changed += notice => said.Add(notice.Kind);
 
             return () => said;
         }

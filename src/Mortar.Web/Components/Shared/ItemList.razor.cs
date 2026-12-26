@@ -2,14 +2,20 @@ namespace Mortar.Web.Components.Shared;
 
 /// <summary>
 /// A list of items, each an <see cref="ItemRow"/>, and optionally a box to add one
-/// and the labels to filter by. The page says which items to show; the list reloads them after every change.
+/// and the labels to filter by. The page says which items to show. The list reads them again after every change,
+/// one made here or one <see cref="ChangeNotifier"/> says, and takes the answer in place (<see cref="ListedItems"/>):
+/// a row keeps its place, and one whose item left the list goes.
 /// The list owns the selection, and <see cref="ItemListBar"/> above the rows acts on it.
 /// </summary>
 public partial class ItemList(ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, ChangeNotifier changes, LabelDrag labelDrag) : CancellableComponent
 {
     private readonly HashSet<int> _selectedIds = [];
+    private readonly ListedItems _listed = new();
+    private readonly LatestRequest _loads = new();
 
-    private List<ItemSummary>? _items;
+    // The items that came from elsewhere while the user was typing or dragging here: they wait to be asked for.
+    private readonly HashSet<int> _heldIds = [];
+
     private int? _openItemId;
     private List<ProjectSummary> _projects = [];
     private List<Label> _labels = [];
@@ -66,16 +72,20 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     private bool CanEditLabels => ProjectId is not { } projectId || _projects.Exists(project => project.Id == projectId && project.CanEdit);
 
     // A filter on a label that has since been deleted shows everything again.
-    private List<ItemSummary> ShownItems => _items is null ? [] : _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
-        ? _items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
-        : _items;
+    private IReadOnlyList<ItemSummary> ShownItems => _filterLabelId is { } labelId && _labels.Any(label => label.Id == labelId)
+        ? _listed.Items.Where(item => item.Labels.Any(label => label.Id == labelId)).ToList()
+        : _listed.Items;
+
+    // While something is typed in the add box or a label is dragged onto a row, a row that came in would move
+    // what is under the user's hand.
+    private bool IsBusy => _draggedLabel is not null || labelDrag.IsDragging || !string.IsNullOrWhiteSpace(_newText);
 
     protected override async Task OnInitializedAsync()
     {
         changes.Changed += OnChanged;
         labelDrag.Ended += OnSidebarDragEnded;
 
-        await ReloadAsync();
+        await RefreshAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -111,21 +121,22 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
         if (!_selectedIds.Remove(item.Id)) _selectedIds.Add(item.Id);
     }
 
-    // A ticked row shows what was stored, and stays where it is until the list is next loaded.
-    private void ApplyTick(ItemDoneResult result)
-    {
-        if (_items is null || result.IsDone is not { } isDone) return;
-
-        var index = _items.FindIndex(item => item.Id == result.ItemId);
-
-        if (index >= 0) _items[index] = _items[index] with { IsDone = isDone };
-    }
+    // A ticked row shows what was stored at once, and stays where it is for as long as the list is shown.
+    private void ApplyTick(ItemDoneResult result) => _listed.Apply(result);
 
     private async Task CloseItemAsync()
     {
         _openItemId = null;
 
-        await ReloadAsync();
+        await RefreshAsync();
+    }
+
+    // What was held back comes in, where a fresh list would have it.
+    private Task ShowWaitingAsync()
+    {
+        _heldIds.Clear();
+
+        return RefreshAsync();
     }
 
     private void EnterRow(ItemSummary item)
@@ -147,7 +158,7 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
         {
             _dropItemId = null;
 
-            if (await labelDrag.DropAsync(item.Id, ProjectId)) await ReloadAsync();
+            if (await labelDrag.DropAsync(item.Id, ProjectId)) await RefreshAsync();
 
             return;
         }
@@ -155,7 +166,7 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
         EndLabelDrag();
 
         await placementService.SetLabelAsync(item.Id, label.Id, true);
-        await ReloadAsync();
+        await RefreshAsync();
     }
 
     // A drag out of the sidebar ended there, on a row or nowhere: the row it was over is drawn plain again.
@@ -165,27 +176,40 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
         StateHasChanged();
     });
 
-    // A label changed in the bar above the list, an item was added, here or from the sidebar, or one was changed in
-    // a dialog of the shell's: the event comes from that code, so go back through the renderer. Any other change to
-    // an item that exists is not a reason to load: the row that made it says so itself, and a ticked item keeps its place.
-    private void OnChanged(DataChange change)
+    // An item was added or changed, here, in the sidebar or in a dialog of the shell's, or a label or a project
+    // was, which the rows show and which decide what the user sees: the event comes from that code, so go back
+    // through the renderer. What comes from elsewhere while the user is typing or dragging here is held back.
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Labels or DataChange.ItemCaptured or DataChange.ItemsElsewhere)) return;
+        if (notice.Kind is not (DataChange.Items or DataChange.ItemCaptured or DataChange.Labels or DataChange.Projects)) return;
 
         _ = InvokeAsync(async () =>
         {
-            await ReloadAsync();
+            if (notice.IsFromElsewhere && IsBusy) _heldIds.UnionWith(notice.ItemIds);
+
+            await RefreshAsync();
             StateHasChanged();
         });
     }
 
-    private async Task ReloadAsync()
+    // Reads again what the list shows and takes it in place. A change is often asked about twice at once, by its
+    // notice and by the row that made it, which is one load; and of two loads that overlap, the later one's
+    // answer is the one taken in.
+    private async Task RefreshAsync()
     {
-        _projects = await projectService.GetProjectsAsync(DisposalToken);
-        _labels = await labelService.GetLabelsAsync(DisposalToken);
-        _items = await Load(DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var projects = await projectService.GetProjectsAsync(DisposalToken);
+        var labels = await labelService.GetLabelsAsync(DisposalToken);
+        var items = await Load(DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _projects = projects;
+        _labels = labels;
+        _listed.Take(items, _heldIds);
 
         // A row that has left the list is not selected any more.
-        _selectedIds.IntersectWith(_items.Select(item => item.Id));
+        _selectedIds.IntersectWith(_listed.Items.Select(item => item.Id));
     }
 }

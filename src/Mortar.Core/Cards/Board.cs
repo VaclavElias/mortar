@@ -10,6 +10,7 @@ public sealed class Board
     private readonly Dictionary<int, BoardItem> _items;
     private readonly Dictionary<int, BoardCard> _cards;
     private readonly CardPlaces _places;
+    private readonly int _waitingCount;
 
     /// <param name="cards">The cards the page shows.</param>
     /// <param name="items">The items on them, each once.</param>
@@ -22,6 +23,17 @@ public sealed class Board
         _cards = cards.ToDictionary(card => card.ProjectId);
         _places = places ?? new CardPlaces(null, cards.Select(card => card.ProjectId).ToList(), []);
         _items = items.ToDictionary(item => item.Id);
+
+        Cards = CardsOf(_places.Cards);
+    }
+
+    // A board that follows another: the cards as they are to be shown, with what was read beside them.
+    private Board(Dictionary<int, BoardCard> cards, Board read, int waitingCount)
+    {
+        _cards = cards;
+        _items = read._items;
+        _places = read._places;
+        _waitingCount = waitingCount;
 
         Cards = CardsOf(_places.Cards);
     }
@@ -47,6 +59,11 @@ public sealed class Board
     /// </summary>
     public IReadOnlyList<IReadOnlyList<BoardCard>> ColumnsFor(int columnCount) =>
         _places.For(columnCount).ConvertAll(CardsOf);
+
+    /// <summary>
+    /// How many items of the board are held back and shown on no card they are new to (<see cref="Following"/>).
+    /// </summary>
+    public int WaitingCount => _waitingCount;
 
     /// <summary>
     /// The item of an id, or null when the board holds none.
@@ -77,6 +94,38 @@ public sealed class Board
         _items[item.Id] = item with { IsDone = isDone };
 
         return true;
+    }
+
+    /// <summary>
+    /// This board, as it was just read, for a page that shows another: the cards, where they go and what every
+    /// item says are as they were read, and on a card that was shown the items keep the order they are shown in
+    /// (<see cref="ShownOrder"/>), so that nothing moves under the user's hand. An item that is new to a card
+    /// comes in where the card has it now, unless it is held back; a card that is new shows all it has.
+    /// </summary>
+    /// <param name="shown">The board the page shows, of the same view.</param>
+    /// <param name="held">The items that do not come in yet on a card that does not show them.</param>
+    public Board Following(Board shown, IReadOnlySet<int>? held = null)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+
+        var cards = new Dictionary<int, BoardCard>(_cards.Count);
+        var waiting = new HashSet<int>();
+
+        foreach (var (projectId, card) in _cards)
+        {
+            if (shown._cards.GetValueOrDefault(projectId) is not { } before)
+            {
+                cards[projectId] = card;
+                continue;
+            }
+
+            var order = ShownOrder.Merge(before.ItemIds, card.ItemIds, held);
+
+            waiting.UnionWith(card.ItemIds.Except(order));
+            cards[projectId] = card with { ItemIds = order };
+        }
+
+        return new Board(cards, this, waiting.Count);
     }
 
     private IReadOnlyList<BoardCard> CardsOf(IEnumerable<int> projectIds) =>

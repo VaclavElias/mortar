@@ -10,12 +10,18 @@ namespace Mortar.Web.Components.Pages;
 /// in the add boxes (<see cref="CardAddBoxes"/>).
 /// The top row, with what is done to a view, is <see cref="ViewTabs"/>, and its two menus are <see cref="CardOptions"/>;
 /// <see cref="CardGrid"/> sets the cards out in columns, where the user put them for the view and the number of
-/// columns shown (<see cref="Arrangement"/>).
+/// columns shown (<see cref="Arrangement"/>). The page reads the board again after every change, one made here or
+/// one <see cref="ChangeNotifier"/> says, and the new board follows the one that is shown
+/// (<see cref="Board.Following"/>), so an item keeps its place on its card.
 /// </summary>
 public partial class Cards(BoardQueries boardQueries, ProjectService projectService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
     private readonly CardDrag _drag = new();
     private readonly CardAddBoxes _addBoxes = new();
+    private readonly LatestRequest _loads = new();
+
+    // The items that came from elsewhere while the user was typing or dragging here: they wait to be asked for.
+    private readonly HashSet<int> _heldIds = [];
 
     private Board? _board;
     private int? _openItemId;
@@ -47,10 +53,14 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
     // gives the window's width. There is none until the width is known.
     private ArrangementKey? Arrangement => _breakpoint is { } reached ? new(_loadedViewId, CardColumns.CountOf(_cardLayout, reached)) : null;
 
+    // While something is typed in an add box or anything is dragged, an item that came in would move what is
+    // under the user's hand.
+    private bool IsBusy => _drag.IsDragging || labelDrag.IsDragging || _addBoxes.HasText;
+
     protected override void OnInitialized()
     {
         changes.Changed += OnDataChanged;
-        labelDrag.Ended += OnChanged;
+        labelDrag.Ended += OnLabelDragEnded;
     }
 
     // The page instance is reused when the address changes from one view to another.
@@ -66,7 +76,7 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
             return;
         }
 
-        await ReloadAsync();
+        await RefreshAsync();
         await RememberViewAsync();
     }
 
@@ -75,49 +85,49 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
         if (isDisposing)
         {
             changes.Changed -= OnDataChanged;
-            labelDrag.Ended -= OnChanged;
+            labelDrag.Ended -= OnLabelDragEnded;
         }
 
         base.Dispose(isDisposing);
     }
 
-    // A project or a view changed, here, in the row of tabs or in the sidebar, a card was put in another place, an
-    // item was added, or one was changed in a dialog of the shell's. Any other change to an item that exists is drawn
-    // here by whoever made it, a tick from its answer, and a label has no change the cards show.
-    private void OnDataChanged(DataChange change)
+    // Every kind of change shows on the cards: a project or a view, here, in the row of tabs or in the sidebar, a
+    // card put in another place, a label, an item added or changed, wherever that was done. The event comes from
+    // other code, so go back through the renderer. What comes from elsewhere while the user is typing or dragging
+    // here is held back.
+    private void OnDataChanged(ChangeNotice notice) => _ = InvokeAsync(async () =>
     {
-        if (change is DataChange.Projects or DataChange.Views or DataChange.CardsArranged or DataChange.ItemCaptured or DataChange.ItemsElsewhere) OnChanged();
-    }
+        if (notice.IsFromElsewhere && IsBusy) _heldIds.UnionWith(notice.ItemIds);
 
-    // Also when a label dragged from the sidebar was dropped or let go. The event comes from other code, so go back
-    // through the renderer. A view that was here and is gone was deleted, and the page leaves for all the cards.
-    private void OnChanged() => _ = InvokeAsync(async () =>
+        await RefreshAsync();
+        StateHasChanged();
+    });
+
+    // A label dragged from the sidebar was dropped or let go: the item it was over is drawn plain again.
+    private void OnLabelDragEnded() => _ = InvokeAsync(async () =>
     {
-        if (_view is { } shown)
-        {
-            var views = await viewService.GetViewsAsync(DisposalToken);
-
-            if (views.All(view => view.Id != shown.Id))
-            {
-                navigation.NavigateTo("cards");
-                return;
-            }
-        }
-
-        await ReloadAsync();
+        await RefreshAsync();
         StateHasChanged();
     });
 
     // The board takes the answer in by the item's id, and the page then draws every card again: the item is done,
-    // or not, on each card that shows it, and stays where it is until the cards are next loaded, so a wrong tick
-    // is easy to undo.
+    // or not, on each card that shows it, and stays where it is for as long as the cards are shown, so a wrong
+    // tick is easy to undo.
     private void ApplyTick(ItemDoneResult result) => _board?.Apply(result);
 
     private async Task CloseItemAsync()
     {
         _openItemId = null;
 
-        await ReloadAsync();
+        await RefreshAsync();
+    }
+
+    // What was held back comes in, where a fresh page would have it.
+    private Task ShowWaitingAsync()
+    {
+        _heldIds.Clear();
+
+        return RefreshAsync();
     }
 
     // A view that was deleted since is forgotten here, by not being found.
@@ -138,20 +148,42 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
         await settingsService.SetCardsViewAsync(ViewId);
     }
 
-    private async Task ReloadAsync()
+    // Reads again what the page shows and takes it in place. A change is often asked about twice at once, by its
+    // notice and by the card that made it, which is one load; and of two loads that overlap, the later one's
+    // answer is the one taken in.
+    private async Task RefreshAsync()
     {
-        var settings = await settingsService.GetAsync(DisposalToken);
-        _labelDisplay = settings.CardLabels;
-        _cardLayout = settings.CardLayout;
+        if (await _loads.BeginAsync() is not { } request) return;
 
-        _views = await viewService.GetViewsAsync(DisposalToken);
-        _view = _views.SingleOrDefault(view => view.Id == ViewId);
+        var viewId = ViewId;
+        var settings = await settingsService.GetAsync(DisposalToken);
+        var views = await viewService.GetViewsAsync(DisposalToken);
+        var view = views.SingleOrDefault(view => view.Id == viewId);
 
         // The list a view's projects are picked from; a view that is gone shows no cards at all.
-        _allProjects = _view is null ? [] : await projectService.GetProjectsAsync(DisposalToken);
-        _board = ViewId is not null && _view is null ? new Board([], []) : await boardQueries.GetAsync(ViewId, DisposalToken);
+        List<ProjectSummary> allProjects = view is null ? [] : await projectService.GetProjectsAsync(DisposalToken);
+        var board = viewId is not null && view is null ? new Board([], []) : await boardQueries.GetAsync(viewId, DisposalToken);
 
-        _loadedViewId = ViewId;
+        if (!_loads.IsLatest(request)) return;
+
+        var isSameView = _isLoaded && _loadedViewId == viewId;
+
+        // A view that was here and is gone was deleted, and the page leaves for all the cards.
+        if (isSameView && _view is not null && view is null)
+        {
+            navigation.NavigateTo("cards");
+            return;
+        }
+
+        _labelDisplay = settings.CardLabels;
+        _cardLayout = settings.CardLayout;
+        _views = views;
+        _view = view;
+        _allProjects = allProjects;
+
+        // The same view read again follows what is shown, so every item keeps its place; another view is shown as it was read.
+        _board = isSameView && _board is { } shown ? board.Following(shown, _heldIds) : board;
+        _loadedViewId = viewId;
         _isLoaded = true;
     }
 }

@@ -9,6 +9,11 @@ public sealed class CardAddBoxes
 {
     private readonly Dictionary<int, string> _texts = [];
 
+    /// <summary>
+    /// Whether something is typed in any box.
+    /// </summary>
+    public bool HasText => _texts.Values.Any(text => !string.IsNullOrWhiteSpace(text));
+
     public bool IsOpen(int projectId) => _texts.ContainsKey(projectId);
 
     /// <summary>

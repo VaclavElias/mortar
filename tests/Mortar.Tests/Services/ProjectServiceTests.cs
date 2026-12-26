@@ -10,7 +10,7 @@ public class ProjectServiceTests(DatabaseFixture database) : IClassFixture<Datab
         await using var disposal = services;
         var projectService = services.GetRequiredService<ProjectService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Projects ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change.Kind == DataChange.Projects ? 1 : 0;
 
         var house = await projectService.CreateAsync("  House  ", token);
         var allotment = await projectService.CreateAsync("Allotment", token);

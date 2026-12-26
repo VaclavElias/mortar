@@ -30,9 +30,11 @@ else if (_view is { Projects.Count: 0 })
 }
 else
 {
+    <NewItemsLine Count="_board.WaitingCount" OnShow="ShowWaitingAsync" />
+
     @* Every card is handed the one board, so an item that is on two cards is the same item on both. *@
     <CardGrid Board="_board" Arrangement="Arrangement" Layout="_cardLayout" Drag="_drag" OnDragChanged="StateHasChanged" Context="place">
-        <ProjectCard Place="place" Board="_board" Labels="_labelDisplay" Drag="_drag" AddBoxes="_addBoxes" OnDragChanged="StateHasChanged" OnOpenItem="itemId => _openItemId = itemId" OnTicked="ApplyTick" OnItemsChanged="ReloadAsync" @key="@($"card-{place.Card.ProjectId}")" />
+        <ProjectCard Place="place" Board="_board" Labels="_labelDisplay" Drag="_drag" AddBoxes="_addBoxes" OnDragChanged="StateHasChanged" OnOpenItem="itemId => _openItemId = itemId" OnTicked="ApplyTick" OnItemsChanged="RefreshAsync" @key="@($"card-{place.Card.ProjectId}")" />
     </CardGrid>
 }
 

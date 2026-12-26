@@ -242,7 +242,7 @@ public class ItemPlacementTests(DatabaseFixture database) : IClassFixture<Databa
         var otherWindow = new BeforeCommand(BeforeCommand.InsertsInto("ItemProjectLabels"), () => home.Placements.SetLabelAsync(item.Id, today.Id, true, token));
         await using var labelling = database.CreateServicesFor(home.User, otherWindow);
         var announced = new List<DataChange>();
-        labelling.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        labelling.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         var outcome = await labelling.GetRequiredService<ItemPlacementService>().SetLabelAsync(item.Id, today.Id, true, token);
 
@@ -323,7 +323,7 @@ public class ItemPlacementTests(DatabaseFixture database) : IClassFixture<Databa
         var otherWindow = new BeforeCommand(BeforeCommand.InsertsInto("ItemProjectLabels"), () => home.Labels.DeleteAsync(today.Id, token));
         await using var labelling = database.CreateServicesFor(home.User, otherWindow);
         var announced = new List<DataChange>();
-        labelling.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+        labelling.GetRequiredService<ChangeNotifier>().Changed += notice => announced.Add(notice.Kind);
 
         var outcome = await labelling.GetRequiredService<ItemPlacementService>().SetLabelAsync(item.Id, today.Id, true, token);
 

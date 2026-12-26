@@ -8,6 +8,7 @@ public class BoardTests
 {
     private const int PaintId = 7;
     private const int BrushesId = 8;
+    private const int FillerId = 9;
 
     [Fact]
     public void ATick_ShowsOnEveryCardThatHasTheItem_AndMovesNoRow()
@@ -101,12 +102,77 @@ public class BoardTests
         shopping.LabelsOf(BrushesId).Should().BeEmpty();
     }
 
+    [Fact]
+    public void ABoardReadAgain_KeepsEveryItemWhereItIsShown_AndSaysWhatIsStoredNow()
+    {
+        var shown = CreateBoard();
+
+        // The paint was ticked and renamed elsewhere: a fresh page has it under the brushes.
+        var read = CreateBoard(shopping: [BrushesId, PaintId], paint: new BoardItem(PaintId, "Buy grey paint", "", true, true));
+
+        var board = read.Following(shown);
+
+        board.ItemsOn(board.Cards[1]).Select(item => item.Title).Should().Equal("Buy grey paint", "Brushes");
+        board.Find(PaintId)!.IsDone.Should().BeTrue();
+        board.WaitingCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void AnItemThatLeftACard_Goes_AndANewOneComesInWhereTheCardHasIt()
+    {
+        var shown = CreateBoard();
+        var read = CreateBoard(shopping: [FillerId, BrushesId], homeDiy: [], filler: true);
+
+        var board = read.Following(shown);
+
+        board.ItemsOn(board.Cards[1]).Select(item => item.Id).Should().Equal(FillerId, BrushesId);
+        board.ItemsOn(board.Cards[2]).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AnItemThatIsHeldBack_WaitsOnEveryCardItIsNewTo_AndIsCountedOnce()
+    {
+        var shown = CreateBoard();
+        var read = CreateBoard(shopping: [FillerId, PaintId, BrushesId], homeDiy: [FillerId, PaintId], filler: true);
+
+        var board = read.Following(shown, new HashSet<int> { FillerId, PaintId });
+
+        // The paint is held too, and stays: it is shown already.
+        board.ItemsOn(board.Cards[1]).Select(item => item.Id).Should().Equal(PaintId, BrushesId);
+        board.ItemsOn(board.Cards[2]).Select(item => item.Id).Should().Equal(PaintId);
+        board.WaitingCount.Should().Be(1);
+
+        // Asked for, it comes in where a fresh page has it.
+        var asked = read.Following(board);
+
+        asked.ItemsOn(asked.Cards[1]).Select(item => item.Id).Should().Equal(FillerId, PaintId, BrushesId);
+        asked.ItemsOn(asked.Cards[2]).Select(item => item.Id).Should().Equal(FillerId, PaintId);
+        asked.WaitingCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void ACardThatIsNew_ShowsAllItHas_AndTheCardsGoWhereTheyWereRead()
+    {
+        var shown = new Board([new BoardCard { ProjectId = 1, Name = "Inbox", IsInbox = true, Role = ProjectRole.Owner }], []);
+        var arrangement = new CardArrangement { Id = 1, UserId = 1, ColumnCount = 2, Columns = "[[3],[1,2]]", ChangedAt = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc) };
+        var read = CreateBoard(new CardPlaces(null, [1, 2, 3], [arrangement]));
+
+        var board = read.Following(shown, new HashSet<int> { PaintId });
+
+        // Shopping was not shown, so the paint is not new to a card the user looks at: nothing of it waits.
+        board.ItemsOn(board.Cards.Single(card => card.Name == "Shopping")).Select(item => item.Id).Should().Equal(PaintId, BrushesId);
+        board.WaitingCount.Should().Be(0);
+        Shown(board, 2).Should().Be("Home DIY | Inbox, Shopping");
+        board.IsArranged(2).Should().BeTrue();
+    }
+
     // The columns as one line, "Inbox, Home DIY | Shopping": a failure then shows where every card is.
     private static string Shown(Board board, int columnCount) =>
         string.Join(" | ", board.ColumnsFor(columnCount).Select(column => string.Join(", ", column.Select(card => card.Name))));
 
     // The paint is on Shopping and on Home DIY, with the "urgent" of each; the brushes are on Shopping alone.
-    private static Board CreateBoard(CardPlaces? places = null) => new(
+    // A test that reads the board again says what the two cards hold by then, and what the paint says.
+    private static Board CreateBoard(CardPlaces? places = null, IReadOnlyList<int>? shopping = null, IReadOnlyList<int>? homeDiy = null, BoardItem? paint = null, bool filler = false) => new(
         [
             new BoardCard { ProjectId = 1, Name = "Inbox", IsInbox = true, Role = ProjectRole.Owner },
             new BoardCard
@@ -114,7 +180,7 @@ public class BoardTests
                 ProjectId = 2,
                 Name = "Shopping",
                 Role = ProjectRole.Editor,
-                ItemIds = [PaintId, BrushesId],
+                ItemIds = shopping ?? [PaintId, BrushesId],
                 Labels = new Dictionary<int, IReadOnlyList<ItemLabel>> { [PaintId] = [new ItemLabel(1, 2, "urgent", Colour.River)] }
             },
             new BoardCard
@@ -122,13 +188,14 @@ public class BoardTests
                 ProjectId = 3,
                 Name = "Home DIY",
                 Role = ProjectRole.Viewer,
-                ItemIds = [PaintId],
+                ItemIds = homeDiy ?? [PaintId],
                 Labels = new Dictionary<int, IReadOnlyList<ItemLabel>> { [PaintId] = [new ItemLabel(2, 3, "urgent", Colour.Ivy)] }
             }
         ],
         [
-            new BoardItem(PaintId, "Buy white paint", "Two tins.", false, true),
-            new BoardItem(BrushesId, "Brushes", "", false, true)
+            paint ?? new BoardItem(PaintId, "Buy white paint", "Two tins.", false, true),
+            new BoardItem(BrushesId, "Brushes", "", false, true),
+            .. filler ? [new BoardItem(FillerId, "Filler", "", false, true)] : Array.Empty<BoardItem>()
         ],
         places);
 }

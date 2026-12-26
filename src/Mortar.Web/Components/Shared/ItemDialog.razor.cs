@@ -7,16 +7,20 @@ namespace Mortar.Web.Components.Shared;
 /// when <see cref="OnClosed"/> is raised and reloads what it lists. The title and the notes are an
 /// <see cref="ItemDraft"/>: only what the user edited is stored, a text that was changed elsewhere meanwhile is
 /// shown and not overwritten, and what could not be stored when the dialog goes is kept by <see cref="UnsavedDrafts"/>.
+/// A change of the item that comes from elsewhere while the dialog is open is read in, with the draft kept.
 /// </summary>
-public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts) : CancellableComponent, IAsyncDisposable
+public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts, ChangeNotifier changes) : CancellableComponent, IAsyncDisposable
 {
+    // One at a time: a save or a reload waits for the one before it, so an older answer never comes in over
+    // a newer one. What is typed meanwhile is in the next save.
+    private readonly Turns _turns = new();
+
     private ModalDialog? _dialog;
     private ElementReference _saveButton;
     private ItemDetails? _item;
     private ItemDraft? _draft;
     private List<ProjectSummary> _projects = [];
     private List<Label> _labels = [];
-    private Task _turn = Task.CompletedTask;
     private ChangeOutcome? _outcome;
     private bool _isLoaded;
     private bool _isPreview;
@@ -45,6 +49,8 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
 
     protected override async Task OnInitializedAsync()
     {
+        changes.Changed += OnChanged;
+
         _projects = await projectService.GetProjectsAsync(DisposalToken);
         _labels = await labelService.GetLabelsAsync(DisposalToken);
         _item = await itemQueries.GetAsync(ItemId, DisposalToken);
@@ -68,6 +74,13 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         await LeaveAsync();
     }
 
+    protected override void Dispose(bool isDisposing)
+    {
+        if (isDisposing) changes.Changed -= OnChanged;
+
+        base.Dispose(isDisposing);
+    }
+
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
 
     private async Task OnDialogClosedAsync()
@@ -89,24 +102,34 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         if (!IsReadOnly && _draft is { HasEdits: true } draft) unsavedDrafts.Keep(draft);
     }
 
-    private Task SaveTextAsync() => InTurnAsync(StoreTextAsync);
+    private Task SaveTextAsync() => _turns.RunAsync(StoreTextAsync);
 
-    private Task ReloadItemAsync() => InTurnAsync(LoadItemAsync);
+    private Task ReloadItemAsync() => _turns.RunAsync(LoadItemAsync);
 
-    // One at a time: a save or a reload waits for the one before it, however that ended, so an older answer
-    // never comes in over a newer one. What is typed meanwhile is in the next save.
-    private Task InTurnAsync(Func<Task> work)
+    // The item, a project or a label was changed elsewhere while the dialog is open. Nothing else in this window
+    // changes them meanwhile, and what the dialog changes itself it reads again itself, so only news from
+    // elsewhere counts. It is read in its turn, and nothing is stored for it: what the user is typing is not sent
+    // because somebody else did something. The event comes from other code, so go back through the renderer.
+    private void OnChanged(ChangeNotice notice)
     {
-        _turn = RunAfterAsync(_turn, work);
+        if (!notice.IsFromElsewhere) return;
 
-        return _turn;
-    }
+        var isOfItem = notice.Kind is DataChange.Items && notice.MayConcern(ItemId);
 
-    private static async Task RunAfterAsync(Task earlier, Func<Task> work)
-    {
-        // Completes when the earlier one has, without its error: whoever asked for that one hears of it.
-        await Task.WhenAny(earlier);
-        await work();
+        if (!isOfItem && notice.Kind is not (DataChange.Projects or DataChange.Labels)) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await _turns.RunAsync(async () =>
+            {
+                _projects = await projectService.GetProjectsAsync(DisposalToken);
+                _labels = await labelService.GetLabelsAsync(DisposalToken);
+
+                await ReadItemAsync();
+            });
+
+            StateHasChanged();
+        });
     }
 
     private async Task StoreTextAsync()
@@ -123,13 +146,18 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         _outcome = result.Outcome;
     }
 
-    // What is typed is stored first, then the item is read again: a text the user has not touched follows what
-    // is stored, and one the user is editing stays. An item that is gone while something typed is not stored
-    // stays on the screen, so the text can be copied.
+    // What is typed is stored first, then the item is read again.
     private async Task LoadItemAsync()
     {
         await StoreTextAsync();
+        await ReadItemAsync();
+    }
 
+    // Reads the item again: a text the user has not touched follows what is stored, and one the user is editing
+    // stays, with the stored one beside it where the two differ. An item that is gone while something typed is
+    // not stored stays on the screen, so the text can be copied.
+    private async Task ReadItemAsync()
+    {
         var item = await itemQueries.GetAsync(ItemId, DisposalToken);
 
         if (item is null && _draft is { HasEdits: true })
@@ -201,7 +229,7 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         if (_item is not { } item) return;
 
         var outcome = ChangeOutcome.Unchanged;
-        await InTurnAsync(async () => outcome = await itemService.DeleteAsync(item.Id));
+        await _turns.RunAsync(async () => outcome = await itemService.DeleteAsync(item.Id));
         _isAskingDelete = false;
 
         if (outcome == ChangeOutcome.Unavailable)

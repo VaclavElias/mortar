@@ -57,13 +57,14 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
 
     /// <summary>
     /// Raised with the answer of the round box. The item is the list's, so the list takes the stored state from
-    /// the answer; the row stays where it is until the list is next loaded, so a wrong tick is easy to undo.
+    /// the answer; the row stays where it is for as long as the list is shown, so a wrong tick is easy to undo.
     /// </summary>
     [Parameter]
     public EventCallback<ItemDoneResult> OnTicked { get; set; }
 
     /// <summary>
-    /// Raised after the row changed its item in a way the list must load again for. A tick does not raise it.
+    /// Raised after the row asked for a change of its item, so that the list reads it again: also when nothing
+    /// was stored, since the row then shows what is no longer so. A tick does not raise it.
     /// </summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }

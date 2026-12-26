@@ -54,9 +54,9 @@ public partial class SearchBox(ProjectService projectService, ChangeNotifier cha
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => Follow();
 
     // A project can be renamed while its page is shown. What was typed in the meantime stays.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is DataChange.Projects && _text == _pageText) Follow();
+        if (notice.Kind is DataChange.Projects && _text == _pageText) Follow();
     }
 
     private void Follow() => _ = InvokeAsync(async () =>

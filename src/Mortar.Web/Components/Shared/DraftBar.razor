@@ -29,5 +29,5 @@
 
 @if (_openItemId is { } openItemId)
 {
-    <ItemDialog ItemId="openItemId" OnClosed="CloseItem" @key="@($"draft-item-{openItemId}")" />
+    <ItemDialog ItemId="openItemId" OnClosed="() => _openItemId = null" @key="@($"draft-item-{openItemId}")" />
 }

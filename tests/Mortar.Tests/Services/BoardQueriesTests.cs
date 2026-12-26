@@ -109,7 +109,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         var itemQueries = services.GetRequiredService<ItemQueries>();
         var item = await itemService.CaptureAsync("Buy white paint", token);
         var announced = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => announced += change == DataChange.Items ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => announced += change.Kind == DataChange.Items ? 1 : 0;
 
         var refused = await readOnly.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
         var notTheirs = await stranger.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
