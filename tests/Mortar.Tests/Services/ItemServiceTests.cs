@@ -472,6 +472,12 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         (await placementService.AddLabelByNameAsync(item.Id, "brand new", Colour.Slate, garden.Id, token)).Should().Be(ChangeOutcome.Saved);
         (await placementService.AddLabelByNameAsync(item.Id, "brand new", Colour.Slate, house.Id, token)).Should().Be(ChangeOutcome.Unavailable);
         (await placementService.AddLabelByNameAsync(foreign.Id, "brand new", Colour.Slate, null, token)).Should().Be(ChangeOutcome.Unavailable);
+
+        // Only its owner deletes an item, and once: nothing is said of one that is another's or gone.
+        (await itemService.DeleteAsync(foreign.Id, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.DeleteAsync(item.Id, token)).Should().Be(ChangeOutcome.Saved);
+        (await itemService.DeleteAsync(item.Id, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await itemService.SetDoneAsync(item.Id, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, item.Id));
     }
 
     [Fact]
@@ -507,6 +513,12 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         // A project that cannot hold the items passes all of them over.
         (await placementService.AddToProjectAsync(own, foreignProject.Id, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unavailable, Changed: 0, PassedOver: 2));
+
+        // A deletion takes the user's own, and a second one finds none of the four.
+        (await itemService.DeleteAsync(chosen, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 2, PassedOver: 2));
+        (await itemService.DeleteAsync(chosen, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unavailable, Changed: 0, PassedOver: 4));
+        (await itemService.DeleteAsync([], token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
+        (await strangerServices.GetRequiredService<ItemQueries>().GetAsync(foreign.Id, token)).Should().NotBeNull();
     }
 
     [Fact]
@@ -534,5 +546,130 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
 
         announced.Should().BeEmpty();
         (await itemQueries.GetAsync(item.Id, token))!.UpdatedAt.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task AnItem_SaysWhenItWasDoneAndArchived_UntilItIsOpenedAgainOrTakenOutOfTheArchive()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var monday = new DateTime(2026, 3, 2, 9, 0, 0, DateTimeKind.Utc);
+        var tuesday = monday.AddDays(1);
+        var wednesday = monday.AddDays(2);
+        await using var onMonday = database.CreateServicesFor(user, new StandingClock(monday));
+        await using var onTuesday = database.CreateServicesFor(user, new StandingClock(tuesday));
+        await using var onWednesday = database.CreateServicesFor(user, new StandingClock(wednesday));
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        var later = onWednesday.GetRequiredService<ItemService>();
+        var item = await services.GetRequiredService<ItemService>().CaptureAsync("Fix the fence", token);
+        var announced = new List<DataChange>();
+        onWednesday.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        await onMonday.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+        await onTuesday.GetRequiredService<ItemService>().SetArchivedAsync(item.Id, true, token);
+
+        (await itemQueries.GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => stored.IsDone && stored.IsArchived && stored.DoneAt == monday && stored.ArchivedAt == tuesday && stored.UpdatedAt == tuesday);
+
+        // The same commands again, two days on: the item is so already, and keeps the day it became so.
+        (await later.SetDoneAsync(item.Id, true, token)).Should().Be(new ItemDoneResult(ChangeOutcome.Unchanged, item.Id, true));
+        (await later.SetDoneAsync([item.Id], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
+        (await later.SetArchivedAsync(item.Id, true, token)).Should().Be(ChangeOutcome.Unchanged);
+        (await later.SetArchivedAsync([item.Id], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Unchanged));
+
+        announced.Should().BeEmpty();
+        (await itemQueries.GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => stored.DoneAt == monday && stored.ArchivedAt == tuesday && stored.UpdatedAt == tuesday);
+
+        // Opened again, it says no time; the archive's is left as it was until the item is taken out.
+        await later.SetDoneAsync(item.Id, false, token);
+
+        (await itemQueries.GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => !stored.IsDone && stored.DoneAt == null && stored.ArchivedAt == tuesday && stored.UpdatedAt == wednesday);
+
+        await later.SetArchivedAsync(item.Id, false, token);
+
+        (await itemQueries.GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => !stored.IsArchived && stored.DoneAt == null && stored.ArchivedAt == null);
+        announced.Should().Equal(DataChange.Items, DataChange.Items);
+    }
+
+    [Fact]
+    public async Task ATickGivenInTwoWindowsAtTheSameMoment_IsCarriedOutOnce_AndKeepsTheTimeOfTheFirst()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var first = new DateTime(2026, 3, 2, 9, 0, 0, DateTimeKind.Utc);
+        var item = await services.GetRequiredService<ItemService>().CaptureAsync("Fix the fence", token);
+        await using var otherWindow = database.CreateServicesFor(user, new StandingClock(first));
+        var otherTick = new BeforeCommand(BeforeCommand.IsItemUpdate, () => otherWindow.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token));
+        await using var ticking = database.CreateServicesFor(user, new StandingClock(first.AddMinutes(5)), otherTick);
+        var announced = new List<DataChange>();
+        ticking.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        // The other window's tick is stored just before this one's write is sent.
+        var result = await ticking.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+
+        otherTick.Matches.Should().Be(1);
+        result.Should().Be(new ItemDoneResult(ChangeOutcome.Unchanged, item.Id, true));
+        announced.Should().BeEmpty();
+        (await services.GetRequiredService<ItemQueries>().GetAsync(item.Id, token)).Should().Match<ItemDetails>(stored => stored.DoneAt == first && stored.UpdatedAt == first);
+    }
+
+    [Fact]
+    public async Task ATick_OnAnItemDeletedAtThatMoment_SaysThatItIsGone_AndThrowsNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var item = await services.GetRequiredService<ItemService>().CaptureAsync("Fix the fence", token);
+        var deletion = new BeforeCommand(BeforeCommand.IsItemUpdate, () => services.GetRequiredService<ItemService>().DeleteAsync(item.Id, token));
+        await using var ticking = database.CreateServicesFor(user, deletion);
+
+        var result = await ticking.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+
+        deletion.Matches.Should().Be(1);
+        result.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, item.Id));
+    }
+
+    [Fact]
+    public async Task ADeletedItem_GoesFromEveryProject_WithItsLabelsThereAndEverybodysStar()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var (friendServices, friend) = await database.CreateServicesForNewUserAsync(token);
+        await using var friendDisposal = friendServices;
+        var itemService = services.GetRequiredService<ItemService>();
+        var placementService = services.GetRequiredService<ItemPlacementService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        var house = await services.GetRequiredService<ProjectService>().CreateAsync("House", token);
+        var garden = await services.GetRequiredService<ProjectService>().CreateAsync("Garden", token);
+        await database.AddMemberAsync(house.Id, friend.Id, ProjectRole.Viewer, token);
+        var item = await itemService.CaptureAsync("Fix the fence", house.Id, token);
+        var kept = await itemService.CaptureAsync("Paint the door", house.Id, token);
+        await placementService.SetInProjectAsync(item.Id, garden.Id, true, token);
+        await placementService.AddLabelByNameAsync(item.Id, "soon", Colour.Sky, house.Id, token);
+        await placementService.AddLabelByNameAsync(kept.Id, "soon", Colour.Sky, house.Id, token);
+        await itemService.SetStarredAsync(item.Id, true, token);
+        await friendServices.GetRequiredService<ItemService>().SetStarredAsync(item.Id, true, token);
+        var announced = new List<DataChange>();
+        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        // An item that is not archived is deleted as one that is: its window deletes it wherever it is.
+        var outcome = await itemService.DeleteAsync(item.Id, token);
+
+        outcome.Should().Be(ChangeOutcome.Saved);
+        announced.Should().Equal(DataChange.Items);
+
+        await using var context = database.CreateContext();
+
+        (await context.Items.CountAsync(stored => stored.Id == item.Id, token)).Should().Be(0);
+        (await context.ItemProjects.CountAsync(place => place.ItemId == item.Id, token)).Should().Be(0);
+        (await context.ItemProjectLabels.CountAsync(use => use.ItemId == item.Id, token)).Should().Be(0);
+        (await context.ItemStars.CountAsync(star => star.ItemId == item.Id, token)).Should().Be(0);
+
+        // The label is still the project's, on the item that stays, and the other project is empty.
+        (await itemQueries.GetProjectItemsAsync(house.Id, token)).Should().ContainSingle().Which.Should().Match<ItemSummary>(stays => stays.Id == kept.Id && stays.Labels.Single().Name == "soon");
+        (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Should().BeEmpty();
+        (await itemQueries.GetStarredAsync(token)).Should().BeEmpty();
+        (await friendServices.GetRequiredService<ItemQueries>().GetStarredAsync(token)).Should().BeEmpty();
     }
 }

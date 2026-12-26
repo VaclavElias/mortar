@@ -24,26 +24,26 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
         var projectIds = projects.ConvertAll(project => project.Id);
         var shown = context.Items.AsNoTracking()
             .VisibleTo(userId)
-            .Where(item => !item.IsArchived && item.Placements.Any(placement => projectIds.Contains(placement.ProjectId)));
+            .Where(item => item.ArchivedAt == null && item.Placements.Any(placement => projectIds.Contains(placement.ProjectId)));
 
         var items = await shown
-            .OrderBy(item => item.IsDone)
+            .OrderBy(item => item.DoneAt != null)
             .ThenByDescending(item => item.CreatedAt)
             .ThenByDescending(item => item.Id)
-            .Select(item => new { item.Id, item.Title, item.Body, item.IsDone })
+            .Select(item => new { item.Id, item.Title, item.Body, IsDone = item.DoneAt != null })
             .ToListAsync(token);
 
         // Whether the user may change an item does not depend on the cards shown: the project that gives the right may be on none of them.
         var changeable = (await shown.EditableBy(userId).Select(item => item.Id).ToListAsync(token)).ToHashSet();
 
         var placements = await context.ItemProjects.AsNoTracking()
-            .Where(placement => projectIds.Contains(placement.ProjectId) && !placement.Item!.IsArchived)
+            .Where(placement => projectIds.Contains(placement.ProjectId) && placement.Item!.ArchivedAt == null)
             .Select(placement => new { placement.ProjectId, placement.ItemId })
             .ToListAsync(token);
 
         // A label is on an item in one project, so a card gets the labels put on the item there and no others.
         var labels = await context.ItemProjectLabels.AsNoTracking()
-            .Where(use => projectIds.Contains(use.ProjectId) && !use.Placement!.Item!.IsArchived)
+            .Where(use => projectIds.Contains(use.ProjectId) && use.Placement!.Item!.ArchivedAt == null)
             .Select(use => new { use.ProjectId, use.ItemId, Label = new ItemLabel(use.LabelId, use.ProjectId, use.Label!.Name, use.Label.Colour) })
             .ToListAsync(token);
 

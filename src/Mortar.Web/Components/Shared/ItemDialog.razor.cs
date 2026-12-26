@@ -20,6 +20,7 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
     private ChangeOutcome? _outcome;
     private bool _isLoaded;
     private bool _isPreview;
+    private bool _isAskingDelete;
     private bool _hasLeft;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
@@ -179,6 +180,28 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
 
         await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived);
         await ReloadItemAsync();
+    }
+
+    // Deletes the item for good, in its turn, and closes the dialog: what is typed goes with the item, so nothing
+    // of it is stored or kept as the dialog goes. A deletion that was refused, as the demo's is, leaves the
+    // dialog as it was, and one that found the item gone already says so.
+    private async Task DeleteAsync()
+    {
+        if (_item is not { } item) return;
+
+        var outcome = ChangeOutcome.Unchanged;
+        await InTurnAsync(async () => outcome = await itemService.DeleteAsync(item.Id));
+        _isAskingDelete = false;
+
+        if (outcome == ChangeOutcome.Unavailable)
+        {
+            await ReloadItemAsync();
+        }
+        else if (outcome == ChangeOutcome.Saved && !DisposalToken.IsCancellationRequested)
+        {
+            _hasLeft = true;
+            await CloseAsync();
+        }
     }
 
     private async Task ToggleProjectAsync(ProjectSummary project, bool isIn)

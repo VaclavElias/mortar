@@ -37,6 +37,41 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task TheArchive_ListsTheLastArchivedFirst_DoneOrNot()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        var monday = new DateTime(2026, 3, 2, 9, 0, 0, DateTimeKind.Utc);
+        var first = await itemService.CaptureAsync("First", token);
+        var second = await itemService.CaptureAsync("Second", token);
+        var third = await itemService.CaptureAsync("Third", token);
+        await itemService.SetDoneAsync(third.Id, true, token);
+
+        // Put away in an order that is neither the one they were made in nor the open ones first.
+        await ArchiveAsync(second.Id, monday);
+        await ArchiveAsync(third.Id, monday.AddDays(1));
+        await ArchiveAsync(first.Id, monday.AddDays(2));
+
+        (await itemQueries.GetArchiveAsync(token)).Select(item => item.Id).Should().Equal(first.Id, third.Id, second.Id);
+
+        // An item taken out and put away again counts from the second time.
+        await itemService.SetArchivedAsync(second.Id, false, token);
+        await ArchiveAsync(second.Id, monday.AddDays(3));
+
+        (await itemQueries.GetArchiveAsync(token)).Select(item => item.Id).Should().Equal(second.Id, first.Id, third.Id);
+
+        async Task ArchiveAsync(int itemId, DateTime day)
+        {
+            await using var thatDay = database.CreateServicesFor(user, new StandingClock(day));
+
+            await thatDay.GetRequiredService<ItemService>().SetArchivedAsync(itemId, true, token);
+        }
+    }
+
+    [Fact]
     public async Task ASearch_FindsEveryWord_InTheTitleOrTheBody_TheArchivedToo()
     {
         var token = TestContext.Current.CancellationToken;

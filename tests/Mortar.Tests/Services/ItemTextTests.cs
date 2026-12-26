@@ -105,11 +105,11 @@ public class ItemTextTests(DatabaseFixture database) : IClassFixture<DatabaseFix
 
         result.Should().Be(new ItemTextResult(ChangeOutcome.Saved, Title, "Two tins."));
         tick.Matches.Should().Be(2, "the first write found the row changed and was refused, and the second went through");
-        (await ReadAsync(tabs.ItemId, token)).Should().Match<Item>(item => item.IsDone && item.Body == "Two tins.");
+        (await ReadAsync(tabs.ItemId, token)).Should().Match<Item>(item => item.DoneAt != null && item.Body == "Two tins.");
     }
 
     [Fact]
-    public async Task ASave_BetweenATicksReadAndItsWrite_IsKept_AndSoIsTheTick()
+    public async Task ASave_JustBeforeATicksWrite_IsKept_AndSoIsTheTick()
     {
         var token = TestContext.Current.CancellationToken;
         await using var tabs = await OpenTwoTabsAsync(token);
@@ -119,7 +119,7 @@ public class ItemTextTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         await ticking.GetRequiredService<ItemService>().SetDoneAsync(tabs.ItemId, true, token);
 
         save.Matches.Should().Be(1);
-        (await ReadAsync(tabs.ItemId, token)).Should().Match<Item>(item => item.IsDone && item.Body == "Two tins.");
+        (await ReadAsync(tabs.ItemId, token)).Should().Match<Item>(item => item.DoneAt != null && item.Body == "Two tins.");
     }
 
     [Fact]

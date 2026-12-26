@@ -56,6 +56,13 @@ internal static class Access
             || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor)));
 
     /// <summary>
+    /// The user's own items: what only its owner does to an item, deleting it for good or taking it out as a
+    /// file, starts here.
+    /// </summary>
+    internal static IQueryable<Item> OwnedBy(this IQueryable<Item> items, int userId) =>
+        items.Where(item => item.OwnerId == userId);
+
+    /// <summary>
     /// The items in a project, which must be one the user has access to: an item a member sees can also be
     /// in a project of its owner's that the member does not see.
     /// </summary>

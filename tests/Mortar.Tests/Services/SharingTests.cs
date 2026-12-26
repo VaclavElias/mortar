@@ -154,8 +154,10 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         var itemQueries = stranger.GetRequiredService<ItemQueries>();
 
         await itemService.SetDoneAsync(item.Id, true, token);
+        var deleted = await itemService.DeleteAsync(item.Id, token);
         var capture = () => itemService.CaptureAsync("Not mine to add", sharing.SharedId, token);
 
+        deleted.Should().Be(ChangeOutcome.Unavailable);
         await capture.Should().ThrowAsync<InvalidOperationException>();
         (await itemQueries.GetAsync(item.Id, token)).Should().BeNull();
         (await itemQueries.GetProjectItemsAsync(sharing.SharedId, token)).Should().BeEmpty();
@@ -187,6 +189,39 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
     }
 
     [Fact]
+    public async Task OnlyAnItemsOwner_DeletesIt_AndAnEditorArchivesInstead()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(ProjectRole.Editor, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var memberQueries = sharing.Member.GetRequiredService<ItemQueries>();
+        var ofOwner = await ownerItems.CaptureAsync("Order the paint", sharing.SharedId, token);
+        var addedByMember = await memberItems.CaptureAsync("Buy brushes", sharing.SharedId, token);
+        var ofMember = await memberItems.CaptureAsync("My own", token);
+
+        // What a page is told: the member changes the shared items and deletes none of them, the one the member
+        // added included, which is the owner's.
+        (await memberQueries.GetProjectItemsAsync(sharing.SharedId, token)).Should().HaveCount(2).And.OnlyContain(item => item.CanChange && !item.CanDelete);
+        (await memberQueries.GetInboxAsync(token)).Should().ContainSingle().Which.CanDelete.Should().BeTrue();
+        (await ownerQueries.GetProjectItemsAsync(sharing.SharedId, token)).Should().HaveCount(2).And.OnlyContain(item => item.CanDelete);
+        (await memberQueries.GetAsync(addedByMember.Id, token))!.CanDelete.Should().BeFalse();
+
+        // Rows of several owners selected: the member's own goes, the owner's two are passed over.
+        (await memberItems.DeleteAsync(ofOwner.Id, token)).Should().Be(ChangeOutcome.Unavailable);
+        (await memberItems.DeleteAsync([ofOwner.Id, addedByMember.Id, ofMember.Id], token)).Should().Be(new ItemsChangeResult(ChangeOutcome.Saved, Changed: 1, PassedOver: 2));
+        (await memberQueries.GetInboxAsync(token)).Should().BeEmpty();
+        (await ownerQueries.GetProjectItemsAsync(sharing.SharedId, token)).Select(item => item.Id).Should().BeEquivalentTo([ofOwner.Id, addedByMember.Id]);
+
+        // An editor archives, which the owner undoes, and the owner deletes what the member added.
+        (await memberItems.SetArchivedAsync(ofOwner.Id, true, token)).Should().Be(ChangeOutcome.Saved);
+        (await ownerItems.SetArchivedAsync(ofOwner.Id, false, token)).Should().Be(ChangeOutcome.Saved);
+        (await ownerItems.DeleteAsync(addedByMember.Id, token)).Should().Be(ChangeOutcome.Saved);
+        (await memberQueries.GetProjectItemsAsync(sharing.SharedId, token)).Select(item => item.Id).Should().Equal(ofOwner.Id);
+    }
+
+    [Fact]
     public async Task AViewer_ChangesNothing()
     {
         var token = TestContext.Current.CancellationToken;
@@ -206,6 +241,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         ChangeOutcome[] refused =
         [
+            await memberItems.DeleteAsync(item.Id, token),
             await memberItems.SetArchivedAsync(item.Id, true, token),
             await memberPlacements.SetLabelAsync(item.Id, label.Id, true, token),
             await memberPlacements.AddLabelByNameAsync(item.Id, "new", Colour.Sky, sharing.SharedId, token),

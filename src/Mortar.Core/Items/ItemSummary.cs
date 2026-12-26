@@ -37,6 +37,12 @@ public record ItemSummary
     /// </summary>
     public bool CanChange { get; init; }
 
+    /// <summary>
+    /// Whether the signed-in user may delete the item for good: its owner alone. An editor of a project that
+    /// holds it archives it, which can be undone.
+    /// </summary>
+    public bool CanDelete { get; init; }
+
     public DateTime CreatedAt { get; init; }
 
     /// <summary>

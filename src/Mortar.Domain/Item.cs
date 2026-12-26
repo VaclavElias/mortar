@@ -31,9 +31,16 @@ public class Item
     /// </summary>
     public string Body { get; set; } = "";
 
-    public bool IsDone { get; set; }
+    /// <summary>
+    /// When the item was marked done, or null while it is not. It is set as the item is ticked and cleared as
+    /// the tick is taken off; ticking an item that is done already leaves it as it is.
+    /// </summary>
+    public DateTime? DoneAt { get; set; }
 
-    public bool IsArchived { get; set; }
+    /// <summary>
+    /// When the item was archived, or null while it is not: the archive lists the last archived first.
+    /// </summary>
+    public DateTime? ArchivedAt { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

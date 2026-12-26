@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(10);
+        version.Should().Be(11);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var friend = NewUser("friend");
             home.Members.Add(new ProjectMember { User = friend, Role = ProjectRole.Editor, AddedAt = _now });
 
-            var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", CreatedAt = _now, UpdatedAt = _now };
+            var item = new Item { Owner = user, CreatedBy = friend, Title = "Renew the car insurance", Body = "Before **March**.", DoneAt = _now.AddHours(2), CreatedAt = _now, UpdatedAt = _now };
             // A placement is told its project alone: the item and the owner both come from what it hangs on.
             var inHome = new ItemProject { Project = home };
             inHome.Labels.Add(new ItemProjectLabel { Label = urgent });
@@ -73,8 +73,9 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             item.Title.Should().Be("Renew the car insurance");
             item.Body.Should().Be("Before **March**.");
             item.Stars.Should().ContainSingle().Which.User!.Email.Should().Be("friend@example.com");
-            item.IsDone.Should().BeFalse();
-            item.IsArchived.Should().BeFalse();
+            item.DoneAt.Should().Be(_now.AddHours(2));
+            item.DoneAt.GetValueOrDefault().Kind.Should().Be(DateTimeKind.Utc);
+            item.ArchivedAt.Should().BeNull();
             item.CreatedAt.Should().Be(_now);
             item.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
             item.Owner!.Email.Should().Be("mapping@example.com");
@@ -107,7 +108,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
             // The database gives the row its version, a new one with every write, and it is read back after a save.
             var version = item.Version;
-            item.IsDone = true;
+            item.ArchivedAt = _now.AddDays(1);
             await context.SaveChangesAsync(token);
 
             version.Should().HaveCount(8);

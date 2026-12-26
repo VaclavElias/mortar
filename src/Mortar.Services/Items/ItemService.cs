@@ -1,13 +1,15 @@
+using Microsoft.EntityFrameworkCore.Query;
+
 namespace Mortar.Services;
 
 /// <summary>
-/// Captures items and changes what an item is wherever it is, its text, done, archived and the user's star, for
-/// the signed-in user: the user's own items and those of the projects shared with the user. Every change starts
-/// from <see cref="Access"/> and says how it ended (<see cref="ChangeOutcome"/>): one that found nothing it may
-/// change says so, and does not pass for one that worked. A captured item is announced as
-/// <see cref="DataChange.ItemCaptured"/> and a change to one that exists as <see cref="DataChange.Items"/>, and
-/// only when something was stored. Reading items is <see cref="ItemQueries"/>, and where an item is and the
-/// labels it carries there are <see cref="ItemPlacementService"/>'s.
+/// Captures items, changes what an item is wherever it is, its text, done, archived and the user's star, and
+/// deletes one for good, for the signed-in user: the user's own items and those of the projects shared with the
+/// user. Every change starts from <see cref="Access"/> and says how it ended (<see cref="ChangeOutcome"/>): one
+/// that found nothing it may change says so, and does not pass for one that worked. A captured item is announced
+/// as <see cref="DataChange.ItemCaptured"/> and a change to one that exists, its deletion too, as
+/// <see cref="DataChange.Items"/>, and only when something was stored. Reading items is <see cref="ItemQueries"/>,
+/// and where an item is and the labels it carries there are <see cref="ItemPlacementService"/>'s.
 /// </summary>
 public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
@@ -84,30 +86,21 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// </summary>
     public async Task<ItemDoneResult> SetDoneAsync(int itemId, bool isDone, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return new ItemDoneResult(ChangeOutcome.ReadOnly, itemId);
+        var outcome = (await SetDoneAsync([itemId], isDone, token)).Outcome;
 
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var item = await context.Items.EditableBy(userId).SingleOrDefaultAsync(item => item.Id == itemId, token);
-
-        if (item is null) return new ItemDoneResult(ChangeOutcome.Unavailable, itemId);
-
-        if (item.IsDone == isDone) return new ItemDoneResult(ChangeOutcome.Unchanged, itemId, isDone);
-
-        item.IsDone = isDone;
-        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
-        await context.SaveChangesAsync(token);
-
-        changes.Notify(DataChange.Items);
-
-        return new ItemDoneResult(ChangeOutcome.Saved, itemId, isDone);
+        return new ItemDoneResult(outcome, itemId, outcome is ChangeOutcome.Saved or ChangeOutcome.Unchanged ? isDone : null);
     }
 
     /// <summary>
     /// Marks several items done, or not done, at once, and says how many it changed and how many it passed over.
+    /// An item is done from the moment it is ticked (<see cref="Item.DoneAt"/>) until the tick is taken off.
     /// </summary>
     public Task<ItemsChangeResult> SetDoneAsync(IReadOnlyCollection<int> itemIds, bool isDone, CancellationToken token = default) =>
-        ChangeAsync(itemIds, item => item.IsDone = isDone, token);
+        ChangeAsync(
+            itemIds,
+            items => items.Where(item => item.DoneAt.HasValue != isDone),
+            (setters, now) => setters.SetProperty(item => item.DoneAt, isDone ? now : null),
+            token);
 
     /// <summary>
     /// Stars an item for the signed-in user, or takes that user's star off. A star is a person's own mark:
@@ -157,10 +150,39 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
     /// <summary>
     /// Archives several items, or moves them out of the archive, at once, and says how many it changed and how
-    /// many it passed over.
+    /// many it passed over. An item is archived from that moment (<see cref="Item.ArchivedAt"/>) until it is moved out.
     /// </summary>
     public Task<ItemsChangeResult> SetArchivedAsync(IReadOnlyCollection<int> itemIds, bool isArchived, CancellationToken token = default) =>
-        ChangeAsync(itemIds, item => item.IsArchived = isArchived, token);
+        ChangeAsync(
+            itemIds,
+            items => items.Where(item => item.ArchivedAt.HasValue != isArchived),
+            (setters, now) => setters.SetProperty(item => item.ArchivedAt, isArchived ? now : null),
+            token);
+
+    /// <summary>
+    /// Deletes an item for good: it goes from every project that holds it, with its labels there and everybody's
+    /// star. Only the item's owner deletes; an editor of a project that holds it archives it, which can be undone.
+    /// </summary>
+    public async Task<ChangeOutcome> DeleteAsync(int itemId, CancellationToken token = default) =>
+        (await DeleteAsync([itemId], token)).Outcome;
+
+    /// <summary>
+    /// Deletes several items for good, at once, and says how many it deleted and how many it passed over: those
+    /// that are gone already and those the user does not own.
+    /// </summary>
+    public async Task<ItemsChangeResult> DeleteAsync(IReadOnlyCollection<int> itemIds, CancellationToken token = default)
+    {
+        if (currentUser.GetIdForWriting() is not { } userId) return new ItemsChangeResult(ChangeOutcome.ReadOnly);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        // An item's places, the labels on them and its stars go with its row, by the database's keys.
+        var deleted = await context.Items.OwnedBy(userId).Where(item => itemIds.Contains(item.Id)).ExecuteDeleteAsync(token);
+
+        if (deleted > 0) changes.Notify(DataChange.Items);
+
+        return ItemsChangeResult.Of(deleted, itemIds.Distinct().Count() - deleted);
+    }
 
     // Whether the user's star is on an item, or null when the item is gone or the user does not see it.
     private static Task<bool?> HasStarAsync(MortarDbContext context, int itemId, int userId, CancellationToken token) =>
@@ -170,36 +192,37 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .Select(item => (bool?)item.Stars.Any(star => star.UserId == userId))
             .SingleOrDefaultAsync(token);
 
-    // Makes a change to the items the user may change and stores those it made a difference to. An item that is
-    // gone, or that the user may not change, is passed over without an error and counted: the list is simply out of date.
-    private async Task<ItemsChangeResult> ChangeAsync(IReadOnlyCollection<int> itemIds, Action<Item> change, CancellationToken token)
+    // Makes a change to the items the user may change, as one statement that takes only those of them that are not
+    // so yet: an item that is so already is not written and keeps its times, however often the command is given
+    // and from however many windows at once. An item that is gone, or that the user may not change, is passed
+    // over without an error and counted: the list is simply out of date.
+    private async Task<ItemsChangeResult> ChangeAsync(
+        IReadOnlyCollection<int> itemIds,
+        Func<IQueryable<Item>, IQueryable<Item>> notSoYet,
+        Action<UpdateSettersBuilder<Item>, DateTime> change,
+        CancellationToken token)
     {
         if (currentUser.GetIdForWriting() is not { } userId) return new ItemsChangeResult(ChangeOutcome.ReadOnly);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var items = await context.Items.EditableBy(userId).Where(item => itemIds.Contains(item.Id)).ToListAsync(token);
+        var asked = itemIds.Distinct().Count();
+        var items = context.Items.EditableBy(userId).Where(item => itemIds.Contains(item.Id));
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var changed = 0;
 
-        foreach (var item in items)
-        {
-            change(item);
+        var changed = await notSoYet(items).ExecuteUpdateAsync(
+            setters =>
+            {
+                change(setters, now);
+                setters.SetProperty(item => item.UpdatedAt, now);
+            },
+            token);
 
-            // An item that was so already is not written, and keeps the time of its last change.
-            if (context.Entry(item).State != EntityState.Modified) continue;
+        if (changed > 0) changes.Notify(DataChange.Items);
 
-            item.UpdatedAt = now;
-            changed++;
-        }
+        // An item that was not written is so already, or it is not the user's to change: what is there now says which.
+        var available = changed == asked ? asked : Math.Max(changed, await items.CountAsync(token));
 
-        if (changed > 0)
-        {
-            await context.SaveChangesAsync(token);
-
-            changes.Notify(DataChange.Items);
-        }
-
-        return ItemsChangeResult.Of(changed, itemIds.Distinct().Count() - items.Count);
+        return ItemsChangeResult.Of(changed, asked - available);
     }
 }

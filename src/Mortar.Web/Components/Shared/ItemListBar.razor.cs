@@ -3,14 +3,16 @@ namespace Mortar.Web.Components.Shared;
 /// <summary>
 /// The bar above a list of items that acts on the selected rows. The list owns the selection and hands it over;
 /// the bar changes it, and tells the list when it did and when the items themselves changed. An action says how
-/// many items it changed and how many it passed over, and the bar says so when it passed any over.
+/// many items it changed and how many it passed over, and the bar says so when it passed any over. Archived rows
+/// can be deleted for good, which the bar asks about first.
 /// </summary>
 public partial class ItemListBar(ItemService itemService, ItemPlacementService placementService) : CancellableComponent
 {
-    private const string PassedOverMeaning = "An item is left as it was when it is gone, when it is yours only to look at, or when it cannot go to that project: an item stays among its owner's projects.";
+    private const string PassedOverMeaning = "An item is left as it was when it is gone, when it is yours only to look at, when it is not yours to delete, which only its owner does, or when it cannot go to that project: an item stays among its owner's projects.";
 
     private string? _note;
     private List<int> _noteSelection = [];
+    private List<int>? _askedToDelete;
 
     /// <summary>
     /// The rows the list shows. Only they count: a filter hides rows, and nothing is done to what cannot be seen.
@@ -44,10 +46,12 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
 
     private List<ItemSummary> Selected => Items.Where(item => SelectedIds.Contains(item.Id)).ToList();
 
-    // What the last action said belongs to the rows it was done to: with other rows selected it is not said any more.
+    // What the last action said belongs to the rows it was done to: with other rows selected it is not said any
+    // more. The same goes for the question before a deletion, which is about the rows that were selected then.
     protected override void OnParametersSet()
     {
         if (_note is not null && !SelectedIds.SetEquals(_noteSelection)) _note = null;
+        if (_askedToDelete is not null && !SelectedIds.SetEquals(_askedToDelete)) StopAsking();
     }
 
     // Selects every shown row, or none when they all are.
@@ -95,13 +99,28 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
         Say(result);
     }
 
+    private void AskToDelete() => _askedToDelete = [.. SelectedIds];
+
+    private void StopAsking() => _askedToDelete = null;
+
+    // Deleted rows leave the list, and those that were not the user's to delete are not selected any more either.
+    private async Task DeleteAsync()
+    {
+        var result = await itemService.DeleteAsync(Ids());
+        StopAsking();
+        SelectedIds.Clear();
+
+        await OnItemsChanged.InvokeAsync();
+        Say(result, "deleted");
+    }
+
     // Says what an action passed over, once the list is loaded again: a row that is gone has left the selection
     // by then, and the note stays until the user selects other rows. With nothing passed over the rows say it all.
-    private void Say(ItemsChangeResult result)
+    private void Say(ItemsChangeResult result, string done = "changed")
     {
         _note = result.PassedOver == 0
             ? null
-            : $"{result.Changed} changed, {result.PassedOver} left as {(result.PassedOver == 1 ? "it was" : "they were")}";
+            : $"{result.Changed} {done}, {result.PassedOver} left as {(result.PassedOver == 1 ? "it was" : "they were")}";
 
         _noteSelection = [.. SelectedIds];
     }

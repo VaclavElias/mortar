@@ -7,13 +7,23 @@ namespace Mortar.Tests.Database;
 /// was there is lost, and the application of today reads and changes what came out. A script that converts
 /// something brings a test of its own, against a database that stops at that script and is looked at with SQL,
 /// since the model fits the newest version alone; <c>Script008...</c> and <c>Script009...</c> are the pattern,
-/// and <c>Script010...</c> for a script that stops at data it cannot convert.
+/// <c>Script010...</c> for a script that stops at data it cannot convert, and <c>Script011...</c> for one that
+/// drops what an earlier script left to compare with: it says what was written between the two is still there.
 /// </summary>
 public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDatabase>
 {
     // What the later scripts converted on purpose, a table by its name and a column as Table.Column: each has a
     // test here that says what became of it. The table of the scripts grows with every one, and is counted instead.
-    private static readonly string[] _converted = ["SchemaVersions", "Projects.Position", "ProjectMembers.Position"];
+    private static readonly string[] _converted = ["SchemaVersions", "Projects.Position", "ProjectMembers.Position", "Items.IsDone", "Items.IsArchived", "ItemLabels"];
+
+    // Every label that is on an item, with the project it is on it in, as one line.
+    private const string LabelsOnItemsSql = """
+        SELECT STRING_AGG(CONCAT(item.Title, N' / ', project.Name, N' / ', label.Name), N'; ') WITHIN GROUP (ORDER BY item.Title, project.Name, label.Name)
+        FROM dbo.ItemProjectLabels AS used
+        JOIN dbo.Items AS item ON item.Id = used.ItemId
+        JOIN dbo.Projects AS project ON project.Id = used.ProjectId
+        JOIN dbo.Labels AS label ON label.Id = used.LabelId AND label.ProjectId = used.ProjectId
+        """;
 
     [Fact]
     public async Task TheLaterScripts_AreAllRecorded_AndLoseNothingThatWasThere()
@@ -267,13 +277,7 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
             """);
 
         // Each label is on its item in the label's own project: the paint has the "urgent" of each of its two.
-        var labels = await database.ScalarAsync<string>("""
-            SELECT STRING_AGG(CONCAT(item.Title, N' / ', project.Name, N' / ', label.Name), N'; ') WITHIN GROUP (ORDER BY item.Title, project.Name, label.Name)
-            FROM dbo.ItemProjectLabels AS used
-            JOIN dbo.Items AS item ON item.Id = used.ItemId
-            JOIN dbo.Projects AS project ON project.Id = used.ProjectId
-            JOIN dbo.Labels AS label ON label.Id = used.LabelId AND label.ProjectId = used.ProjectId
-            """);
+        var labels = await database.ScalarAsync<string>(LabelsOnItemsSql);
 
         places.Should().Be(9);
         owned.Should().Be(9);
@@ -310,6 +314,85 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         (await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions")).Should().Be(9);
         (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = N'ItemProjectLabels'")).Should().Be(0);
         (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = N'ItemProjects' AND COLUMN_NAME = N'OwnerId'")).Should().Be(0);
+        Lines((await DatabaseSnapshot.TakeAsync(database, token)).DifferencesFrom(before)).Should().BeEmpty("a script applies completely or not at all");
+    }
+
+    [Fact]
+    public async Task Script011_SaysWhenWhatIsDoneOrArchivedWasLastChanged_AndTakesTheTwoBitsAndItemLabelsAway()
+    {
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(10);
+
+        // What the two bits say, in the words the times are read with below.
+        var bits = await database.ScalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(Title, N': ', IIF(IsDone = 1, N'done at its last change', N'open'), IIF(IsArchived = 1, N', archived at its last change', N'')), N'; ') WITHIN GROUP (ORDER BY Title)
+            FROM dbo.Items
+            """);
+
+        await database.UpgradeAsync(11);
+
+        // Nothing said when an item was ticked or put away: the time of its last change is the estimate.
+        var times = await database.ScalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(Title, N': ',
+                CASE WHEN DoneAt IS NULL THEN N'open' WHEN DoneAt = UpdatedAt THEN N'done at its last change' ELSE N'done at another time' END,
+                CASE WHEN ArchivedAt IS NULL THEN N'' WHEN ArchivedAt = UpdatedAt THEN N', archived at its last change' ELSE N', archived at another time' END), N'; ') WITHIN GROUP (ORDER BY Title)
+            FROM dbo.Items
+            """);
+
+        times.Should().Be(bits);
+        times.Should().Be("Buy white paint: open; Call the plumber: open, archived at its last change; Diary: open; Fix the gutter: done at its last change; Old receipts: done at its last change, archived at its last change; Plant the tulips: open; Sort the post: open");
+
+        // The two columns went with their defaults and with the index that named one, which is made again on the time.
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = N'Items' AND COLUMN_NAME IN (N'IsDone', N'IsArchived')")).Should().Be(0);
+        (await database.ScalarAsync<string>("SELECT STRING_AGG(name, N', ') WITHIN GROUP (ORDER BY name) FROM sys.default_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.Items')")).Should().Be("DF_Items_Body");
+        (await database.ScalarAsync<string>("SELECT STRING_AGG(name, N', ') WITHIN GROUP (ORDER BY name) FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Items') AND name LIKE N'IX[_]%'")).Should().Be("IX_Items_OwnerId_ArchivedAt");
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = N'ItemLabels'")).Should().Be(0);
+    }
+
+    // After script 010 the application writes labels to the new table alone, and ItemLabels stands still: what was
+    // put on and taken off since is in the new table only, and is there as it was once ItemLabels is gone.
+    [Fact]
+    public async Task Script011_KeepsTheLabelsPutOnAndTakenOffSinceScript010_WhichItemLabelsNeverHeardOf()
+    {
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(10);
+
+        // As the application of version 10 writes them: "soon" goes on the paint in Shopping, and the gutter loses its label.
+        await database.ExecuteAsync("""
+            INSERT INTO dbo.ItemProjectLabels (ItemId, ProjectId, LabelId)
+            SELECT place.ItemId, place.ProjectId, label.Id
+            FROM dbo.ItemProjects AS place
+            JOIN dbo.Items AS item ON item.Id = place.ItemId
+            JOIN dbo.Labels AS label ON label.ProjectId = place.ProjectId
+            WHERE item.Title = N'Buy white paint' AND label.Name = N'soon';
+
+            DELETE used FROM dbo.ItemProjectLabels AS used JOIN dbo.Items AS item ON item.Id = used.ItemId WHERE item.Title = N'Fix the gutter';
+            """);
+
+        await database.UpgradeAsync(11);
+
+        (await database.ScalarAsync<string>(LabelsOnItemsSql)).Should().Be("Buy white paint / Home DIY / urgent; Buy white paint / Shopping / soon; Buy white paint / Shopping / urgent; Old receipts / Shopping / soon; Plant the tulips / Garden / spring; Sort the post / Inbox / idea");
+    }
+
+    [Fact]
+    public async Task Script011_ThatCannotTakeAColumnAway_LeavesTheTwoBitsAndItemLabels_AndWritesNoTime()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await Version7Data.CreateDatabaseAsync();
+        await database.UpgradeAsync(10);
+
+        // A column that an index is on cannot be dropped: the script fails after it wrote the two times.
+        await database.ExecuteAsync("CREATE INDEX IX_InTheWay ON dbo.Items (IsDone);");
+        var before = await DatabaseSnapshot.TakeAsync(database, token);
+        var upgrade = () => database.UpgradeAsync(11);
+
+        await upgrade.Should().ThrowAsync<SqlException>();
+
+        database.Version.Should().Be(10);
+        (await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions")).Should().Be(10);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = N'Items' AND COLUMN_NAME IN (N'DoneAt', N'ArchivedAt')")).Should().Be(0);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Items') AND name = N'IX_Items_OwnerId_IsArchived'")).Should().Be(1);
+        (await database.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.ItemLabels")).Should().Be(6);
         Lines((await DatabaseSnapshot.TakeAsync(database, token)).DifferencesFrom(before)).Should().BeEmpty("a script applies completely or not at all");
     }
 

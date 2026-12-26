@@ -3,7 +3,8 @@
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
    which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save",
    and in the title it is "Done", which stores both and closes the dialog. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
-   elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it.
+   The item's owner deletes it for good with "Delete" in the bottom row, which asks first, in that row's place. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
     @if (_item is { } item && _draft is { } draft)
@@ -139,9 +140,27 @@
         </div>
 
         <div class="dialog-footer justify-content-between">
-            <span class="fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")</span>
+            @if (_isAskingDelete)
+            {
+                var holders = item.Projects.Where(project => !project.IsInbox).Select(project => project.Name).ToList();
 
-            <button type="button" class="btn-solid theme-primary" data-closes-item @onclick="CloseAsync">Done</button>
+                <ConfirmDelete Class="flex-fill gap-3 mb-0" OnConfirm="DeleteAsync" OnCancel="() => _isAskingDelete = false">
+                    Delete this item for good? It goes from every project that holds it@(holders.Count > 1 ? $": {string.Join(", ", holders)}" : "").
+                </ConfirmDelete>
+            }
+            else
+            {
+                <span class="fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")@(item.DoneAt is { } doneAt ? $", done {doneAt:d MMM yyyy}" : "")@(item.ArchivedAt is { } archivedAt ? $", archived {archivedAt:d MMM yyyy}" : "")</span>
+
+                <div class="d-flex align-items-center gap-3">
+                    @if (item.CanDelete)
+                    {
+                        <button type="button" class="btn-text theme-danger" title="Delete this item for good" @onclick="() => _isAskingDelete = true">Delete</button>
+                    }
+
+                    <button type="button" class="btn-solid theme-primary" data-closes-item @onclick="CloseAsync">Done</button>
+                </div>
+            }
         </div>
     }
     else if (_isLoaded)

@@ -10,10 +10,10 @@ namespace Mortar.Core;
 /// was and some were passed over, <see cref="ChangeOutcome.Unchanged"/> when every item was as asked already, and
 /// <see cref="ChangeOutcome.ReadOnly"/> for a user who may only look.
 /// </param>
-/// <param name="Changed">The items that were changed and stored.</param>
+/// <param name="Changed">The items that were changed and stored, or deleted where that was the change.</param>
 /// <param name="PassedOver">
-/// The items that are gone, that are not the user's to change, or that the change does not fit, as a project of
-/// another owner than the item's.
+/// The items that are gone, that are not the user's to change, or to delete, which only the owner does, or that
+/// the change does not fit, as a project of another owner than the item's.
 /// </param>
 public sealed record ItemsChangeResult(ChangeOutcome Outcome, int Changed = 0, int PassedOver = 0)
 {

@@ -11,7 +11,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 
 - One list for everything - a fast, Gmail-style list with an inbox where an item is captured in one line, a list or a checklist for its notes included (`Trip: [] Ferry [] Passport`)
 - Items in multiple projects - no duplicates, no choosing where something "really" belongs
-- Notes in Markdown - with done, star and archive, on one item or on several at once
+- Notes in Markdown - with done, star and archive, on one item or on several at once, and an item of yours deleted for good when it was a mistake
 - Search - every word you type, looked for in titles and notes, the archive included, and narrowed with `label:`, `project:`, `in:inbox`, `in:archive` and `is:starred`
 - Keyboard shortcuts - J and K through a list, a letter for each action, and ? for all of them
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects

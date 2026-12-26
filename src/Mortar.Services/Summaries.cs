@@ -36,10 +36,11 @@ internal static class Summaries
             OwnerId = item.OwnerId,
             Title = item.Title,
             Body = item.Body,
-            IsDone = item.IsDone,
-            IsArchived = item.IsArchived,
+            IsDone = item.DoneAt is not null,
+            IsArchived = item.ArchivedAt is not null,
             IsStarred = item.Stars.Exists(star => star.UserId == userId),
             CanChange = item.OwnerId == userId || projects.Exists(project => project.CanEdit),
+            CanDelete = item.OwnerId == userId,
             CreatedAt = item.CreatedAt,
             Projects = projects,
             Labels = item.Placements

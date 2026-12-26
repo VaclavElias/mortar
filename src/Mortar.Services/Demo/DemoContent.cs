@@ -11,7 +11,7 @@ internal sealed class DemoContent
     /// </summary>
     internal const string Provider = "demo";
 
-    internal const string Version = "2";
+    internal const string Version = "3";
 
     private readonly DateTime _now;
     private readonly Project _inbox;
@@ -266,11 +266,16 @@ internal sealed class DemoContent
 
     // A label is named, and found in the item's own projects: no other label can go on an item, and it goes on
     // in the first of them that has it.
-    // Items of one day keep the order they are written in, the first the newest.
+    // Items of one day keep the order they are written in, the first the newest. A done item was ticked half-way
+    // between the day it was added and now, and an archived one put away later still.
     private void Add(string title, int daysAgo, Project[] projects, string[]? labels = null, bool isDone = false, bool isStarred = false, bool isArchived = false, string body = "")
     {
         var createdAt = _now.AddDays(-daysAgo).AddMinutes(-Items.Count);
-        var item = new Item { Owner = User, CreatedBy = User, Title = title, Body = body, IsDone = isDone, IsArchived = isArchived, CreatedAt = createdAt, UpdatedAt = createdAt };
+        var age = _now - createdAt;
+        DateTime? doneAt = isDone ? createdAt + (age / 2) : null;
+        DateTime? archivedAt = isArchived ? createdAt + (age * 0.75) : null;
+
+        var item = new Item { Owner = User, CreatedBy = User, Title = title, Body = body, DoneAt = doneAt, ArchivedAt = archivedAt, CreatedAt = createdAt, UpdatedAt = archivedAt ?? doneAt ?? createdAt };
         var places = ItemPlaces.Place(item, projects, _inbox);
 
         if (isStarred) item.Stars.Add(new ItemStar { User = User });

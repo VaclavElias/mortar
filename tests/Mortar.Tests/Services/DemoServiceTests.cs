@@ -47,14 +47,19 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
         items.Should().OnlyContain(item => item.CreatedAt <= user.CreatedAt && item.CreatedAt > user.CreatedAt.AddDays(-31));
 
         // The demo shows every state an item can be in.
-        items.Should().Contain(item => item.IsDone);
+        items.Should().Contain(item => item.DoneAt != null);
         items.Should().Contain(item => item.Stars.Count > 0);
         items.SelectMany(item => item.Stars).Should().OnlyContain(star => star.UserId == user.Id);
-        items.Should().Contain(item => item.IsArchived);
+        items.Should().Contain(item => item.ArchivedAt != null);
         items.Should().Contain(item => item.Placements.Count > 1);
         items.Should().Contain(item => item.Placements.Sum(placement => placement.Labels.Count) > 1);
         items.Should().Contain(item => item.Body.Contains('|'));
         items.Should().Contain(item => item.Placements.Any(placement => placement.ProjectId == inboxId));
+
+        // What is done or archived says when: after it was added, before the demo was built, and an archived item
+        // was last changed as it was put away.
+        items.Where(item => item.DoneAt != null).Should().OnlyContain(item => item.DoneAt >= item.CreatedAt && item.DoneAt <= user.CreatedAt);
+        items.Where(item => item.ArchivedAt != null).Should().OnlyContain(item => item.ArchivedAt >= item.CreatedAt && item.ArchivedAt <= user.CreatedAt && item.UpdatedAt == item.ArchivedAt);
     }
 
     [Fact]

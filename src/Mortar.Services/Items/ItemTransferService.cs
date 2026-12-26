@@ -4,8 +4,8 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Takes the user's items out of Mortar as one CSV file and takes such a file in again. A row is an item: its
-/// title, its notes, whether it is done, archived and starred, its projects and its labels by name, and when
-/// it was made.
+/// title, its notes, when it was done and archived, whether it is starred, its projects and its labels by name,
+/// and when it was made.
 /// </summary>
 public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
@@ -20,13 +20,14 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
     private const string Labels = "Labels";
     private const string Created = "Created";
     private const string Yes = "yes";
-    private const string CreatedFormat = "yyyy-MM-ddTHH:mm:ssZ";
+    private const string TimeFormat = "yyyy-MM-ddTHH:mm:ssZ";
 
     private static readonly string[] _columns = [Title, Notes, Done, Archived, Starred, Projects, Labels, Created];
 
     /// <summary>
     /// Returns every item the user owns as CSV, oldest first, the archived ones too. What others share with
-    /// the user is theirs and is left out. An item in the inbox alone has no project.
+    /// the user is theirs and is left out. An item in the inbox alone has no project. The cells of "Done" and
+    /// "Archived" hold the time it was, and are empty for an item that is not.
     /// </summary>
     public async Task<string> GetCsvAsync(CancellationToken token = default)
     {
@@ -36,20 +37,21 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
         var items = await context.Items
             .AsNoTracking()
-            .Where(item => item.OwnerId == userId)
+            .OwnedBy(userId)
             .WithPlacesFor(userId)
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.Id)
             .ToListAsync(token);
 
-        return Csv.Write(items.Select(item => RowOf(item.ToSummary(userId))).Prepend(_columns));
+        return Csv.Write(items.Select(item => RowOf(item, item.ToSummary(userId))).Prepend(_columns));
     }
 
     /// <summary>
     /// Adds an item for every row of a CSV file in the format of <see cref="GetCsvAsync"/>; only the title is
     /// needed. A project that the user has none of by that name is made, and so is a label in the item's
     /// first project. Nothing is matched with what is there: importing a file twice adds its items twice.
-    /// A row that cannot be an item is left out and named in the result.
+    /// A row that cannot be an item is left out and named in the result. "Done" and "Archived" take a time,
+    /// or a plain "yes", which counts from the import.
     /// </summary>
     public async Task<ImportResult> ImportAsync(string csv, CancellationToken token = default)
     {
@@ -96,18 +98,22 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         return new ImportResult(import.ItemCount, import.ProjectCount, import.Problems);
     }
 
-    // An item's own row is read through its summary, which names its projects and its labels as the user sees them.
-    private static string[] RowOf(ItemSummary item) =>
+    // An item's row: its times from the item itself, and its star, its projects and its labels from its summary,
+    // which names them as the user sees them.
+    private static string[] RowOf(Item item, ItemSummary summary) =>
     [
         item.Title,
         item.Body,
-        item.IsDone ? Yes : "",
-        item.IsArchived ? Yes : "",
-        item.IsStarred ? Yes : "",
-        string.Join("; ", item.Projects.Where(project => !project.IsInbox).Select(project => project.Name).Order()),
-        string.Join("; ", item.Labels.Select(label => label.Name).Distinct().Order()),
-        item.CreatedAt.ToString(CreatedFormat, CultureInfo.InvariantCulture)
+        Written(item.DoneAt),
+        Written(item.ArchivedAt),
+        summary.IsStarred ? Yes : "",
+        string.Join("; ", summary.Projects.Where(project => !project.IsInbox).Select(project => project.Name).Order()),
+        string.Join("; ", summary.Labels.Select(label => label.Name).Distinct().Order()),
+        Written(item.CreatedAt)
     ];
+
+    // A time as the file holds it, to the second, and nothing for no time.
+    private static string Written(DateTime? time) => time?.ToString(TimeFormat, CultureInfo.InvariantCulture) ?? "";
 
     // A row of the file with the columns its first row named, and its number as a spreadsheet counts it.
     private sealed record Row(Dictionary<string, int> Columns, List<string> Cells, int Number)
@@ -157,9 +163,9 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
                 CreatedById = _userId,
                 Title = row[Title],
                 Body = row[Notes],
-                IsDone = row.Says(Done),
-                IsArchived = row.Says(Archived),
-                CreatedAt = CreatedOf(row),
+                DoneAt = WhenSaid(row, Done),
+                ArchivedAt = WhenSaid(row, Archived),
+                CreatedAt = TimeIn(row[Created]) ?? _now,
                 UpdatedAt = _now
             };
 
@@ -230,10 +236,16 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
         private static bool IsNamed(Label label, string name) => label.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
 
-        // The time the file gives, when it is one and not in the future; otherwise now.
-        private DateTime CreatedOf(Row row) =>
-            DateTime.TryParse(row[Created], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var created) && created <= _now && created.Year >= 1900
-                ? created
-                : _now;
+        // When the row says the item was done, or archived: the time in the cell, now where the cell says only
+        // that it was, as "yes" does and a time that cannot be, and no time for anything else.
+        private DateTime? WhenSaid(Row row, string column) =>
+            TimeIn(row[column]) ?? (row.Says(column) || IsTime(row[column], out _) ? _now : null);
+
+        // The time a cell gives, when it is one and not in the future.
+        private DateTime? TimeIn(string cell) =>
+            IsTime(cell, out var time) && time <= _now && time.Year >= 1900 ? time : null;
+
+        private static bool IsTime(string cell, out DateTime time) =>
+            DateTime.TryParse(cell, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out time);
     }
 }

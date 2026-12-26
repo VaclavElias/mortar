@@ -33,6 +33,14 @@
             <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")
         </button>
 
+        @* What is in the archive can be deleted for good, by its owner alone, and is asked about first, below. *@
+        @if (areAllArchived)
+        {
+            <button type="button" class="btn-subtle theme-danger btn-sm" disabled="@(!selected.Exists(item => item.CanDelete))" @onclick="AskToDelete">
+                <Icon Name="IconName.Trash" /> Delete
+            </button>
+        }
+
         @if (places.Count > 0)
         {
             <button type="button" class="btn-subtle theme-secondary btn-sm" data-bs-toggle="menu" aria-expanded="false">
@@ -56,5 +64,17 @@
     @if (_note is not null)
     {
         <span class="fs-sm fg-3" role="status" title="@PassedOverMeaning">@_note</span>
+    }
+
+    @* The question takes a line of its own under the bar, and goes when other rows are selected. *@
+    @if (_askedToDelete is not null && selected.Count(item => item.CanDelete) is > 0 and var deletable)
+    {
+        <ConfirmDelete IsSmall="true" Class="w-100 gap-3 mb-0" OnConfirm="DeleteAsync" OnCancel="StopAsking">
+            Delete @(deletable == 1 ? "this item" : $"these {deletable} items") for good? @(deletable == 1 ? "It goes" : "Each goes") from every project that holds it.
+            @if (deletable < selected.Count)
+            {
+                <text> What is not yours stays: only its owner deletes an item.</text>
+            }
+        </ConfirmDelete>
     }
 </div>

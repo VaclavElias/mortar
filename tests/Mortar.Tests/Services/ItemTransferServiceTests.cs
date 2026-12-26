@@ -48,6 +48,44 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
     }
 
     [Fact]
+    public async Task TheTimesAnItemWasDoneAndArchived_GoOutAndComeInAgain_AndAPlainYesCountsFromTheImport()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        var (other, otherUser) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await using var otherDisposal = other;
+        var done = new DateTime(2026, 3, 2, 9, 30, 15, DateTimeKind.Utc);
+        var archived = done.AddDays(1);
+        await using var thatDay = database.CreateServicesFor(user, new StandingClock(done));
+        await using var theDayAfter = database.CreateServicesFor(user, new StandingClock(archived));
+        var item = await services.GetRequiredService<ItemService>().CaptureAsync("Sort the post", token);
+        await services.GetRequiredService<ItemService>().CaptureAsync("Still open", token);
+        await thatDay.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+        await theDayAfter.GetRequiredService<ItemService>().SetArchivedAsync(item.Id, true, token);
+
+        var csv = await services.GetRequiredService<ItemTransferService>().GetCsvAsync(token);
+        await other.GetRequiredService<ItemTransferService>().ImportAsync(csv, token);
+
+        // A file of a version before, or one written by hand, says only "yes": such an item is done from the
+        // import, as one is whose time cannot be, and any other word says nothing.
+        await other.GetRequiredService<ItemTransferService>().ImportAsync("Title,Done,Archived\r\nBy hand,yes,\r\nFrom the future,2999-01-01T00:00:00Z,\r\nNot done,no,later", token);
+
+        await using var context = database.CreateContext();
+
+        var stored = await context.Items.AsNoTracking().Where(copy => copy.OwnerId == otherUser.Id).ToDictionaryAsync(copy => copy.Title, token);
+
+        csv.Should().Contain("Sort the post,,2026-03-02T09:30:15Z,2026-03-03T09:30:15Z,");
+        stored.Should().HaveCount(5);
+        stored["Sort the post"].Should().Match<Item>(copy => copy.DoneAt == done && copy.ArchivedAt == archived);
+        stored["Still open"].Should().Match<Item>(copy => copy.DoneAt == null && copy.ArchivedAt == null);
+        stored["By hand"].DoneAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored["By hand"].ArchivedAt.Should().BeNull();
+        stored["From the future"].DoneAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored["Not done"].Should().Match<Item>(copy => copy.DoneAt == null && copy.ArchivedAt == null);
+    }
+
+    [Fact]
     public async Task AnExport_LeavesOutWhatOthersShareWithTheUser()
     {
         var token = TestContext.Current.CancellationToken;

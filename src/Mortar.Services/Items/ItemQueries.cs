@@ -11,32 +11,32 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// Returns the items in the inbox that are not archived, newest first.
     /// </summary>
     public Task<List<ItemSummary>> GetInboxAsync(CancellationToken token = default) =>
-        ListAsync((items, userId) => items.Where(item => !item.IsArchived).InInboxOf(userId), token);
+        ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).InInboxOf(userId), token);
 
     /// <summary>
     /// Returns the items of one project that are not archived, newest first.
     /// </summary>
     public Task<List<ItemSummary>> GetProjectItemsAsync(int projectId, CancellationToken token = default) =>
-        ListAsync((items, userId) => items.Where(item => !item.IsArchived).InProject(projectId, userId), token);
+        ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).InProject(projectId, userId), token);
 
     /// <summary>
     /// Returns the items of every project that the user starred and that are not archived, newest first.
     /// </summary>
     public Task<List<ItemSummary>> GetStarredAsync(CancellationToken token = default) =>
-        ListAsync((items, userId) => items.Where(item => !item.IsArchived).StarredBy(userId), token);
+        ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).StarredBy(userId), token);
 
     /// <summary>
-    /// Returns the archived items of every project, newest first.
+    /// Returns the archived items of every project, the last archived first, done or not.
     /// </summary>
     public Task<List<ItemSummary>> GetArchiveAsync(CancellationToken token = default) =>
-        ListAsync((items, _) => items.Where(item => item.IsArchived), token);
+        ListAsync((items, _) => items.Where(item => item.ArchivedAt != null), token, LastArchivedFirst);
 
     /// <summary>
     /// Returns the items that carry a label of the given name and are not archived, newest first.
     /// Labels belong to projects, so this gathers the items of every project that has a label of that name.
     /// </summary>
     public Task<List<ItemSummary>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
-        ListAsync((items, userId) => items.Where(item => !item.IsArchived).WithLabelNamed(labelName, userId), token);
+        ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).WithLabelNamed(labelName, userId), token);
 
     /// <summary>
     /// Returns the items whose title or body holds every word of the text and that pass each of its filters
@@ -74,7 +74,13 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
         // of a project that is shared with the user. An item of the user's own that the user added says only when.
         var canBeSomebodyElse = item.CreatedById != item.OwnerId || summary.Projects.Any(project => project.Role != ProjectRole.Owner);
 
-        return new ItemDetails(summary) { UpdatedAt = item.UpdatedAt, AddedBy = canBeSomebodyElse ? item.CreatedBy?.DisplayName : null };
+        return new ItemDetails(summary)
+        {
+            UpdatedAt = item.UpdatedAt,
+            DoneAt = item.DoneAt,
+            ArchivedAt = item.ArchivedAt,
+            AddedBy = canBeSomebodyElse ? item.CreatedBy?.DisplayName : null
+        };
     }
 
     /// <summary>
@@ -89,16 +95,16 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         var projects = await context.Projects
             .VisibleTo(userId)
-            .Select(project => new { project.Id, project.IsInbox, Count = project.Placements.Count(placement => !placement.Item!.IsDone && !placement.Item.IsArchived) })
+            .Select(project => new { project.Id, project.IsInbox, Count = project.Placements.Count(placement => placement.Item!.DoneAt == null && placement.Item.ArchivedAt == null) })
             .ToListAsync(token);
 
-        var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => !item.IsDone && !item.IsArchived, token);
-        var archived = await context.Items.VisibleTo(userId).CountAsync(item => item.IsArchived, token);
+        var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => item.DoneAt == null && item.ArchivedAt == null, token);
+        var archived = await context.Items.VisibleTo(userId).CountAsync(item => item.ArchivedAt != null, token);
 
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
             .VisibleTo(userId)
-            .SelectMany(label => label.Uses.Where(use => !use.Placement!.Item!.IsDone && !use.Placement.Item.IsArchived), (label, use) => new { label.Name, use.ItemId })
+            .SelectMany(label => label.Uses.Where(use => use.Placement!.Item!.DoneAt == null && use.Placement.Item.ArchivedAt == null), (label, use) => new { label.Name, use.ItemId })
             .Distinct()
             .GroupBy(row => row.Name)
             .Select(group => new { Name = group.Key, Count = group.Count() })
@@ -120,23 +126,30 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
             byLabelName);
     }
 
-    // Every list has its open items first and the done ones below them, each group newest first.
-    // The filter gets the items the user has access to, and the user's id for what it must check itself.
-    private async Task<List<ItemSummary>> ListAsync(Func<IQueryable<Item>, int, IQueryable<Item>> filter, CancellationToken token)
+    // The filter gets the items the user has access to, and the user's id for what it must check itself. A list
+    // has its open items first, unless it is given an order of its own.
+    private async Task<List<ItemSummary>> ListAsync(
+        Func<IQueryable<Item>, int, IQueryable<Item>> filter,
+        CancellationToken token,
+        Func<IQueryable<Item>, IQueryable<Item>>? order = null)
     {
         var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var items = await filter(context.Items.AsNoTracking().VisibleTo(userId), userId)
-            .WithPlacesFor(userId)
-            .OrderBy(item => item.IsDone)
-            .ThenByDescending(item => item.CreatedAt)
-            .ThenByDescending(item => item.Id)
-            .ToListAsync(token);
+        var listed = filter(context.Items.AsNoTracking().VisibleTo(userId), userId).WithPlacesFor(userId);
+        var items = await (order ?? OpenFirst)(listed).ToListAsync(token);
 
         return items.ConvertAll(item => item.ToSummary(userId));
     }
+
+    // The order of every list but the archive: the open items first and the done ones below them, each group newest first.
+    private static IQueryable<Item> OpenFirst(IQueryable<Item> items) =>
+        items.OrderBy(item => item.DoneAt != null).ThenByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id);
+
+    // The archive's order: what was put away last comes first, and of two put away together the newer item.
+    private static IQueryable<Item> LastArchivedFirst(IQueryable<Item> items) =>
+        items.OrderByDescending(item => item.ArchivedAt).ThenByDescending(item => item.Id);
 
     // Leaves the items a search asks for: SearchQuery reads the text and knows nothing of the database, and this
     // is the half that does. It says nothing of access to an item itself, so it is given the items the user may see.
@@ -162,6 +175,6 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         var isInArchive = query.IsInArchive;
 
-        return isInArchive || query.IsOfPage ? items.Where(item => item.IsArchived == isInArchive) : items;
+        return isInArchive || query.IsOfPage ? items.Where(item => item.ArchivedAt.HasValue == isInArchive) : items;
     }
 }
