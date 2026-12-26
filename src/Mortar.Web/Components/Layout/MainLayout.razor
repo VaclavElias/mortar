@@ -2,6 +2,9 @@
 
 @* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
 <CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
+    @* Draws nothing: what the user changes in another window shows in this one, and the other way round. *@
+    <OtherWindows />
+
     <div class="app-shell d-flex flex-column min-vh-100 bg-1">
         @* On a short screen the account menu can reach the bottom. Keep it above the sticky footer. *@
         <header class="app-bar sticky-top z-fixed d-flex align-items-center gap-4 px-5 bg-1">

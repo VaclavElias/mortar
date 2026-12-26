@@ -1,0 +1,29 @@
+using Microsoft.AspNetCore.Components.Authorization;
+
+namespace Mortar.Web.Components.Shared;
+
+/// <summary>
+/// Joins this window to the signed-in user's other ones (<see cref="ChangeRelay"/>) for as long as the shell is
+/// shown, so that what is changed in one shows in the others, each page taking it in place. It draws nothing.
+/// </summary>
+public sealed class OtherWindows(ChangeRelay relay, ChangeNotifier changes) : ComponentBase, IDisposable
+{
+    private IDisposable? _membership;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    public void Dispose() => _membership?.Dispose();
+
+    // Only a circuit joins: the page as it is first sent is drawn for a request, whose notifier no page hears.
+    // The shell is shown to a visitor who is not signed in too, on the error page, and nobody has such a window.
+    protected override async Task OnInitializedAsync()
+    {
+        if (!RendererInfo.IsInteractive || AuthenticationState is null) return;
+
+        if ((await AuthenticationState).User.GetUserId() is not { } userId) return;
+
+        // The news comes from another window's code, so it goes back through this one's renderer.
+        _membership = relay.Join(userId, changes, work => _ = InvokeAsync(work));
+    }
+}

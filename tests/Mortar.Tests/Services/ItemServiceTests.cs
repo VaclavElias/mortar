@@ -105,6 +105,34 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         heard.Should().AllSatisfy(notice => notice.ItemIds.Should().BeEquivalentTo([insurance.Id, boiler.Id]));
     }
 
+    // As the app is registered: one relay for all, and for each window a scope with a notifier of its own.
+    [Fact]
+    public async Task AChangeInOneWindow_IsSaidInTheUsersOtherWindow_AndNotInAnotherUsers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var app = services;
+        var (othersServices, somebodyElse) = await database.CreateServicesForNewUserAsync(token);
+        await othersServices.DisposeAsync();
+
+        await using var otherWindow = app.CreateAsyncScope();
+        otherWindow.ServiceProvider.GetRequiredService<CurrentUser>().Set(MortarPrincipal.Create(user));
+        await using var strangersWindow = app.CreateAsyncScope();
+        strangersWindow.ServiceProvider.GetRequiredService<CurrentUser>().Set(MortarPrincipal.Create(somebodyElse));
+
+        var relay = app.GetRequiredService<ChangeRelay>();
+        var heardHere = JoinAndListen(relay, user, app);
+        var heardThere = JoinAndListen(relay, user, otherWindow.ServiceProvider);
+        var heardByStranger = JoinAndListen(relay, somebodyElse, strangersWindow.ServiceProvider);
+
+        var item = await otherWindow.ServiceProvider.GetRequiredService<ItemService>().CaptureAsync("Renew the car insurance", token);
+
+        heardThere.Should().ContainSingle().Which.IsFromElsewhere.Should().BeFalse();
+        heardHere.Should().ContainSingle().Which.Should().Match<ChangeNotice>(notice => notice.Kind == DataChange.ItemCaptured && notice.IsFromElsewhere && notice.ItemIds.Single() == item.Id);
+        heardByStranger.Should().BeEmpty();
+        (await app.GetRequiredService<ItemQueries>().GetInboxAsync(token)).Should().ContainSingle().Which.Id.Should().Be(item.Id);
+    }
+
     [Fact]
     public async Task AStarGivenTwiceAtTheSameMoment_IsOneStar_AndNoError()
     {
@@ -713,5 +741,17 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
         (await itemQueries.GetProjectItemsAsync(garden.Id, token)).Should().BeEmpty();
         (await itemQueries.GetStarredAsync(token)).Should().BeEmpty();
         (await friendServices.GetRequiredService<ItemQueries>().GetStarredAsync(token)).Should().BeEmpty();
+    }
+
+    // Joins a window's notifier to the relay, as the shell does for a circuit, and keeps what it says from then on.
+    private static List<ChangeNotice> JoinAndListen(ChangeRelay relay, User user, IServiceProvider window)
+    {
+        var heard = new List<ChangeNotice>();
+        var changes = window.GetRequiredService<ChangeNotifier>();
+        changes.Changed += heard.Add;
+
+        relay.Join(user.Id, changes, work => work());
+
+        return heard;
     }
 }

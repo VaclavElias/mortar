@@ -17,8 +17,8 @@ public sealed record ChangeNotice(DataChange Kind)
     /// <summary>
     /// Whether the change was made elsewhere, in another window, by somebody else or by a job, and not by what
     /// the user just did here. A page shows at once what the user did; what comes from elsewhere while the user
-    /// is typing or dragging there waits, so that nothing moves under the hand. Nothing delivers such a change
-    /// yet: a service says only what it stored itself.
+    /// is typing or dragging there waits, so that nothing moves under the hand. <see cref="ChangeRelay"/> says so
+    /// of what the user changed in another window; what somebody else changed is not told yet.
     /// </summary>
     public bool IsFromElsewhere { get; init; }
 

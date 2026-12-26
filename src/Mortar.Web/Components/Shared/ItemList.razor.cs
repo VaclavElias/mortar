@@ -99,21 +99,25 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
         base.Dispose(isDisposing);
     }
 
-    // The list loads the new item when it hears of it, as it does one added from the sidebar.
+    // The list loads the new item when it hears of it, as it does one added from the sidebar. The box is emptied
+    // before the item is stored and not after: what is typed meanwhile is the next item's, and Enter pressed
+    // twice adds one item.
     private async Task AddAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newText)) return;
+        var text = _newText;
+
+        if (string.IsNullOrWhiteSpace(text)) return;
+
+        _newText = "";
 
         if (ProjectId is { } projectId)
         {
-            await itemService.CaptureAsync(_newText, projectId);
+            await itemService.CaptureAsync(text, projectId);
         }
         else
         {
-            await itemService.CaptureAsync(_newText);
+            await itemService.CaptureAsync(text);
         }
-
-        _newText = "";
     }
 
     private void ToggleSelected(ItemSummary item)

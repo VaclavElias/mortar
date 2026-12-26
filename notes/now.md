@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2 and M6 are finished, and so are the welcome page and the demo. M3 is in hand: its steps 1 to 7 are committed, step 9 is built and waits on your review, step 10 is left, and saved searches went from it to M7. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2 and M6 are finished, and so are the welcome page and the demo. M3 is in hand: its steps 1 to 7 and 9 are committed, step 10 is left, and saved searches went from it to M7; what you asked for after step 9, a change that shows in your other windows and an add box that keeps what you type, is built and waits on your review. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,12 +10,12 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **Step 9 of M3, a page takes a change in place: built, for your review** (0.2.12.0, no script). What was built, checked and chosen is in [plans/m3-rework.md](plans/m3-rework.md#step-9-on-2026-12-26).
-    - What you can see: a row and a card's item keep their place after any change, so a ticked item no longer sinks when you star or archive another; items added one straight after another all show; a list follows a project that is renamed or deleted in the sidebar.
-    - What you cannot see yet: a change made in another tab or by somebody else still shows only when the page next loads. The pages are ready for such news, a new item then waits behind "2 new items" and "Show" while you type or drag, and an open item keeps what you typed, but nothing delivers it until "live pages" is built. That part is checked by tests and, in the browser, with a hook made for the check and taken out again.
-    - Checked: a build with no warnings, 477 tests (453 before), NDepend with the accepted issue alone, and the browser on a database of the session's own, dropped afterwards, the new line in light and in dark. Not checked: Firefox, a narrow screen, a drag with the mouse while news arrives, the hosted database, the deployment.
-    - ⏸ Found on the way and not changed: letters typed in an add box while the item before is still being stored are lost, in a list and on a card; "Roller" became "ller" once, just after the app started. Small to mend, by emptying the box before the item is stored and not after. Your word.
-    - 💡 Not built: telling the same user's other tabs of a change, the first piece of "live pages", which needs no decision on who is told.
+- ⏸ **A change shows in your other windows, and the add box keeps what you type: built, for your review** (0.2.13.0, no script). What was built, checked and chosen is in [plans/m3-rework.md](plans/m3-rework.md#after-step-9-on-2026-12-26).
+    - What you can see, with Mortar open in two tabs, or in two browsers as the same user: an item added, ticked, starred, renamed, archived or deleted in one shows in the other without a reload, and so does a project, a label, a view and where the cards stand. While you type in an add box or drag there, a new item waits behind "1 new item" and "Show"; an item you have open follows, and notes you are typing stay, with the stored ones beside them; a page whose project was deleted in the other window leaves for the inbox.
+    - The add box, in a list and on a card: it is emptied as you press Enter and not once the item is stored, so what you type meanwhile is the next item's, and Enter pressed twice adds one item.
+    - ⏸ What is left of the add box: a letter typed before the emptied box is back from the server, one trip there and back, is still lost. A person does not type that fast after Enter: with the store held up for eight seconds, titles typed 0.3 seconds after Enter all came out whole. A tool that types with no pause at all still lost the first letter. Closing that gap takes a script in the page that empties the box in the browser. Not built; your word if you want it.
+    - What it does not do: somebody else who sees a shared project is told nothing yet, and neither is a window that another instance of the app serves. Both stay with "live pages".
+    - Checked: a build with no warnings, 487 tests (477 before), NDepend with the accepted issue alone, and two tabs in the browser on a database of the session's own, dropped afterwards. Not checked: two different browsers, Firefox, a narrow screen, the hosted database, the deployment.
 
 ## 1. Roadmap
 
@@ -30,9 +30,10 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 5, read models for the lists and the dialog, how a change ended, and the caller set at the edge (2026-12-25).
     - ✅ Step 6, an item's place in a project and its labels there, kept by the database (2026-12-25; `sql\010-item-placements.sql`).
     - ✅ Step 7, when an item was done and archived, and deleting one (2026-12-26; `sql\011-item-times.sql`).
-    - 🟡 Step 9, a page takes a change in place: built, waits on your review (2026-12-26; 0.2.12.0, no script). A list keeps only the answer to its last request now, which mends what was seen on 2026-12-26, an item missing from the list until it next loaded.
+    - ✅ Step 9, a page takes a change in place, and a list keeps only the answer to its last load (2026-12-26).
+    - 🟡 After step 9 and no step of the plan: a change shows in your other windows, the first piece of live pages, and the add box keeps what you type: built, waits on your review (2026-12-26; 0.2.13.0, no script).
     - ⬜ Step 10, the instruction file cut down, and a look at the whole; last, so that it describes what is finished.
-    - 💡 Later, with a plan of its own: telling a page of a change made in another tab or by somebody else.
+    - 💡 Later, with a plan of its own: telling somebody else who sees a shared project of a change, and a second instance of the app.
 - ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
@@ -55,6 +56,7 @@ The milestone in hand first, then the next ones in the order I think they should
 
 Newest first and short: when each milestone and step landed, with its version and its script. What a piece of work did is in its commit, and how the code stands is in the [instruction file](../.github/copilot-instructions.md). Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2026-12-26 - M3 step 9, a page takes a change in place: a row and a card's item keep their place, and a list keeps only the answer to its last load (0.2.12.0).
 - 2026-12-26 - M3 step 7, times and deleting (0.2.11.0; `sql\011-item-times.sql`), and three small changes after it (0.2.11.1). Saved searches moved to M7. The hosted database has every script up to 011.
 - 2026-12-25 - M3 steps 1 to 6, with 3a (0.2.3.0 to 0.2.10.0; `sql\008-item-version.sql`, `sql\009-card-arrangements.sql`, `sql\010-item-placements.sql`).
 - 2026-12-25 - M2 finished (0.2.0.0): the keys of a list and a project's colour in the sidebar. After it: filters in the search (0.2.1.0), a title and its notes typed in one line (0.2.2.0), a change that outlives its page (0.2.2.2).
