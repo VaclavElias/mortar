@@ -160,8 +160,9 @@ public partial class ProjectCard(ItemService itemService, ItemPlacementService p
         if (args.Key == "Escape") AddBoxes.Close(Card.ProjectId);
     }
 
-    // The box stays open after an item is added, ready for the next one, and is emptied before the item is stored
-    // and not after: what is typed meanwhile is the next item's, and Enter pressed twice adds one item.
+    // The box stays open after an item is added, ready for the next one. It is emptied in the browser as its form
+    // is sent (wwwroot/boxes.js) and not here: an answer that emptied it would take with it what was typed
+    // meanwhile, which is the next item's. Enter pressed twice adds one item, the second finding the box empty.
     // The cards load the new item when they hear of it.
     private async Task AddAsync()
     {
@@ -169,7 +170,6 @@ public partial class ProjectCard(ItemService itemService, ItemPlacementService p
 
         if (string.IsNullOrWhiteSpace(text)) return;
 
-        AddBoxes.SetText(Card.ProjectId, "");
         await itemService.CaptureAsync(text, Card.ProjectId);
     }
 }

@@ -2,7 +2,7 @@
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
    which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save",
-   and in the title it is "Done", which stores both and closes the dialog. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
+   and in the title it is "Done", which stores both and closes the dialog. The title is text, all of it, until it is clicked, and then its box (TitleBox). The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
    elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it.
    "Archive" in the bottom row puts the item away and closes the dialog, and on an archived item the same button, "Unarchive", takes it out again.
    The item's owner deletes it for good with "Delete" there, which asks first, in that row's place. *@
@@ -12,17 +12,19 @@
     {
         @* On a narrow screen the header is two lines: the title and the close button, then the tick and the star.
            The order classes put the first two in front and the empty block after them breaks the line; from md up
-           everything is one row in the order written here. *@
+           everything is one row in the order written here. Beside a title of several lines the close button stands
+           at the top there, and in the middle with the tick and the star from md up. *@
         <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
             @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
             <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
 
-            @* Ctrl+Enter, or Cmd+Enter, presses "Done", by name as in the notes: what is typed is stored as the dialog closes. *@
-            <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('dialog').querySelector('[data-closes-item]')?.click(); }" />
+            @* The title takes what its row has left, from nothing (col): a long title's own width would take a line
+               for itself on a narrow screen, and the close button would go below it. *@
+            <TitleBox Text="draft.Title" CanEdit="CanEdit" Class="col min-w-0 order-first md:order-0" OnLeft="SaveTextAsync" />
 
             <StarButton ItemId="item.Id" IsStarred="item.IsStarred" OnStarred="ReloadItemAsync" />
 
-            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0 align-self-start md:align-self-center" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
             </button>
             <div class="w-100 order-first md:d-none"></div>

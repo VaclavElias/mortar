@@ -65,7 +65,7 @@ Small, not built, and none asked for.
 - A member's sidebar shows the label names of the shared projects among the member's own.
 - An invitation's link is shown once, and the list of pending links tells them apart by role and date alone.
 - The demo shows nothing of sharing. It is on in Development alone; `Demo:Enabled` switches it on where Mortar is hosted.
-- A letter typed in an add box before the emptied box is back from the server can be lost. A person's pace does not meet it, a tool that types with no pause does. Closing the gap takes a script in the page that empties the box in the browser.
+- Enter pressed in an add box before the server has heard the title's first letter does nothing, the "Add" button being disabled until then; the letter stays in the box. A tool that types with no pause meets it, a person does not.
 - Several items added to a project from a list's bar while that project is deleted: both read the project's row with a lock, and it was never seen whether SQL Server ends one of them as the victim of a deadlock.
 
 Never checked by a session; the maintainer tests each piece in the browser:

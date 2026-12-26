@@ -100,23 +100,20 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     }
 
     // The list loads the new item when it hears of it, as it does one added from the sidebar. The box is emptied
-    // before the item is stored and not after: what is typed meanwhile is the next item's, and Enter pressed
-    // twice adds one item.
+    // in the browser as its form is sent (wwwroot/boxes.js) and not here: an answer that emptied it would take
+    // with it what was typed meanwhile, which is the next item's. Enter pressed twice adds one item, the second
+    // finding the box empty.
     private async Task AddAsync()
     {
-        var text = _newText;
-
-        if (string.IsNullOrWhiteSpace(text)) return;
-
-        _newText = "";
+        if (string.IsNullOrWhiteSpace(_newText)) return;
 
         if (ProjectId is { } projectId)
         {
-            await itemService.CaptureAsync(text, projectId);
+            await itemService.CaptureAsync(_newText, projectId);
         }
         else
         {
-            await itemService.CaptureAsync(text);
+            await itemService.CaptureAsync(_newText);
         }
     }
 

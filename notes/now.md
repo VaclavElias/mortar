@@ -12,7 +12,14 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The notes folder as two pages: for your review** (no version, no script). The six plans and the folder's own README are gone; what they held that still matters and that the code does not say is in [decisions.md](decisions.md), and this page is shorter. A plan is written again in `notes/plans/` when a piece of work needs one, and is deleted when the work lands. Checked: every link and anchor in the notes, the instruction file, `AGENTS.md` and the README is followed, and the format of every changed file. Nothing in the app changed.
+- ⏸ **An add box that loses nothing, and a long title shown in full: for your review** (0.3.1.2, no script).
+    - The add box. `wwwroot/boxes.js` empties the box in the browser as its form is sent, and the server no longer does: its answer came a trip later and took with it what was typed meanwhile. A list's box and a card's.
+    - The title. In the item's dialog the title is text, all of it, on as many lines as it takes. A click makes it the box, with the caret where the click was, and it stays the box until the dialog closes (`TitleBox`). Tab reaches the text, and Enter or the space bar makes it the box too. The title of an item you may only look at stays text. On a narrow screen the close button stands at the top beside a long title.
+    - Checked: a build with no warnings, 481 tests, NDepend with the accepted issue alone, and the format of every changed file. In a browser, on a build and a database of the session's own, dropped afterwards:
+        - Titles typed key by key with no pause after Enter, in a list and on a card: every item whole, where the build before this change, given the same keys, ran three titles into one and lost a letter. A title typed while a store was held up for ten seconds stayed in the box. Enter three times adds one item.
+        - A title of two lines: the border under the pointer; a click in the first and in the second line, the caret where the click was and in sight; what was typed there stored by Ctrl+Enter; the text at the same place before and after; the text reached with Tab and made the box with the space bar; seven lines at 375 wide, in dark; and as a viewer of a shared project, where a click leaves it text.
+    - Not checked: a touch screen, so whether a phone brings its keyboard at the first tap; Firefox and Safari; a screen reader.
+    - J and K are as they were, J to the next row and K to the previous, as in Gmail: yours to say whether to turn them round.
 
 ## 1. Roadmap
 

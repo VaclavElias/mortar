@@ -3,7 +3,7 @@
 @if (CanAdd)
 {
     <div class="mb-5">
-        <form class="d-flex gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onsubmit="AddAsync">
+        <form class="d-flex gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" data-add-box @onsubmit="AddAsync">
             <input type="text" class="form-control" placeholder="Add an item" aria-label="Add an item" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @bind="_newText" @bind:event="oninput" />
             <button type="submit" class="btn-solid theme-primary" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newText))">Add</button>
         </form>

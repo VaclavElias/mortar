@@ -43,11 +43,11 @@ Open these before changing an area; each type's summary says how its part works 
 | Area | Open first |
 |---|---|
 | A list of items: rows, selection, the bar above | `ItemList`, `ItemRow`, `ItemListBar`, `ListedItems`, `ShownOrder`, `ItemQueries` |
-| The item's dialog and saving its text | `ItemDialog`, `ItemDraft`, `ItemTextWriter`, `Turns`, `TextConflict`, `UnsavedDrafts`, `DraftBar` |
+| The item's dialog and saving its text | `ItemDialog`, `TitleBox`, `ItemDraft`, `ItemTextWriter`, `Turns`, `TextConflict`, `UnsavedDrafts`, `DraftBar` |
 | The cards page | `Pages/Cards`, `Board`, `BoardQueries`, `CardGrid`, `ProjectCard`, `CardItem`, `CardDrag`, `CardAddBoxes`, `CardOptions`, `ViewTabs` |
 | Where the cards stand | `CardPlaces`, `ArrangedColumns`, `CardMoves`, `CardArrangementService`, `ShownCards`, `BreakpointWatcher` |
 | A change told to pages and to other windows | `ChangeNotifier`, `ChangeNotice`, `DataChange`, `ChangeRelay`, `OtherWindows`, `LatestRequest`, `NewItemsLine`, `RefreshButton` |
-| Adding an item | `CapturedText`, `CaptureHint`, `NewItemDialog`, `ItemService.CaptureAsync` |
+| Adding an item | `CapturedText`, `CaptureHint`, `NewItemDialog`, `ItemService.CaptureAsync`, `wwwroot/boxes.js` |
 | Notes as Markdown | `ItemNotes`, `MarkdownRenderer`, `NotesHint`, `ItemMarkdown` |
 | Where an item is, and its labels | `ItemPlacementService`, `ItemPlaces`, `ItemProject`, `LabelService`, `LabelBar`, `LabelDrag`, `LabelGroups` |
 | Who sees and who changes what | `Access`, `Summaries`, `SharingService`, `Pages/Members`, `Pages/Invitation` |
@@ -189,7 +189,7 @@ Do not write any of these out again; each one's comment says what it takes.
 
 - A page that lists items passes a query of `ItemQueries` to `ItemList` and gives it the empty state. The row and its actions live in `ItemRow` only; the list keeps what spans rows; the bar above acts on the selected rows through the service methods that take several ids.
 - Every list has the open items first and the done ones below, each group newest first; the archive lists the last archived first. A ticked item stays where it is for as long as the page is shown.
-- What is typed in an add box goes to `ItemService.CaptureAsync` as it is, and `CapturedText` reads it. An add box has a `CaptureHint` under it and is emptied before its item is stored, not after. A new way of typing goes in `CapturedText`, with `CapturedTextTests`, and in `ShortcutsDialog`.
+- What is typed in an add box goes to `ItemService.CaptureAsync` as it is, and `CapturedText` reads it. An add box has a `CaptureHint` under it, and its form has `data-add-box`: `wwwroot/boxes.js` empties the box in the browser as the form is sent, and the code that adds the item does not, since an answer that emptied the box would take with it what was typed meanwhile. A new way of typing goes in `CapturedText`, with `CapturedTextTests`, and in `ShortcutsDialog`.
 - A key of a list is a `data-key` on a control, which `wwwroot/shortcuts.js` presses, and a line in `ShortcutsDialog`; the letters are Gmail's where it has one. Nothing of a key is in a component.
 - Drag and drop uses the browser's own events, with no script: the source has `draggable="true"` and `@ondragstart`, the target `ondragover="event.preventDefault();"` as a plain attribute and `@ondrop`; `ProjectCard` with its `CardItem` is the example. It does not work on touch screens, so every drag has a menu that does the same. Style what is dragged with `:active`, not with a class set from an event. Firefox does not start a drag from a `button`, and opens a dropped link unless the target has `@ondrop:preventDefault="true"`.
 - Where the cards stand is changed through `CardArrangementService` alone: a move is applied to the arrangement as it is stored, never written from the page's copy, and a new way to move a card goes in `CardMoves`. Something new that the cards page shows is read in `BoardQueries`, as a record of its own, and not by loading entities.
