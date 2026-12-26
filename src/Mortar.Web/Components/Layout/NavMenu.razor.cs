@@ -111,15 +111,16 @@ public partial class NavMenu(ProjectService projectService, ViewService viewServ
     }
 
     // Something of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
-    // An item that was ticked, starred, archived, moved or labelled changes the counts and nothing else of the sidebar,
-    // wherever it was changed. Where the cards stand is nothing the sidebar shows.
+    // An item that was added, ticked, starred, archived, moved or labelled changes the counts and nothing else of the
+    // sidebar, wherever it was changed; an import, which makes projects and labels too, says so of its projects first.
+    // Where the cards stand is nothing the sidebar shows.
     private void OnChanged(ChangeNotice notice)
     {
         if (notice.Kind is DataChange.CardsArranged) return;
 
         _ = InvokeAsync(async () =>
         {
-            if (notice.Kind is not DataChange.Items) _areRowsStale = true;
+            if (notice.Kind is not (DataChange.Items or DataChange.ItemCaptured)) _areRowsStale = true;
 
             await RefreshAsync();
             StateHasChanged();
