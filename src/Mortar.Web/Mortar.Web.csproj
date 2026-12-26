@@ -1,9 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <!-- SuppressMessage is compiled in only with this symbol; GlobalSuppression.cs needs it for NDepend to see it. -->
     <DefineConstants>$(DefineConstants);CODE_ANALYSIS</DefineConstants>
+    <UserSecretsId>3465200e-adfb-471c-91c5-e407917177b1</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
