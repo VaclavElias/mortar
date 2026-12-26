@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-07: M1 is done and committed, with the changes from your review of step 7. Step 7.2, the refactors, is committed too. Step 7.3, the base component for cancellation, is committed too. The welcome page at `/` is committed (step 1 of the welcome page and the demo). The read-only guard (step 2) is committed too. The demo's content (step 3) and the way in to it (step 4) are committed too. Step 5, the README and the reduced plan, is committed too, which ends that piece of work. The cards page's layouts and its remembered view are committed too. The counts of open items in the sidebar are committed too, and Mortar is deployed to an Azure web app by a manual workflow. The version rule, the list's copy button and the changes for a narrow screen are committed too. The cards dealt into columns are committed too. The label dragged from the sidebar onto an item is committed too. The roadmap was reordered: M2 is everyday use, and its first step, search, waits on your review. You can sign in, add items, open one to write its notes, mark them done, star and archive them, several at once, sort them into projects, label them and drag them between project cards; a visitor can look round a read-only demo. Since 2026-12-09 Microsoft sign-in is committed, and sharing was brought forward: its step 1 waits on your review.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2 and M6 are finished, and so are the welcome page and the demo. M3 is in hand: its steps 1 to 7 are committed, steps 9 and 10 are left, and saved searches went from it to M7. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -10,46 +10,13 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **Three test items of mine are in your database,** and what happens to them is yours to say: "Alpha", "Beta" and "Gamma", added on 2026-12-26 at about 11:55 by a browser run of mine that was connected to your database and not to the throwaway one I had made for it. They are in the inbox of the development sign-in's user, which is why you do not see them under your own account: `/auth/dev-sign-in` in your running app shows them, and I saw them there the same day, looking only. Nothing else was written: three items and their three places in that inbox. Say so and I delete them there, or do it yourself.
-- 💡 Seen while testing, not changed: a list that is told to load twice at nearly the same moment can end up showing the older answer. Two items added a second apart, just after the app started, and the second was missing from the list until it next loaded; the sidebar counted it, and nothing is lost. A list could keep only the answer to its last request (small). Step 9 of M3 goes through the same code, so it could wait for that.
+- ⏸ Your word to start step 9 of M3, a page takes a change in place.
 
 ## 1. Roadmap
 
-The milestone in hand first, then the next ones in the order I think they should go. The detail of each is in [plans/foundation.md](plans/foundation.md).
+The milestone in hand first, then the next ones in the order I think they should go, and last the finished ones, a line each: their steps are in [Done](#2-done). The detail of each is in [plans/foundation.md](plans/foundation.md).
 
-- ✅ **M0, the ground** - a clean, empty app on the agreed conventions (done 2026-12-04):
-    - ✅ Conventions, AI instructions, commit rules and the notes folder.
-    - ✅ Bootstrap 6 Alpha 2 (yours).
-    - ✅ Template clean-up and the Mortar shell, accepted; the light and dark switch.
-- ✅ **M1, items for one user** - the core, usable alone (done 2026-12-06); what stayed open → [plans/m1-items.md](plans/m1-items.md):
-    - ✅ The M1 plan, with Q10 to Q15 settled (2026-12-05).
-    - ✅ Step 1, the solution split and the test project (2026-12-05).
-    - ✅ Step 2, the schema as a hand-written SQL script, the entities and the `DbContext` on LocalDB (2026-12-05).
-    - ✅ Step 3, Google sign-in on cookie authentication, the inbox at first sign-in, Data Protection keys persisted (2026-12-05).
-    - ✅ Step 4, items in the inbox: quick add, the list, done, star, archive, the Starred and Archive pages (2026-12-05).
-    - ✅ Step 4.1, Mortar's colours: eight London autumn colours over Bootstrap's roles, two of them extra themes (2026-12-05).
-    - ✅ Step 4.2, seasons: the autumn scene behind the sign-in page, a footer strip in the shell, a favicon (2026-12-05).
-    - ✅ Step 5, projects: create, rename, delete; an item in several projects; a first cards page with drag between projects (2026-12-05).
-    - ✅ Step 5.1, the changes from your review of step 5 (2026-12-05).
-    - ✅ Step 5.2, views of the cards page, a colour per project and the user's main colour (2026-12-05).
-    - ✅ Step 5.3 and 5.4, the changes from your reviews of step 5.2 (2026-12-05).
-    - ✅ Step 6, labels per project, with the label filter, and the review changes 6.1 and 6.2 (2026-12-06).
-    - ✅ Step 6.3, leaves carried across the sign-in page (2026-12-06).
-    - ✅ Step 7, the item dialog and bulk actions (2026-12-06).
-    - ✅ Step 7.1, the changes from your review of step 7 and NDepend (2026-12-06).
-    - ✅ Step 7.2, the refactors R1 to R6 and slower ground leaves (2026-12-06).
-    - ✅ Step 7.3, a base component for cancellation (2026-12-06).
-- ✅ **M2, everyday use** - what daily use of Mortar asks for, each a step of its own (done 2026-12-25):
-    - ✅ Search: the box in the top bar, over titles and notes (2026-12-07). Full-text search can replace the query later.
-    - ✅ "New item" in the sidebar: capture from any page, with the project chosen (2026-12-07).
-    - ✅ The order of projects on the cards page: a position per project, the inbox always first, by drag and by a menu (2026-12-07; `sql\004-project-positions.sql`).
-    - ✅ A hint that an item has notes: the first line in a list, an icon on a card (2026-12-09).
-    - ✅ The sidebar's counts follow a change to an item, through `ChangeNotifier` (2026-12-09).
-    - ✅ Keyboard shortcuts in the list (2026-12-25).
-    - ✅ A project's colour in the sidebar (2026-12-25).
-    - ✅ Added after it, by your request: filters in the search (2026-12-25).
-    - ✅ Added after it, by your request: a title and its notes typed in one line (2026-12-25).
-- 🟡 **M3, cards you arrange and refactoring round 3** - proposed 2026-12-25, merged with its feedback the same day and with a second review after it → [plans/m3-rework.md](plans/m3-rework.md); the six directions are agreed, the go-ahead was given and the masonry card wall stays dropped:
+- 🟡 **M3, cards you arrange and refactoring round 3** → [plans/m3-rework.md](plans/m3-rework.md); the masonry card wall stays dropped, and there is no step 8, saved searches having gone to M7:
     - ✅ Step 1, edits protected: notes are not overwritten, a conflict is shown, "Saved" is true (2026-12-25; `sql\008-item-version.sql`).
     - ✅ Step 2, tests that upgrade a database and run two changes at once (2026-12-25).
     - ✅ Step 3, the board holds each item once, so a tick shows on every card (2026-12-25).
@@ -58,38 +25,36 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 5, read models for the lists and the dialog, how a change ended, and the caller set at the edge (2026-12-25).
     - ✅ Step 6, an item's place in a project and its labels there, kept by the database (2026-12-25; `sql\010-item-placements.sql`).
     - ✅ Step 7, when an item was done and archived, and deleting one (2026-12-26; `sql\011-item-times.sql`).
-    - 💡 Step 8, saved searches: parked by you (2026-12-26), having had no need for one. The plan keeps what was decided for it.
-    - ⬜ Step 9, a page takes a change in place.
-    - ⬜ Step 10, the instruction file cut down; can move earlier.
+    - ⬜ Step 9, a page takes a change in place. With it, a list keeps only the answer to its last request: seen on 2026-12-26, two items added a second apart just after the app started, and the second was missing from the list until it next loaded, the sidebar counting it and nothing being lost.
+    - ⬜ Step 10, the instruction file cut down, and a look at the whole; last, so that it describes what is finished.
     - 💡 Later, with a plan of its own: telling a page of a change made in another tab or by somebody else.
 - ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
-- ✅ **M6, sharing** - brought forward by the maintainer (2026-12-09), the design agreed the same day, done 2026-12-09; what stayed open → [plans/m6-sharing.md](plans/m6-sharing.md):
-    - ✅ Step 1, project members with a role (Owner, Editor, Viewer) and access checked per membership (2026-12-09; `sql\005-sharing.sql`).
-    - ✅ Step 2, an invitation by a link the owner copies, the members of a project, leaving one (2026-12-09; `sql\006-invitations.sql`).
-    - ✅ Step 3, personal stars and who added an item (2026-12-09; `sql\007-item-stars.sql`).
-- ✅ **The welcome page and the demo** - no milestone number (done 2026-12-07); what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md):
-    - ✅ Step 1, the welcome page at `/` and the inbox at `/inbox` (2026-12-06).
-    - ✅ Step 2, read only: the guard in every changing service method (2026-12-06).
-    - ✅ Step 3, the demo's content and its rebuild (2026-12-07).
-    - ✅ Step 4, the way in and the shell (2026-12-07).
-    - ✅ Step 5, the notes and the README (2026-12-07).
-- 🟡 **Hosting** - no milestone number; yours. Mortar runs on an Azure web app with Azure SQL, deployed by a manual workflow (2026-12-07). Open: a domain of its own, the browser's warning about the Azure address, the demo switched on there (`Demo:Enabled`).
-- 💡 **Unscheduled** - ideas with no milestone yet:
+- 💡 **M7, later** - what has no date yet, in no order but for the first, which is decided in detail:
+    - Saved searches, moved here by you from M3, where they were step 8 (2026-12-26), there having been no need for one so far: a search kept under a name and listed in the sidebar, and one started on a project's page keeps that project by its id. Decided as R11 in [plans/m3-rework.md](plans/m3-rework.md#search-and-the-database); it adds a table, `SavedSearches`.
     - Snooze and due dates with a reminder.
     - A third sign-in provider (GitHub), and linking a second login to a signed-in user, so one person with Google and Microsoft is one user.
     - A second database provider (PostgreSQL), for a cheap self-hosted setup.
     - Full-text search in place of M2's simple one.
     - Personal labels that follow an item across projects, if the inbox's own labels are not enough (Q9).
+- 🟡 **Hosting** - no milestone number; yours. Mortar runs on an Azure web app with Azure SQL, deployed by a manual workflow (2026-12-07). Open: a domain of its own, the browser's warning about the Azure address, the demo switched on there (`Demo:Enabled`).
+- ✅ **Finished:**
+    - M0, the ground: a clean, empty app on the agreed conventions (2026-12-04).
+    - M1, items for one user (2026-12-06); what stayed open → [plans/m1-items.md](plans/m1-items.md).
+    - M2, everyday use: search with its filters, "New item", the hint of notes, the sidebar's counts, the keys of a list (2026-12-25).
+    - M6, sharing, brought forward by you (2026-12-09); what stayed open → [plans/m6-sharing.md](plans/m6-sharing.md).
+    - The welcome page and the demo, no milestone number (2026-12-07); what stayed open → [plans/welcome-and-demo.md](plans/welcome-and-demo.md).
 
 ## 2. Done
 
 Newest first, one dated line each. The line of what waits on review says what was validated; once a step is committed its line shrinks to what it was, since the commit holds the rest.
 
-- 2026-12-26 - Decided by you: saved searches, step 8 of M3, are parked, there having been no need for one. M3 has steps 9 and 10 left.
-- 2026-12-26 - Said by you: when your app is running, at `https://localhost:44339`, a session may use it for a look at a page. It shows real data, so I take that as looking, and keep a check that adds or changes something on a database of its own.
+- 2026-12-26 - The roadmap tidied by your word: a finished milestone is one line under "Finished", its steps being in this section, and the top of the page says where Mortar stands today.
+- 2026-12-26 - Deleted with your word: my three test items, "Alpha", "Beta" and "Gamma", through your running app as the development sign-in's user, whose inbox and archive are empty again.
+- 2026-12-26 - Decided by you: saved searches, step 8 of M3, leave M3, there having been no need for one, and are the first item of M7. M3 has steps 9 and 10 left.
+- 2026-12-26 - Said by you: when your app is running, at `https://localhost:44339`, a session may use it for a check, and as the development sign-in's user it may add and remove data there, once it has made sure that it is that user.
 - 2026-12-26 - Reviewed by you: the three small changes are committed.
 - 2026-12-26 - Three small changes from your testing of step 7 (0.2.11.1; no script). A row of the archive says the day its item was archived (`ItemSummary.ArchivedAt`, `ShowsArchivedDay` on the list), and the tip of a date in any list says which day it is. The box that selects every row takes the rows' size at every density. The item's window has "Archive" in its bottom row, which archives and closes, and "Unarchive" on an archived item; the icon in its top row is gone.
 - 2026-12-26 - Reviewed by you: step 7 of M3 is committed and its script was run; all tested and ok.
