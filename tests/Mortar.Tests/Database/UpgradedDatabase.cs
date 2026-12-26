@@ -1,8 +1,8 @@
 namespace Mortar.Tests.Database;
 
 /// <summary>
-/// A database that was at version 7 with data in it (<see cref="Version7Data"/>) and was then taken through every
-/// later script, as the maintainer's own is. The tests that share it only read it.
+/// A database that was at version 1 with data in it (<see cref="Version1Data"/>) and was then taken through every
+/// later script, as a database in use is. The tests that share it only read it.
 /// </summary>
 public sealed class UpgradedDatabase : IAsyncLifetime
 {
@@ -13,7 +13,7 @@ public sealed class UpgradedDatabase : IAsyncLifetime
     public DatabaseFixture Database => _database ?? throw NotBuilt();
 
     /// <summary>
-    /// What the database held at version 7, before any later script.
+    /// What the database held at version 1, before any later script.
     /// </summary>
     public DatabaseSnapshot Before => _before ?? throw NotBuilt();
 
@@ -26,7 +26,7 @@ public sealed class UpgradedDatabase : IAsyncLifetime
     {
         var token = TestContext.Current.CancellationToken;
 
-        _database = await Version7Data.CreateDatabaseAsync();
+        _database = await Version1Data.CreateDatabaseAsync();
 
         try
         {

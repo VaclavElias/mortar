@@ -38,8 +38,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public int Version { get; private set; }
 
     /// <summary>
-    /// Creates a database as it was at an older version, built from the scripts up to that one:
-    /// <c>await using var database = await DatabaseFixture.AtVersionAsync(7);</c>
+    /// Creates a database as it was at an older version, built from the scripts up to that one, or with nothing
+    /// in it at version 0: <c>await using var database = await DatabaseFixture.AtVersionAsync(1);</c>
     /// </summary>
     public static async Task<DatabaseFixture> AtVersionAsync(int version)
     {
@@ -191,7 +191,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return (T?)await command.ExecuteScalarAsync();
     }
 
-    // A script's name begins with its number: 008-item-version.sql is version 8.
+    // A script's name begins with its number: 001-initial.sql is version 1.
     private static IEnumerable<(int Version, string File)> Scripts() =>
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql")
             .Select(file => (Version: int.Parse(Path.GetFileName(file)[..3], CultureInfo.InvariantCulture), File: file))

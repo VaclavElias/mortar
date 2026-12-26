@@ -28,15 +28,24 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 
 ## Run it
 
-Mortar needs the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+Mortar needs the [.NET 11 SDK](https://dotnet.microsoft.com/download) and a SQL Server database; in development that is a LocalDB database called `Mortar`.
+
+Create the database once. [sql/001-initial.sql](sql/001-initial.sql) holds the whole schema and is run against an empty database:
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Mortar"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d Mortar -I -b -i sql\001-initial.sql
+```
+
+Without `sqlcmd`, create an empty database with any SQL tool and run the script's text there. For another server or another name, set `ConnectionStrings:Mortar`. A later change to the schema comes as the next numbered script in `sql/`: run each once, in its order.
+
+Then start Mortar and open https://localhost:7291:
 
 ```bash
 dotnet run --project src/Mortar.Web
 ```
 
-Then open https://localhost:7291.
-
-Mortar needs a SQL Server database built from the scripts in `sql/`; in development that is a LocalDB database called `Mortar`. Signing in with Google or with a personal Microsoft account needs your own OAuth client for each, with its secret in an Azure Key Vault. Without one, set `KeyVault:Enabled` to `false` and use the development sign-in on the welcome page. In development the welcome page also offers "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off.
+The welcome page offers a development sign-in, which needs nothing more, and "Demo (read only)", a filled-in example that nothing can be saved to; `Demo:Enabled` switches it on and off. Signing in with Google or with a personal Microsoft account needs your own OAuth client for each, with its secret in an Azure Key Vault: set `KeyVault:Enabled` to `true` and `KeyVault:VaultUri` to your vault in [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), not in `appsettings.json`.
 
 The park follows the northern seasons by month in UTC. Set `Season:Current` to `Automatic` (the default), `Spring`, `Summer`, `Autumn` or `FirstSnow` to choose what visitors see. Signed-in users can choose their own. `None` switches the artwork off for everyone. Set `Season:DriftingLeaves` to `0` to keep the park still.
 

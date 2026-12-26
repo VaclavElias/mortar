@@ -1,24 +1,19 @@
 namespace Mortar.Tests.Database;
 
 /// <summary>
-/// A database as it was at version 7, the last one before M3, with the rows of <c>version-7-data.sql</c> in it:
-/// what a test of an upgrade starts from. The names here are those of that file.
+/// A database as it was at version 1, the script that holds the whole schema, with the rows of
+/// <c>version-1-data.sql</c> in it: what a test of an upgrade starts from. The names here are those of that file.
 /// </summary>
-public static class Version7Data
+public static class Version1Data
 {
-    public const int Version = 7;
+    public const int Version = 1;
 
     public const string AnnEmail = "ann@example.com";
     public const string BenEmail = "ben@example.com";
 
     /// <summary>
-    /// How many items the file holds.
-    /// </summary>
-    public const int ItemCount = 7;
-
-    /// <summary>
-    /// Creates a database at version 7 that holds the data, for a test to run the later scripts against:
-    /// <c>await using var database = await Version7Data.CreateDatabaseAsync();</c>
+    /// Creates a database at version 1 that holds the data, for a test to run the later scripts against:
+    /// <c>await using var database = await Version1Data.CreateDatabaseAsync();</c>
     /// </summary>
     public static async Task<DatabaseFixture> CreateDatabaseAsync()
     {
@@ -26,7 +21,7 @@ public static class Version7Data
 
         try
         {
-            await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "version-7-data.sql")));
+            await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "version-1-data.sql")));
         }
         catch
         {

@@ -31,7 +31,7 @@ It was a rework in steps and not a rewrite: Blazor with interactive server rende
 | 10 | The instruction file cut to the conventions and where to look, and a look at the whole; see [Step 10](#step-10-on-2026-12-26) | 0.3.0.0 | none |
 | | After step 10: the ten leftovers its look found, mended | 0.3.0.1 | none |
 
-The hosted database has every script up to 011, run by the maintainer.
+The hosted database has every script up to 011, run by the maintainer. On 2026-12-26 the eleven scripts were made into one, `sql/001-initial.sql`: the scripts this table names are in the repository's history.
 
 ## Decisions
 
@@ -44,14 +44,14 @@ R1 to R12 were the plan's, changed where the feedback asked; R13 to R20 came fro
 | R3 | The inbox is a card like the others and can be moved | `CardPlaces` |
 | R4 | Nothing has to be arranged: with no arrangement for the number of columns shown, one is dealt from the arrangement changed last in the view, else in "All", else from the default order | `CardPlaces` |
 | R5 | A card that no arrangement holds goes to the bottom of the shortest column, the leftmost of equals | `CardPlaces` |
-| R6 | An arrangement is one row of `CardArrangements` with the columns as JSON; the default order is one more row | `CardArrangement`, `sql/009-card-arrangements.sql` |
+| R6 | An arrangement is one row of `CardArrangements` with the columns as JSON; the default order is one more row | `CardArrangement`, `sql/001-initial.sql` |
 | R7 | A card dropped on another takes its place; every column ends in a zone that takes a drop; the menu has the four moves | `CardMoves`, `ProjectCard` |
 | R8 | The dialog knows what the user edited, for the title and the notes separately | `ItemDraft` |
-| R9 | `DoneAt` and `ArchivedAt` replace the two yes-or-no columns; a repeated command leaves the time alone | `ItemService`, `sql/011-item-times.sql` |
+| R9 | `DoneAt` and `ArchivedAt` replace the two yes-or-no columns; a repeated command leaves the time alone | `ItemService`, `sql/001-initial.sql` |
 | R10 | An item is deleted for good, by its owner alone, asked about first | `ItemService.DeleteAsync` |
 | R11 | Saved searches | Not built; [below](#saved-searches-for-m7) |
 | R12 | Who the caller is is settled at the edge, into the scoped `CurrentUser` | `CurrentUser`, `CurrentUserCircuitHandler`, `UseCurrentUser` |
-| R13 | An item's place in a project is `ItemProject`, and a label on an item goes through it; the database's keys keep both | `ItemProject`, `ItemProjectLabel`, `sql/010-item-placements.sql` |
+| R13 | An item's place in a project is `ItemProject`, and a label on an item goes through it; the database's keys keep both | `ItemProject`, `ItemProjectLabel`, `sql/001-initial.sql` |
 | R14 | One operation changes where an item is | `ItemPlacementService`, `ItemPlaces` |
 | R15 | `Items.Version` is checked by the write that depends on what it read, and by no other | `ItemTextWriter`, `MortarDbContext` |
 | R16 | A change says how it ended | `ChangeOutcome`, `ItemsChangeResult`, `ItemTextResult` |

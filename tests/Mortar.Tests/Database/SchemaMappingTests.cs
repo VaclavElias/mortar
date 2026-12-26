@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(11);
+        version.Should().Be(1);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         }
     }
 
-    // The keys of script 010. An item is in its owner's projects alone: a place names one owner, who must be the
+    // The keys of a place. An item is in its owner's projects alone: a place names one owner, who must be the
     // item's and the project's, so whichever of the two a wrong row names, the other key finds no match.
     [Theory]
     [InlineData(false, "FK_ItemProjects_Projects")]

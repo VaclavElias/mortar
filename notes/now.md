@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2, M3 and M6 are finished, and so are the welcome page and the demo. A click on an item's title with Ctrl held copies the item, which waits on your review; M4, GitHub Issues, is next and starts with its plan. Saved searches went from M3 to M7. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2, M3 and M6 are finished, and so are the welcome page and the demo. The schema is one script since 2026-12-26, which waits on your review with one statement for the hosted database. M4 and M5 wait: you test the app and refine it first. Saved searches went from M3 to M7. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -11,18 +11,30 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
 - ⏸ **The add box's last gap, your word** (left from 0.2.13.0, which is committed). A letter typed before the emptied box is back from the server, one trip there and back, is still lost: a tool that types with no pause after Enter lost the first letter, a person's pace did not, even with the store held up for eight seconds. Closing the gap takes a script in the page that empties the box in the browser. Not built.
-- ⏸ **Ctrl+Click copies an item: for your review** (0.3.1.0, no script).
-    - What you can see. A click on an item's title with Ctrl held, or Cmd on a Mac, copies that item and does not open it, in a row of a list and on a card: `- [ ] Title` with its notes indented under it, as the bar's "Copy" writes the selected rows. A line above the footer says "Copied" for two seconds, or "Could not copy" when the browser refuses. The title's hint says "Open, or Ctrl+Click to copy", and the shortcuts dialog has it under "With the mouse". A plain click opens the item as before, and so do Enter and the hint of notes on a card.
-    - Decided by me, yours to change: with rows ticked, Ctrl+Click still copies the one item clicked and leaves the selection alone; the bar's "Copy" is for the selection.
-    - What you cannot see. The call to the browser's clipboard is in one class, `Clipboard`, which `CopyButton` uses now too; `CopiedLine`, in the shell, is the line. `ItemMarkdown.ToEntry` writes one item with the code that `ToList` writes several with, and has a test.
-    - Checked: a build with no warnings, 490 tests, NDepend with the accepted issue alone and the format of every changed file. In a browser, on a build and a database of the session's own, which is dropped, as the demo's visitor, who is read only and can copy: a row with notes, the text read back with its checklist and its blank lines as they are in the notes, and a row with none; with two rows ticked, the clicked item alone was copied and the two stayed ticked; a plain click opened the dialog and copied nothing; an item on a card, with Ctrl and with Cmd; "Could not copy" when the clipboard refused, with no error strip; the bar's "Copy" for two rows, saying "Copied" in its own label and nothing above the footer; the line 16px above the footer at 1024 and at 375 wide, "Copied" in light and "Could not copy" in dark.
-    - Not checked: the text arriving on the real clipboard. The session's browser pane has not the focus a browser asks for before it writes there, so the text was read from a stand-in for the browser's function; the real one refused, which is how "Could not copy" was seen. Not in Firefox or Safari. The heading "With the mouse" was worded after the browser check, where the group stood under a longer one.
-    - Known and small: nothing happens on a touch screen, which has no Ctrl; for its two seconds the line can stand over the demo's refusal or the line of new items.
+- ⏸ **One script for the whole schema: for your review, and one statement for the hosted database** (0.3.1.1).
+    - What changed. `sql\001-initial.sql` holds the whole schema as it stands, and the ten scripts after it are out of the folder; they are in the repository's history. A new database is an empty database and that one script, and the README's "Run it" gives the two commands. A later change is `002-...`, as before.
+    - Yours to do, once, before a script 002 is ever run: the hosted database has this schema already and eleven rows in `SchemaVersions`, where a database built now has one. Only the scripts read that table, so the app runs either way. This takes the ten rows away and refuses a database that is not at the old version 11:
+
+      ```sql
+      SET XACT_ABORT ON;
+
+      IF (SELECT COUNT(*) FROM dbo.SchemaVersions) <> 11 OR (SELECT MAX(Version) FROM dbo.SchemaVersions) <> 11
+          THROW 50000, N'This database is not at the old version 11: nothing was changed.', 1;
+
+      DELETE FROM dbo.SchemaVersions WHERE Version > 1;
+      ```
+
+    - How the schema is known to be the same. A database built from the eleven scripts and one built from the new script were listed object by object from the catalogue, 162 lines each: every table, column with its type, identity, default, check, index, key and foreign key with what it cascades. They differ in one thing, the order of the columns in `Items` and `Projects`, which the new script writes in a readable order and which nothing depends on: EF Core, the tests and the scripts name their columns.
+    - The tests. `UpgradeTests` start from a database at version 1 that holds rows (`version-1-data.sql`, `Version1Data`): the rows that `version-7-data.sql` became through scripts 008 to 011, compared row by row, and one more, a view arranged for two columns, since the file had no row of that kind and is not to change once a script 002 is there. The tests of scripts 008 to 011 went with their scripts, and the summary of `UpgradeTests` says in words how a script's own tests are written. New: the first script, failing part of the way, leaves nothing of itself; every script refuses a second run, the first included. 481 tests, where there were 490: fifteen in that class are six.
+    - Checked: a build with no warnings, 481 tests, NDepend with the accepted issue alone and the format of every changed file. The README's two commands with `sqlcmd` against a database of the session's own, with and without `-I`; a second run refused; the statement above on a database built the old way, which left the first row with its day, refused a second run and refused a database built the new way; the script with a table in its way, where fourteen tables would stay without its transaction and none stayed with it. Every database of the session's is dropped.
+    - Not checked: nothing was run against the hosted database, nor against LocalDB by its name `(localdb)\MSSQLLocalDB`, which the session reaches by its pipe alone. Not in a browser: the app is as it was but for its version.
+    - With it: the README and the instruction file say that the Key Vault is off unless user secrets switch it on, as you set it up.
 
 ## 1. Roadmap
 
 The milestone in hand first, then the next ones in the order I think they should go, and last the finished ones, a line each: their steps are in [Done](#2-done). The detail of each is in [plans/foundation.md](plans/foundation.md).
 
+- 🟡 **Now: using the app and refining it** - the maintainer tests Mortar and asks for what makes it friendlier to use, a piece at a time; M4 and M5 wait for that (his word, 2026-12-26).
 - ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
@@ -45,8 +57,9 @@ The milestone in hand first, then the next ones in the order I think they should
 
 ## 2. Done
 
-Newest first and short: when each milestone and step landed, with its version and its script. What a piece of work did is in its commit, and how the code stands is said beside the code, which the [instruction file](../.github/copilot-instructions.md) points to. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
+Newest first and short: when each milestone and step landed, with its version and its script. What a piece of work did is in its commit, and how the code stands is said beside the code, which the [instruction file](../.github/copilot-instructions.md) points to. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here. The scripts a line names up to `011` were made into one on 2026-12-26, `sql\001-initial.sql`, and are in the repository's history.
 
+- 2026-12-26 - Ctrl+Click on an item's title copies the item with its notes, in a list and on a card (0.3.1.0).
 - 2026-12-26 - After step 10: the ten leftovers its look found, mended, and a sidebar that only counts again when an item is added (0.3.0.1).
 - 2026-12-26 - M3 step 10, the instruction file cut down to the conventions and where to look, and a look at the whole; M3 is finished with it (0.3.0.0).
 - 2026-12-26 - A refresh button on the cards page, and an add box that previews the item it will add (0.2.14.0).
