@@ -24,6 +24,7 @@ public enum IconName
     Check,
     Close,
     Copy,
+    Refresh,
     ArrowLeft,
     ArrowRight,
     ArrowUp,

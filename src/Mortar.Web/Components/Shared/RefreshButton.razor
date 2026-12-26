@@ -1,0 +1,18 @@
+@* A page's "Refresh": the window reads again what it shows, for what was changed where nothing tells this window,
+   as through another copy of the app (ChangeNotifier.Refresh). The arrow goes round once for every press, so a
+   press that found nothing new still answers. *@
+@inject ChangeNotifier Changes
+<button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Refresh" title="Refresh" @onclick="Refresh">
+    @* A new element for every press, or the browser would not turn the arrow a second time. *@
+    <span class="d-inline-flex @(_pressCount > 0 ? "refresh-turn" : null)" @key="_pressCount"><Icon Name="IconName.Refresh" /></span>
+</button>
+
+@code {
+    private int _pressCount;
+
+    private void Refresh()
+    {
+        _pressCount++;
+        Changes.Refresh();
+    }
+}

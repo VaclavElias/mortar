@@ -81,7 +81,7 @@
 
                 @if (_isPreview)
                 {
-                    <div class="item-body p-4 rounded-3 bg-1">@((MarkupString)MarkdownRenderer.ToHtml(draft.Body.Current))</div>
+                    <ItemNotes Body="@draft.Body.Current" Class="p-4 rounded-3 bg-1" />
                 }
                 else
                 {

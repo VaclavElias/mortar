@@ -12,7 +12,8 @@ namespace Mortar.Web.Components.Pages;
 /// <see cref="CardGrid"/> sets the cards out in columns, where the user put them for the view and the number of
 /// columns shown (<see cref="Arrangement"/>). The page reads the board again after every change, one made here or
 /// one <see cref="ChangeNotifier"/> says, and the new board follows the one that is shown
-/// (<see cref="Board.Following"/>), so an item keeps its place on its card.
+/// (<see cref="Board.Following"/>), so an item keeps its place on its card. When the user asks for what is stored
+/// now, with <see cref="RefreshButton"/>, the board is shown as it was read, as a fresh visit shows it.
 /// </summary>
 public partial class Cards(BoardQueries boardQueries, ProjectService projectService, ViewService viewService, UserSettingsService settingsService, ChangeNotifier changes, LabelDrag labelDrag, NavigationManager navigation) : CancellableComponent
 {
@@ -31,6 +32,10 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
     private View? _view;
     private bool _isLoaded;
     private int? _loadedViewId;
+
+    // The user asked for what is stored now: the next board is shown as it was read, and follows no order.
+    private bool _isShownAfresh;
+
     private CardLabelDisplay _labelDisplay;
     private CardLayout _cardLayout;
 
@@ -94,10 +99,18 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
     // Every kind of change shows on the cards: a project or a view, here, in the row of tabs or in the sidebar, a
     // card put in another place, a label, an item added or changed, wherever that was done. The event comes from
     // other code, so go back through the renderer. What comes from elsewhere while the user is typing or dragging
-    // here is held back.
+    // here is held back, until the user asks for what is stored now: then all of it comes in.
     private void OnDataChanged(ChangeNotice notice) => _ = InvokeAsync(async () =>
     {
-        if (notice.IsFromElsewhere && IsBusy) _heldIds.UnionWith(notice.ItemIds);
+        if (notice.Kind is DataChange.Anything)
+        {
+            _heldIds.Clear();
+            _isShownAfresh = true;
+        }
+        else if (notice.IsFromElsewhere && IsBusy)
+        {
+            _heldIds.UnionWith(notice.ItemIds);
+        }
 
         await RefreshAsync();
         StateHasChanged();
@@ -181,9 +194,11 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
         _view = view;
         _allProjects = allProjects;
 
-        // The same view read again follows what is shown, so every item keeps its place; another view is shown as it was read.
-        _board = isSameView && _board is { } shown ? board.Following(shown, _heldIds) : board;
+        // The same view read again follows what is shown, so every item keeps its place; another view, and the
+        // same one when the user asked for what is stored now, is shown as it was read.
+        _board = isSameView && !_isShownAfresh && _board is { } shown ? board.Following(shown, _heldIds) : board;
         _loadedViewId = viewId;
         _isLoaded = true;
+        _isShownAfresh = false;
     }
 }

@@ -37,5 +37,12 @@ public enum DataChange
     /// archive, its projects or its labels. A page that shows the item reads it again and takes the answer in
     /// place, wherever the change was made, and what counts items counts again.
     /// </summary>
-    Items
+    Items,
+
+    /// <summary>
+    /// Anything may have changed and nothing says what: the user asked for what is stored now, with a page's
+    /// refresh button (<see cref="ChangeNotifier.Refresh"/>). It is said in that window alone. The cards page
+    /// shows its cards as a fresh visit would and the sidebar reads all of it again; a list does not hear it yet.
+    /// </summary>
+    Anything
 }

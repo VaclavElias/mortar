@@ -1,10 +1,12 @@
-@* Under an add box: what Enter will add, once the text goes on with a list for the notes (CapturedText).
-   A plain title needs no hint and gets nothing. *@
+@* Under an add box: what Enter will add, once the text goes on with a list for the notes (CapturedText): the title
+   on a line of its own, and under it the notes as they will read, an entry to a line. A plain title needs no hint
+   and gets nothing. *@
 @if (_captured is { EntryCount: > 0 })
 {
-    <p class="fs-sm fg-3 mb-0 text-break @Class" role="status">
-        Adds <span class="fw-semibold">@_captured.Title</span> with a @(_captured.IsChecklist ? "checklist" : "list") of @_captured.EntryCount in its notes
-    </p>
+    <div class="fs-sm fg-3 text-break @Class" role="status" title="Enter adds this item, with the @(_captured.IsChecklist ? "checklist" : "list") in its notes">
+        <div class="fw-semibold">@_captured.Title</div>
+        <ItemNotes Body="@_captured.Body" />
+    </div>
 }
 
 @code {

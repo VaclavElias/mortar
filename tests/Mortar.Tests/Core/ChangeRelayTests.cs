@@ -68,6 +68,24 @@ public class ChangeRelayTests
         third.Heard.Should().ContainSingle().Which.IsFromElsewhere.Should().BeTrue();
     }
 
+    // A refresh is for the window that asked: it reads again what nobody told it of, and the others are left alone.
+    [Fact]
+    public void ARefresh_IsSaidInTheWindowThatAskedForIt_AndNotInTheOthers()
+    {
+        var relay = new ChangeRelay();
+        var here = new Window(relay, AnnaId);
+        var there = new Window(relay, AnnaId);
+
+        here.Changes.Refresh();
+
+        var said = here.Heard.Should().ContainSingle().Subject;
+        said.Kind.Should().Be(DataChange.Anything);
+        said.ItemIds.Should().BeEmpty();
+        said.IsFromElsewhere.Should().BeTrue();
+
+        there.Heard.Should().BeEmpty();
+    }
+
     [Fact]
     public void AWindowThatLeft_IsToldNothing_AndTellsNothing()
     {

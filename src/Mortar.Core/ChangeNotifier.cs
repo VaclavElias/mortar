@@ -12,6 +12,13 @@ public sealed class ChangeNotifier
     public event Action<ChangeNotice>? Changed;
 
     /// <summary>
+    /// Says that anything may have changed without this window having been told, as what another copy of the app
+    /// stored is (<see cref="DataChange.Anything"/>): a component calls it for the user who asks to see what is
+    /// stored now. It is a change from elsewhere, so the user's other windows are not told to read again too.
+    /// </summary>
+    public void Refresh() => Notify(new ChangeNotice(DataChange.Anything) { IsFromElsewhere = true });
+
+    /// <summary>
     /// Says a change that is not of particular items.
     /// </summary>
     internal void Notify(DataChange kind) => Notify(new ChangeNotice(kind));

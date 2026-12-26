@@ -61,4 +61,21 @@ public class CapturedTextTests
     {
         MarkdownRenderer.ToHtml(CapturedText.Of("Trip: [] Ferry [x] Passport").Body).Should().Contain("type=\"checkbox\"").And.NotContain("[x]");
     }
+
+    // What an add box shows under it before Enter: the notes as they will read, an entry to a line.
+    [Fact]
+    public void TheList_IsShownAnEntryToALine()
+    {
+        var html = MarkdownRenderer.ToHtml(CapturedText.Of("Plot: - Add a dropdown - Check the names").Body);
+
+        html.Should().Contain("<li>Add a dropdown</li>").And.Contain("<li>Check the names</li>");
+    }
+
+    [Fact]
+    public void TheChecklist_IsShownABoxToAnEntry_TickedWhereItWasTyped()
+    {
+        var html = MarkdownRenderer.ToHtml(CapturedText.Of("Trip: [] Ferry [x] Passport").Body);
+
+        html.Should().Contain("type=\"checkbox\"", Exactly.Twice()).And.Contain("checked=\"checked\"", Exactly.Once());
+    }
 }

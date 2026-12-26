@@ -1,0 +1,13 @@
+/* Bootstrap turns a spinner for as long as it is shown and has nothing that turns once. The arrow goes round once
+   for a press, so a press that found nothing new still answers. */
+@media (prefers-reduced-motion: no-preference) {
+    .refresh-turn {
+        animation: refresh-turn 0.5s ease-in-out;
+    }
+}
+
+@keyframes refresh-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}

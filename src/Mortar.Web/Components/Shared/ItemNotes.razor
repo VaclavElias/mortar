@@ -1,0 +1,14 @@
+@* An item's notes as they read: the Markdown as HTML, through MarkdownRenderer, which keeps it safe. The one place
+   that puts notes on a page as markup, for the item's dialog and for what an add box will add (CaptureHint). *@
+<div class="item-body @Class">@((MarkupString)MarkdownRenderer.ToHtml(Body))</div>
+
+@code {
+    /// <summary>
+    /// The notes, in Markdown.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Body { get; set; } = "";
+
+    [Parameter]
+    public string? Class { get; set; }
+}
