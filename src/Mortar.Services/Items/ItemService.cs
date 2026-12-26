@@ -145,7 +145,9 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
-    /// Archives an item, or moves it out of the archive.
+    /// Archives an item, or moves it out of the archive. A page asks this for one item and does not write
+    /// <c>[item.Id]</c> for the method below: the compiler makes a type for that in the page's assembly, outside
+    /// every namespace, which NDepend reports as a cycle of namespaces (ND1401).
     /// </summary>
     public async Task<ChangeOutcome> SetArchivedAsync(int itemId, bool isArchived, CancellationToken token = default) =>
         (await SetArchivedAsync([itemId], isArchived, token)).Outcome;
@@ -164,6 +166,7 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     /// <summary>
     /// Deletes an item for good: it goes from every project that holds it, with its labels there and everybody's
     /// star. Only the item's owner deletes; an editor of a project that holds it archives it, which can be undone.
+    /// The item need not be archived: a list's bar offers the deletion in the archive, the item's dialog anywhere.
     /// </summary>
     public async Task<ChangeOutcome> DeleteAsync(int itemId, CancellationToken token = default) =>
         (await DeleteAsync([itemId], token)).Outcome;

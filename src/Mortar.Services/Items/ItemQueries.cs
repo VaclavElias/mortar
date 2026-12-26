@@ -3,24 +3,26 @@ namespace Mortar.Services;
 /// <summary>
 /// Reads items for the signed-in user: the lists of the pages, an item for its dialog and the counts of the
 /// sidebar. Every query starts from <see cref="Access"/>, and what comes back is a read model that says the
-/// user's own star and rights outright (<see cref="ItemSummary"/>, <see cref="ItemDetails"/>). It changes nothing.
+/// user's own star and rights outright (<see cref="ItemSummary"/>, <see cref="ItemDetails"/>). A list has the
+/// open items first and the done ones below, each group newest first; the archive has the last archived first.
+/// It changes nothing.
 /// </summary>
 public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
 {
     /// <summary>
-    /// Returns the items in the inbox that are not archived, newest first.
+    /// Returns the items in the inbox that are not archived, the open ones first.
     /// </summary>
     public Task<List<ItemSummary>> GetInboxAsync(CancellationToken token = default) =>
         ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).InInboxOf(userId), token);
 
     /// <summary>
-    /// Returns the items of one project that are not archived, newest first.
+    /// Returns the items of one project that are not archived, the open ones first.
     /// </summary>
     public Task<List<ItemSummary>> GetProjectItemsAsync(int projectId, CancellationToken token = default) =>
         ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).InProject(projectId, userId), token);
 
     /// <summary>
-    /// Returns the items of every project that the user starred and that are not archived, newest first.
+    /// Returns the items of every project that the user starred and that are not archived, the open ones first.
     /// </summary>
     public Task<List<ItemSummary>> GetStarredAsync(CancellationToken token = default) =>
         ListAsync((items, userId) => items.Where(item => item.ArchivedAt == null).StarredBy(userId), token);
@@ -32,7 +34,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
         ListAsync((items, _) => items.Where(item => item.ArchivedAt != null), token, LastArchivedFirst);
 
     /// <summary>
-    /// Returns the items that carry a label of the given name and are not archived, newest first.
+    /// Returns the items that carry a label of the given name and are not archived, the open ones first.
     /// Labels belong to projects, so this gathers the items of every project that has a label of that name.
     /// </summary>
     public Task<List<ItemSummary>> GetByLabelAsync(string labelName, CancellationToken token = default) =>
@@ -40,7 +42,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
     /// <summary>
     /// Returns the items whose title or body holds every word of the text and that pass each of its filters
-    /// (<see cref="SearchQuery"/>), newest first. Words alone find the archived items too; a filter that stands for
+    /// (<see cref="SearchQuery"/>), the open ones first. Words alone find the archived items too; a filter that stands for
     /// a page finds what that page shows. An empty text finds nothing. Capitals count as the database's collation says.
     /// </summary>
     public Task<List<ItemSummary>> GetMatchingAsync(string? text, CancellationToken token = default)

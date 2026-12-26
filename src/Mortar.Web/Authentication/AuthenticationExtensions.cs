@@ -37,7 +37,8 @@ public static class AuthenticationExtensions
     public const string MicrosoftProvider = "microsoft";
 
     // Personal Microsoft accounts only (outlook.com, hotmail.com, live.com): the app registration is for those,
-    // and it is refused at the handler's own address, which is for work and school accounts too.
+    // and it is refused at the handler's own address, which is for work and school accounts too. Those would
+    // need a registration of their own and the "common" endpoints. The callback is the handler's, /signin-microsoft.
     private const string MicrosoftAuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
     private const string MicrosoftTokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
 

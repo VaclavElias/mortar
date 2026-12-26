@@ -3,7 +3,8 @@ namespace Mortar.Core;
 /// <summary>
 /// What the text of a search asks for: words, and filters such as <c>label:to-do</c>, <c>project:the-cabin</c>,
 /// <c>in:inbox</c>, <c>in:archive</c> and <c>is:starred</c>. A name in a filter is written as Gmail writes one,
-/// in small letters and with a dash for a space. This is the one place that writes a filter and reads it back.
+/// in small letters and with a dash for a space. This is the one place that writes a filter and reads it back:
+/// a new filter goes here, and in the hint of the search page.
 /// </summary>
 public sealed class SearchQuery
 {

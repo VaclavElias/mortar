@@ -12,7 +12,8 @@ namespace Mortar.Web.Components.Shared;
 public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService, ItemPlacementService placementService, ProjectService projectService, LabelService labelService, UnsavedDrafts unsavedDrafts, ChangeNotifier changes) : CancellableComponent, IAsyncDisposable
 {
     // One at a time: a save or a reload waits for the one before it, so an older answer never comes in over
-    // a newer one. What is typed meanwhile is in the next save.
+    // a newer one. What is typed meanwhile is in the next save. A new action of the dialog that stores or loads
+    // goes through it too.
     private readonly Turns _turns = new();
 
     private ModalDialog? _dialog;

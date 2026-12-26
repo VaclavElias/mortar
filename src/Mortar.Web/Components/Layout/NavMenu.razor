@@ -1,5 +1,6 @@
 @inherits CancellableComponent
 
+@* A column of its own: an inline lg:drawer lays its drawer-body out as a row with no padding. *@
 <div class="vstack min-w-0 lg:px-4 lg:py-3">
     @* On a narrow screen the sidebar is a drawer, which sidebar.js closes for a button marked like this one. *@
     <button type="button" class="btn-solid theme-primary rounded-pill align-self-start gap-3 mb-5" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" disabled="@IsReadOnly" data-closes-drawer @onclick="OnNewItem">

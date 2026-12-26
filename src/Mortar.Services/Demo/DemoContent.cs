@@ -2,7 +2,8 @@ namespace Mortar.Services;
 
 /// <summary>
 /// What the demo user owns: projects, labels, views and items that show what Mortar does. It is code, so it
-/// follows the model. Change <see cref="Version"/> with the content, and a running demo is replaced at the next start.
+/// follows the model: a new required column is given its value here, and the demo's tests fail until it is.
+/// Change <see cref="Version"/> with the content, and a running demo is replaced at the next start.
 /// </summary>
 internal sealed class DemoContent
 {

@@ -27,7 +27,8 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
-    // The error page shows this layout to an anonymous visitor too, and nobody's settings can be read then.
+    // The router shows the shell to a visitor who is not signed in too, to say so (Routes), and nobody's
+    // settings can be read then.
     protected override async Task OnInitializedAsync()
     {
         if (AuthenticationState is null || (await AuthenticationState).User.GetUserId() is null) return;

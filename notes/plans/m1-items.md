@@ -10,7 +10,6 @@ You can sign in with Google, capture an item in the inbox, open it to write its 
 
 Not built, each small, and none asked for yet:
 
-- The cards have one order, `Project.Position`, in every view (built 2026-12-07). A view with an order of its own would need a position in `ViewProjects`; not built until it is asked for.
 - The sidebar has no add button or row menu for labels, since a label is made in its project. Accepted for now; the maintainer is using the app to see whether it is missed.
 - A dragged card item fades towards its edges when it is long. Windows does it, and the maintainer accepts it (2026-12-06); the way round would be a small script (`setDragImage`).
 - Views list in the order they were created; there is no `SortOrder` column until reordering is wanted.
@@ -24,7 +23,7 @@ Not checked in a browser by the assistant:
 
 ## Refactors
 
-Seven were proposed on 2026-12-06 from NDepend's remaining issues and a read of the components, and the maintainer agreed to all. R1 to R6 are built in step 7.2: `ViewTabs`, `LabelBadge`, `ConfirmDelete`, `ProjectHeader`, `ItemListBar` and `LabelGroups`. R7 was to leave `ItemService` whole, since most of its 24 methods are one-line overloads over three private ones and splitting it would spread the inbox rule; NDepend's remark is suppressed with that reason. NDepend reports no issues after them. An eighth followed the same day, at the maintainer's suggestion: `CancellableComponent`, the base class of the eleven components that cancel their work when they leave the page (step 7.3, waiting on review).
+Seven were proposed on 2026-12-06 from NDepend's remaining issues and a read of the components, and the maintainer agreed to all. R1 to R6 are built in step 7.2: `ViewTabs`, `LabelBadge`, `ConfirmDelete`, `ProjectHeader`, `ItemListBar` and `LabelGroups`. R7 was to leave `ItemService` whole, since most of its 24 methods are one-line overloads over three private ones and splitting it would spread the inbox rule; NDepend's remark was suppressed with that reason, until M3 split it after all, into `ItemService`, `ItemPlacementService` and `ItemQueries`, with the inbox rule in `ItemPlaces`. NDepend reports no issues after them. An eighth followed the same day, at the maintainer's suggestion: `CancellableComponent`, the base class of the eleven components that cancel their work when they leave the page (step 7.3, waiting on review).
 
 ## Settled questions
 

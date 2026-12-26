@@ -1,6 +1,7 @@
 @* A new item from any page: its title and where it goes, the inbox or one project. On a project's page that
    project is chosen already. Enter adds the item and closes the dialog; the pages hear of it as DataChange.ItemCaptured.
-   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. It holds no DemoRefusal: the
+   button that opens it is disabled for a read-only user. *@
 @inherits CancellableComponent
 <ModalDialog Label="New item" OnClosed="OnClosed" @ref="_dialog">
     @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@

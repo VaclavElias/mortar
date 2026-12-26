@@ -37,7 +37,8 @@ public partial class CardGrid(CardArrangementService arrangementService) : Cance
     public EventCallback OnDragChanged { get; set; }
 
     /// <summary>
-    /// One card. Give its outermost element a key, so a card that changes column is moved and not drawn again.
+    /// One card. Give its outermost element a key, so a card that moves in its column is moved and not drawn
+    /// again. One that changes column is made anew, a column being another parent.
     /// </summary>
     [Parameter, EditorRequired]
     public required RenderFragment<CardPlace> ChildContent { get; set; }

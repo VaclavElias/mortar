@@ -22,7 +22,8 @@ public class CardArrangement
 
     /// <summary>
     /// How many columns the cards are set out in; <c>null</c> marks the user's default order, one list, which
-    /// the cards are dealt from wherever nothing is arranged.
+    /// the cards are dealt from wherever nothing is arranged. Script 009 wrote it, from the positions the cards
+    /// had then: nothing overwrites it, and a user who came later has none.
     /// </summary>
     public int? ColumnCount { get; set; }
 

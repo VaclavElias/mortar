@@ -2,7 +2,8 @@ namespace Mortar.Tests.Services;
 
 /// <summary>
 /// A project shared with a second user: what a member sees, what an editor may change and a viewer may not,
-/// and what stays the owner's. The member is added in the database, as nothing invites one yet.
+/// and what stays the owner's. The member is added in the database, a shortcut past the invitation, which
+/// <see cref="SharingServiceTests"/> holds.
 /// </summary>
 public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {

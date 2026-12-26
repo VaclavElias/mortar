@@ -6,7 +6,8 @@ namespace Mortar.Core;
 /// What is typed in an add box, read as a title and, after a colon, a list for the notes:
 /// <c>Plot improvements: - Add a dropdown - Check the names</c>, or with boxes to tick,
 /// <c>Plot improvements: [] Add a dropdown [x] Check the names</c>. A colon that no dash or box follows
-/// belongs to the title, as does a dash with no colon before it.
+/// belongs to the title, as does a dash with no colon before it. <c>#</c> means nothing here: it is kept
+/// for GitHub's issue numbers.
 /// </summary>
 public sealed partial class CapturedText
 {

@@ -7,7 +7,8 @@ namespace Mortar.Services;
 /// <summary>
 /// Shares a project: its owner makes an invitation, a link that works once and for a week, and whoever accepts
 /// it becomes a member. The owner changes a member's role and takes a member out; a member leaves.
-/// The inbox is never shared.
+/// The inbox is never shared. A change to what the signed-in user sees, a project joined or left, is said as
+/// <see cref="DataChange.Projects"/>, so the sidebar reads again.
 /// </summary>
 public class SharingService(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {

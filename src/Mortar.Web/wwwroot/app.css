@@ -30,7 +30,8 @@ h1:focus {
 
 /* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
    nothing for the roomy rows Mortar starts with. A row of a list is item-row, an item of a card card-item in
-   its card-items. The text keeps its size; the room around it, the boxes and the buttons get smaller, through
+   its card-items. The text keeps its size, with its lines closer in the tightest rows alone; the room around it,
+   the boxes and the buttons get smaller, through
    Bootstrap's own variables where it has one. A label and a project's chip in a row get smaller with it, their
    text too. The sidebar follows the same choice with values of its own (the --density-nav- ones): its rows are
    links with no boxes in them, so they can stay a little roomier than a list's. */

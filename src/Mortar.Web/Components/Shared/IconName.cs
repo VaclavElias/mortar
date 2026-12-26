@@ -1,7 +1,8 @@
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// The icons <see cref="Icon"/> can draw.
+/// The icons <see cref="Icon"/> can draw. A new one is a value here and its shape there: add it before reaching
+/// for an icon library.
 /// </summary>
 public enum IconName
 {

@@ -2,6 +2,11 @@
 @inject IOptions<SeasonOptions> SeasonOptions
 @inject TimeProvider TimeProvider
 @inject UserSettingsService UserSettingsService
+@* The document every page is drawn in. It is rendered once for a page load and not again while the page lives,
+   so what a setting does to every page goes on <html> here, as data-season, data-motion, data-primary and
+   data-density, each left out for its default: the menu that changes one loads the page anew. A site with the
+   seasons off gets neither data-season nor the park's stylesheet. Bootstrap's script is an ES module, so there
+   is no window.bootstrap: a component starts from its data-bs- attributes. *@
 <!DOCTYPE html>
 <html lang="en" data-season="@_season" data-motion="@(_settings.ReduceMotion ? "off" : null)" data-primary="@_settings.PrimaryColour?.Key()" data-density="@DensityName">
 

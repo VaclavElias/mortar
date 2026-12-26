@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2 and M6 are finished, and so are the welcome page and the demo. M3 is in hand: its steps 1 to 7 and 9 are committed, step 10 is left, and saved searches went from it to M7; what you asked for after step 9 is committed too, a change that shows in your other windows and an add box that keeps what you type; two ideas of yours after that, a refresh button on the cards page and an add box that previews the item, are built and wait on your review. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
+The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done. Everything deeper is a link. Updated 2026-12-26: M0, M1, M2 and M6 are finished, and so are the welcome page and the demo. M3 is built: its steps 1 to 7 and 9 are committed, with what you asked for after them, and its last step, 10, the instruction file cut down and a look at the whole, waits on your review; with it M3 is finished. Saved searches went from it to M7. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo. Mortar runs on an Azure web app.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -11,12 +11,13 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
 - ⏸ **The add box's last gap, your word** (left from 0.2.13.0, which is committed). A letter typed before the emptied box is back from the server, one trip there and back, is still lost: a tool that types with no pause after Enter lost the first letter, a person's pace did not, even with the store held up for eight seconds. Closing the gap takes a script in the page that empties the box in the browser. Not built.
-- ⏸ **A refresh button on the cards page, and an add box that previews the item: built, for your review** (0.2.14.0, no script). What was built, checked and chosen is in [plans/m3-rework.md](plans/m3-rework.md#refresh-and-preview-on-2026-12-26).
-    - The refresh button is the round arrow beside "Layout". It shows the cards as a fresh visit would: everything is read again, what waited behind "new items" comes in, the done items go below the open ones, and the sidebar reads again with it. What you typed in an add box stays. It is for what nothing tells the window: a change made through another copy of the app, your local build beside the hosted site, or by somebody else in a shared project.
-    - The preview under an add box, in a list, on a card and in "New item": once the text goes on with a list, the title stands on a line of its own and each entry on a line under it, with a bullet for `: -` and a box for `: []`, ticked where you typed `[x]`. It is drawn as the item's notes will be, so bold and a link show too.
-    - Moved for it: the notes are drawn by one new component, `ItemNotes`, for the dialog and the preview alike, and the styles of `ItemDialog.razor.css` went to it unchanged, so that file is deleted.
-    - Checked: a build with no warnings, 490 tests (487 before), NDepend with the accepted issue alone, and the browser on a database of the session's own, dropped afterwards: two copies of the app on the one database for the refresh, light and dark, and a narrow screen. Not checked: Firefox, the hosted database, the deployment, a shared project with two users.
-    - 💡 Not built: the same button on the lists. A list does not hear a refresh yet; small to add.
+- ⏸ **Step 10, the last of M3: the instruction file cut down, and a look at the whole: built, for your review** (0.3.0.0, no script). What was done, found and checked is in [plans/m3-rework.md](plans/m3-rework.md#step-10-on-2026-12-26).
+    - The instruction file is about 7,300 words where it was 14,900: the conventions, the traps the build does not catch, a table of where to look for each area and a table of the components to reuse. How a part works is said beside its code: most of it was there already, and 22 facts that only the file held went into the comments of the types that own them.
+    - No code changed but comments. Six comments that said what is no longer so are mended, and the notes of M1, M6, the foundation, the seasons and the welcome page no longer describe what M3 replaced.
+    - The plan of M3 is reduced to what stays: its steps, the decisions with where each lives in the code, what is open, what is agreed for M4, and saved searches as decided for M7. The reviews of its steps are in the file's history.
+    - The look at the whole found no bug. Ten small things are listed at the end of the plan and not mended, your word on which: the sidebar that reads again when a card is moved, tooltip styles nothing uses, a stylesheet and two pieces of markup written twice, three tests in the wrong class, a package version said in two places, what the About page leaves out, the scopes in the commit rules, and a comment in `shortcuts.js`.
+    - Checked: a build with no warnings, 490 tests, NDepend with the accepted issue alone, `npm run css:check`, the format of every changed file, and every name and link in the new instruction file and the notes. Not run: a browser, nothing but comments and documents having changed.
+    - With your review M3 is finished. M4, GitHub Issues, is next, and starts with its plan.
 
 ## 1. Roadmap
 
@@ -33,15 +34,15 @@ The milestone in hand first, then the next ones in the order I think they should
     - ✅ Step 7, when an item was done and archived, and deleting one (2026-12-26; `sql\011-item-times.sql`).
     - ✅ Step 9, a page takes a change in place, and a list keeps only the answer to its last load (2026-12-26).
     - ✅ After step 9 and no step of the plan: a change shows in your other windows, the first piece of live pages, and the add box keeps what you type (2026-12-26).
-    - 🟡 Two ideas of yours, no steps of the plan either: a refresh button on the cards page, and an add box that previews the title and each entry on a line: built, wait on your review (2026-12-26; 0.2.14.0, no script).
-    - ⬜ Step 10, the instruction file cut down, and a look at the whole; last, so that it describes what is finished.
+    - ✅ Two ideas of yours, no steps of the plan either: a refresh button on the cards page, and an add box that previews the title and each entry on a line (2026-12-26).
+    - ⏸ Step 10, the instruction file cut down to the conventions and where to look, and a look at the whole: built, waits on your review (2026-12-26; 0.3.0.0, no script).
     - 💡 Later, with a plan of its own: telling somebody else who sees a shared project of a change, and a second instance of the app.
 - ⬜ **M4, GitHub Issues** - needs nothing of sharing: a project is linked by its owner:
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 💡 **M7, later** - what has no date yet, in no order but for the first, which is decided in detail:
-    - Saved searches, moved here by you from M3, where they were step 8 (2026-12-26), there having been no need for one so far: a search kept under a name and listed in the sidebar, and one started on a project's page keeps that project by its id. Decided as R11 in [plans/m3-rework.md](plans/m3-rework.md#search-and-the-database); it adds a table, `SavedSearches`.
+    - Saved searches, moved here by you from M3, where they were step 8 (2026-12-26), there having been no need for one so far: a search kept under a name and listed in the sidebar, and one started on a project's page keeps that project by its id. Decided as R11 in [plans/m3-rework.md](plans/m3-rework.md#saved-searches-for-m7); it adds a table, `SavedSearches`.
     - Snooze and due dates with a reminder.
     - A third sign-in provider (GitHub), and linking a second login to a signed-in user, so one person with Google and Microsoft is one user.
     - A second database provider (PostgreSQL), for a cheap self-hosted setup.
@@ -56,8 +57,9 @@ The milestone in hand first, then the next ones in the order I think they should
 
 ## 2. Done
 
-Newest first and short: when each milestone and step landed, with its version and its script. What a piece of work did is in its commit, and how the code stands is in the [instruction file](../.github/copilot-instructions.md). Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
+Newest first and short: when each milestone and step landed, with its version and its script. What a piece of work did is in its commit, and how the code stands is said beside the code, which the [instruction file](../.github/copilot-instructions.md) points to. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2026-12-26 - A refresh button on the cards page, and an add box that previews the item it will add (0.2.14.0).
 - 2026-12-26 - After step 9: a change shows in the user's other windows (`ChangeRelay`), and an add box is emptied before its item is stored (0.2.13.0).
 - 2026-12-26 - M3 step 9, a page takes a change in place: a row and a card's item keep their place, and a list keeps only the answer to its last load (0.2.12.0).
 - 2026-12-26 - M3 step 7, times and deleting (0.2.11.0; `sql\011-item-times.sql`), and three small changes after it (0.2.11.1). Saved searches moved to M7. The hosted database has every script up to 011.
@@ -79,3 +81,5 @@ Left as it is by your decision, and written nowhere else:
 - The import always adds and matches nothing with what is there; a label it makes gets the default colour (2026-12-18).
 - Escape stores what is typed in an item's dialog, as every other way of closing it does (2026-12-25).
 - The footer keeps the "v" before the version (2026-12-25).
+- All four densities of rows stay, to be tried longer (2026-12-18).
+- The cards page alone has a refresh button; a list has none, the cards being where it is used (2026-12-26).

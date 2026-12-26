@@ -2,7 +2,7 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Reads the cards page for the signed-in user: the projects as cards, where the user put them, the ids of the
-/// items on each and every item once (<see cref="Board"/>). It reads and changes nothing.
+/// items on each and every item once (<see cref="Board"/>). It changes nothing.
 /// </summary>
 public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
 {

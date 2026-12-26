@@ -1,7 +1,8 @@
 namespace Mortar.Core;
 
 /// <summary>
-/// What of the signed-in user's data changed, the kind of a <see cref="ChangeNotice"/>.
+/// What of the signed-in user's data changed, the kind of a <see cref="ChangeNotice"/>. A change that fits no
+/// kind gets a new one here: a service has no event of its own.
 /// </summary>
 public enum DataChange
 {

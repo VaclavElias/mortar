@@ -402,6 +402,7 @@ html:not([data-season=summer]) .park-grass {
     to { transform: scaleY(1); }
 }
 
+/* The park moves only where nobody asked for less motion, neither of the system nor of Mortar (data-motion=off). */
 @media (prefers-reduced-motion: no-preference) {
     [data-season]:not([data-motion=off]) .park-trails,
     [data-season][data-bs-theme=light]:not([data-motion=off]) .park-followers {

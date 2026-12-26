@@ -1,6 +1,7 @@
 @* A page's "Refresh": the window reads again what it shows, for what was changed where nothing tells this window,
    as through another copy of the app (ChangeNotifier.Refresh). The arrow goes round once for every press, so a
-   press that found nothing new still answers. *@
+   press that found nothing new still answers. The cards page alone has it: a list does not hear a refresh yet,
+   so the button goes on a list's page together with that. *@
 @inject ChangeNotifier Changes
 <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Refresh" title="Refresh" @onclick="Refresh">
     @* A new element for every press, or the browser would not turn the arrow a second time. *@

@@ -26,7 +26,8 @@ $colours: (
   "slate": #3a474e // gray
 );
 
-// Every colour is a theme of its own name (theme-leaf), which is what paints something a user coloured.
+// Every colour is a theme of its own name, with what Bootstrap makes for a theme: the class (theme-leaf), which
+// is what paints something a user coloured, and the bg-, fg- and border- utilities.
 // A theme takes Bootstrap's stops from its ramp, except the few that do not read well in its colour:
 // dark text on the light colours, and other stops for the foreground of the pale and the dark ones.
 $colour-themes: (

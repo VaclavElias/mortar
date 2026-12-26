@@ -1,6 +1,7 @@
 @* Says that an item has notes, without a column of its own. Where there is room, in a list's row, it is the first
    line of the notes in grey after the title (IsSnippet); where there is none, on a card and on a narrow screen,
-   a small icon whose tooltip is that line. An item with no notes gets nothing. *@
+   a small icon whose tooltip is that line. The icon stands after the title as its sibling and not inside it, so
+   a long title that is cut does not cut it off. An item with no notes gets nothing. *@
 @if (_firstLine.Length > 0 && IsSnippet)
 {
     <span class="fg-3 fw-normal ms-3 @Class">@_firstLine</span>

@@ -67,7 +67,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Builds Mortar's services over this database, registered as the web project registers them.
+    /// Builds Mortar's services over this database, registered as the web project registers them, with nobody
+    /// signed in: a service that is asked throws until its <see cref="CurrentUser"/> is told who it works for.
     /// </summary>
     public ServiceProvider CreateServices() => new ServiceCollection().AddLogging().AddMortarServices(ConnectionString).BuildServiceProvider();
 

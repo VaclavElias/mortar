@@ -13,8 +13,9 @@ Links run one way, from here outwards: source code and the README do not cite a 
 | [`plans/foundation.md`](plans/foundation.md) | The concept, the domain model and the numbered decisions | Until the first milestones are built |
 | [`plans/welcome-and-demo.md`](plans/welcome-and-demo.md) | The welcome page and the read-only demo, landed: what stayed open, what was not checked and the settled questions | Until its open points are closed or moved |
 | [`plans/seasons.md`](plans/seasons.md) | The park on the welcome page and in the shell, and the choice of season and motion | Until the maintainer has reviewed the work |
-| [`plans/m3-rework.md`](plans/m3-rework.md) | M3, under way: cards that stay where they are put and refactoring round 3, with the six agreed directions, what the review found, the decisions, its steps, of which 1 to 7 are built, saved searches went to M7 and 9 and 10 are left, and the conversion of the database | Until its steps are built |
+| [`plans/m3-rework.md`](plans/m3-rework.md) | M3, landed: cards that stay where they are put and refactoring round 3: what it gives, its steps with their versions and scripts, the decisions with where each lives in the code, what stayed open, what is agreed for M4, and saved searches as decided for M7 | Until its open points are closed or moved |
 | [`plans/m1-items.md`](plans/m1-items.md) | M1, landed: what stayed open, what was not checked, the refactors and the settled questions | Until its open points are closed or moved |
+| [`plans/m6-sharing.md`](plans/m6-sharing.md) | M6, sharing, landed: the decisions, the steps and what stayed open | Until its open points are closed or moved |
 
 ## How to use them
 

@@ -80,7 +80,8 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
+    // The router shows this layout to a visitor who is not signed in too, to say so (Routes), and such a visitor
+    // is nobody's read-only user.
     protected override async Task OnInitializedAsync()
     {
         if (AuthenticationState is null) return;

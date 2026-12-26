@@ -12,7 +12,7 @@ Out of scope, then and now: a marketing site of several pages, screenshots or a 
 
 On 2026-12-18 the maintainer chose the wording in Q23 and the new About introduction. The public pages use “to-do list” and “task”. The signed-in app keeps “item”. About mentions Microsoft To Do, Todoist and Gmail and illustrates one task in two projects with the demo's white paint.
 
-Version 0.1.19.2 awaits [review](../now.md). The solution built without warnings in a separate output directory and all 250 tests passed. Checked both pages at desktop and phone widths in light and dark modes. Verified the title, description and Open Graph fields on `/` and `/sign-in`. In the read-only demo, “White paint, five litres” appeared in Shopping and Home DIY, “New item” was disabled and the search box still said “Search items”.
+Version 0.1.19.2 is reviewed and committed. The solution built without warnings in a separate output directory and all 250 tests passed. Checked both pages at desktop and phone widths in light and dark modes. Verified the title, description and Open Graph fields on `/` and `/sign-in`. In the read-only demo, “White paint, five litres” appeared in Shopping and Home DIY, “New item” was disabled and the search box still said “Search items”.
 
 ## Open
 
@@ -20,8 +20,8 @@ Not built, each small:
 
 - An image for the welcome page's Open Graph tags; a shared link shows the title and the description only.
 - The demo is off outside Development. Switching it on where Mortar is hosted is one setting, `Demo:Enabled`, and belongs to hosting, which is the maintainer's.
-- The plans of M4 (GitHub) and M6 (sharing) each take a line: an invitation and a connected account are refused for a read-only user like every other change, and their methods get a call in `ReadOnlyUserTests`.
-- The demo shows nothing of sharing or sync, since neither exists; `DemoContent` grows with them.
+- The plan of M4 (GitHub) takes a line: a connected account is refused for a read-only user like every other change, and its methods get a call in `ReadOnlyUserTests`, as the invitations of M6 have.
+- The demo shows nothing of sharing, which M6 built, nor of sync, which is not built; `DemoContent` grows with them.
 - A base component that carries `IsReadOnly` was considered on 2026-12-07 and left: nine components declare the cascading parameter themselves. The time for it is a second thing most components need, or M6, sharing, which may make "may this user change this" a question per project.
 
 Not checked in a browser by the assistant:

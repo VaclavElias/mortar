@@ -15,7 +15,7 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 - Search - every word you type, looked for in titles and notes, the archive included, and narrowed with `label:`, `project:`, `in:inbox`, `in:archive` and `is:starred`
 - Keyboard shortcuts - J and K through a list, a letter for each action, and ? for all of them
 - Labels - a set per project, each with a colour, to filter a list and to find an item again across projects
-- Cards - every project as a card of its items, grouped into views and in an order of your own, with drag and drop between projects
+- Cards - every project as a card of its items, grouped into views; a card stays in the column and the place you drag it to, at each width of the window, and an item is dragged from one project to another
 - Sharing - invite others to a project by a link, to edit or only to look
 - Colours - thirteen to pick from, one per project and per label, a main colour of your own, and light and dark
 - Seasons - preview the park with the leaf on the welcome page. In your account menu, follow the calendar, pick a season, turn off motion or hide the artwork
@@ -23,7 +23,6 @@ Most tools force each task into a single project. Mortar doesn't: an item lives 
 
 ## Planned
 
-- Cards that stay in the column where you put them, for each number of columns
 - Saved searches
 - Sync - link a project to GitHub Issues or Azure DevOps and keep items in step
 

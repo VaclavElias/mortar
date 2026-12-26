@@ -16,14 +16,16 @@ public sealed class OtherWindows(ChangeRelay relay, ChangeNotifier changes) : Co
     public void Dispose() => _membership?.Dispose();
 
     // Only a circuit joins: the page as it is first sent is drawn for a request, whose notifier no page hears.
-    // The shell is shown to a visitor who is not signed in too, on the error page, and nobody has such a window.
+    // The shell is shown to a visitor who is not signed in too, where the router says so, and nobody has such
+    // a window.
     protected override async Task OnInitializedAsync()
     {
         if (!RendererInfo.IsInteractive || AuthenticationState is null) return;
 
         if ((await AuthenticationState).User.GetUserId() is not { } userId) return;
 
-        // The news comes from another window's code, so it goes back through this one's renderer.
+        // The news comes from another window's code, so it goes back through this one's renderer, and a failure
+        // of a page that hears it stays in this window.
         _membership = relay.Join(userId, changes, work => _ = InvokeAsync(work));
     }
 }

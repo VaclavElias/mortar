@@ -18,7 +18,7 @@ How a project is shared with other users. Agreed with the maintainer on 2026-12-
 | S10 | An item taken out of its last project goes to its owner's inbox, whoever took it out; a member then no longer sees it | The inbox rule stays in one place and an item is never lost |
 | S11 | Invitation by a link the owner copies: it carries a role, works once, expires after a week and can be revoked | There is no email yet, and Mortar does not trust a provider's email address; email later only delivers the same link |
 | S12 | Done and archived are shared; a star becomes personal (step 3) | A star is a person's own mark |
-| S13 | Views, settings and the order of the cards are personal: a member's place for a shared project is `ProjectMembers.Position` | Each person arranges their own page |
+| S13 | Views, settings and where the cards stand are personal: each user has arrangements of their own, `CardArrangements` since M3, where a member's place for a shared project was `ProjectMembers.Position` before | Each person arranges their own page |
 | S14 | Sharing is by project and never by item: everything in a shared project is shared, an item added to it at once, whoever adds it | Asked by the maintainer on 2026-12-09. What must stay private goes in a project that is not shared |
 
 ## Steps
@@ -31,12 +31,11 @@ How a project is shared with other users. Agreed with the maintainer on 2026-12-
 
 - A star on an item that leaves a shared project, while the member stays in the project, is kept and not seen; it shows again if the item comes back. Only leaving the project removes it.
 - Who added an item is said in its dialog only, not in a list or on a card.
-- The sidebar's Starred count does not follow a star as it is set: it is counted when the sidebar loads again, as before this step.
-- A change the service does not allow is still ignored without a message, as a change to a row that is gone is; step 2 disables a viewer's controls and adds no message. Where it can still happen: the list's bar with a viewer's rows selected, a label dragged from the sidebar onto a viewer's item, and a page left open while the owner changes the role.
-- A member's page does not hear of a role change or of being taken out until it is loaded again: `ProjectService.Changed` reaches the circuit that made the change only.
+- A change the service does not allow is ignored without a message where no control could know of it: a label dragged from the sidebar onto a viewer's item, and a page left open while the owner changes the role. A viewer's controls are disabled, and since M3 the list's bar says how many rows it left as they were.
+- A member's page does not hear of a role change or of being taken out until it is loaded again: a change is told to the windows of the user who made it and to nobody else's ([live pages](m3-rework.md#later-live-pages)).
 - A link is shown once. An owner who loses it takes the invitation back and makes another; the list of pending links cannot say which is which beyond the role and the date.
 - Anybody who has the link and an account can accept it: there is no check of who that is, by decision (no email).
-- A shared item cannot go into a project of the member's own (S8): a drag of one onto such a card, and the list's bar with rows of several owners selected, do nothing for it, without a message.
+- A shared item cannot go into a project of the member's own (S8): a drag of one onto such a card does nothing for it, without a message; the list's bar, with rows of several owners selected, says how many it left as they were.
 - A member's sidebar counts and label names take in the shared projects, so a label name of a shared project appears among the member's own.
 - The demo shows nothing of sharing yet.
 - A shared item an owner moves to a private project stays visible to members while the shared project still holds it, and not after.
