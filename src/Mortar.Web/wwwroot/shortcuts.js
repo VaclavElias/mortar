@@ -10,8 +10,9 @@ let row = null;
 let rows = [];
 let usesKeys = false;
 
-// A row that is archived leaves the list and one that is loaded again can move, and the browser then drops the focus.
-// It goes to the row that took the place, so the next key has a row to act on.
+// A row whose item leaves the list goes with it, as an archived one does, and the browser then drops the focus.
+// It goes to the row that took the place, so the next key has a row to act on; to the row itself where the page
+// only moved it, which a list that is loaded again no longer does.
 const listWatcher = new MutationObserver(() => {
     if (!usesKeys || !row || document.activeElement !== document.body) return;
 

@@ -16,6 +16,16 @@ h1:focus {
     outline: none;
 }
 
+/* A line that floats above the shell's footer and takes no room in the page, as DemoRefusal and NewItemsLine do,
+   beside position-fixed start-50 translate-middle-x. Bootstrap has no utility for an offset that follows the
+   footer, which a season makes taller, and none for a width: an element placed at half the page's width is
+   otherwise no wider than the other half, which wraps the message on a phone. */
+.above-footer {
+    bottom: calc(var(--app-footer-height, 0rem) + 1rem);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+}
+
 /* Bootstrap 6 has no cursor utilities. What can be picked up says so under the pointer; a link that can be
    dragged too, as a label in the sidebar is, stays a link. */
 [draggable=true]:not(a) {

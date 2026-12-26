@@ -78,7 +78,7 @@ $roles: (
 
 // Bootstrap, part by part in the order of its own bootstrap.scss, in place of the whole: the components Mortar
 // has no use for are left out, which takes a tenth off the stylesheet. Left out: accordion, breadcrumb, carousel,
-// nav-overflow, navbar, pagination, placeholder, popover, progress, stepper and toasts. A component that is
+// nav-overflow, navbar, pagination, placeholder, popover, progress, stepper, toasts and tooltip. A component that is
 // not here has no styles and says nothing about it: add its line before using one.
 @use "bootstrap/scss/banner";
 @use "bootstrap/scss/config";
@@ -100,7 +100,6 @@ $roles: (
 @use "bootstrap/scss/nav";
 @use "bootstrap/scss/drawer";
 @use "bootstrap/scss/spinner";
-@use "bootstrap/scss/tooltip";
 @use "bootstrap/scss/transitions";
 @use "bootstrap/scss/helpers";
 @use "bootstrap/scss/utilities/api";

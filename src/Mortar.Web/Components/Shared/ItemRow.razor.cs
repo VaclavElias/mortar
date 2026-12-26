@@ -77,12 +77,6 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
 
     private bool IsLit => IsSelected || IsDropTarget;
 
-    private async Task ToggleStarredAsync()
-    {
-        await itemService.SetStarredAsync(Item.Id, !Item.IsStarred);
-        await OnChanged.InvokeAsync();
-    }
-
     private async Task ToggleArchivedAsync()
     {
         await itemService.SetArchivedAsync(Item.Id, !Item.IsArchived);

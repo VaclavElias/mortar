@@ -20,9 +20,7 @@
             @* Ctrl+Enter, or Cmd+Enter, presses "Done", by name as in the notes: what is typed is stored as the dialog closes. *@
             <input type="text" class="form-control w-auto flex-fill min-w-0 order-first md:order-0 fw-semibold" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="draft.Title.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('dialog').querySelector('[data-closes-item]')?.click(); }" />
 
-            <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
-                <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
-            </button>
+            <StarButton ItemId="item.Id" IsStarred="item.IsStarred" OnStarred="ReloadItemAsync" />
 
             <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />

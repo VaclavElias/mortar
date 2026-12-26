@@ -98,35 +98,33 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     [Fact]
-    public async Task ATick_SaysHowItEnded_AndWhatIsStored()
+    public async Task TheBoard_HasTheProjectsInTheOrderTheyWereMade_TheInboxFirst_AndTheListForTheSidebarByName()
     {
         var token = TestContext.Current.CancellationToken;
-        var (services, user) = await database.CreateServicesForNewUserAsync(token);
-        await using var disposal = services;
-        await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
-        await using var stranger = await database.SignInNewUserAsync(token);
-        var itemService = services.GetRequiredService<ItemService>();
-        var itemQueries = services.GetRequiredService<ItemQueries>();
-        var item = await itemService.CaptureAsync("Buy white paint", token);
-        var announced = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => announced += change.Kind == DataChange.Items ? 1 : 0;
+        await using var services = await database.SignInNewUserAsync(token);
+        var projectService = services.GetRequiredService<ProjectService>();
+        var work = await projectService.CreateAsync("Work", token);
+        var house = await projectService.CreateAsync("House", token);
+        var allotment = await projectService.CreateAsync("Allotment", token);
+        var garage = await projectService.CreateAsync("Garage", token);
 
-        var refused = await readOnly.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
-        var notTheirs = await stranger.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
-        var saved = await itemService.SetDoneAsync(item.Id, true, token);
-        var again = await itemService.SetDoneAsync(item.Id, true, token);
-        var back = await itemService.SetDoneAsync(item.Id, false, token);
-        var gone = await itemService.SetDoneAsync(int.MaxValue, true, token);
+        // Where the cards go once the user moved one is in CardArrangementServiceTests.
+        (await BoardAsync()).Should().Equal(work.Id, house.Id, allotment.Id, garage.Id);
 
-        refused.Should().Be(new ItemDoneResult(ChangeOutcome.ReadOnly, item.Id));
-        notTheirs.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, item.Id));
-        saved.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, item.Id, true));
-        again.Should().Be(new ItemDoneResult(ChangeOutcome.Unchanged, item.Id, true));
-        back.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, item.Id, false));
-        gone.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, int.MaxValue));
+        // The list for the sidebar and the menus is by name.
+        (await projectService.GetProjectsAsync(token)).Select(project => project.Id).Should().Equal(allotment.Id, garage.Id, house.Id, work.Id);
 
-        // Only a tick that stored something is said to whoever counts items.
-        announced.Should().Be(2);
-        (await itemQueries.GetAsync(item.Id, token))!.IsDone.Should().BeFalse();
+        // A project that is deleted leaves the others in their order.
+        await projectService.DeleteAsync(house.Id, token);
+        (await BoardAsync()).Should().Equal(work.Id, allotment.Id, garage.Id);
+
+        async Task<List<int>> BoardAsync()
+        {
+            var board = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
+            board.Cards[0].IsInbox.Should().BeTrue();
+            board.HasArrangements.Should().BeFalse();
+
+            return board.Cards.Skip(1).Select(card => card.ProjectId).ToList();
+        }
     }
 }

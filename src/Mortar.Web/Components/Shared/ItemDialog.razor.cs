@@ -195,14 +195,6 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         }
     }
 
-    private async Task ToggleStarredAsync()
-    {
-        if (_item is null) return;
-
-        await itemService.SetStarredAsync(_item.Id, !_item.IsStarred);
-        await ReloadItemAsync();
-    }
-
     // Archives the item, or takes it out of the archive, and closes the dialog, which stores what is typed as it
     // goes. An item that another window put there already is closed the same. A change that was refused, as the
     // demo's is, leaves the dialog open, and an item that is gone says so.

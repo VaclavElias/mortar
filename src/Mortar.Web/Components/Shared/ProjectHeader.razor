@@ -4,11 +4,7 @@
 @if (_isRenaming)
 {
     <PageHeader>
-        <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
-            <input type="text" class="form-control" aria-label="Project name" maxlength="@Mortar.Domain.Project.NameMaxLength" @bind="_newName" @bind:event="oninput" />
-            <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
-            <button type="button" class="btn-text theme-secondary" @onclick="() => ShowRename(false)">Cancel</button>
-        </form>
+        <NameBox Value="@Project.Name" Label="Project name" MaxLength="Mortar.Domain.Project.NameMaxLength" Class="flex-fill" OnSave="RenameAsync" OnCancel="() => _isRenaming = false" />
     </PageHeader>
 }
 else
@@ -17,7 +13,7 @@ else
         <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Project settings">
             <Icon Name="IconName.More" />
         </button>
-        <ProjectMenu Project="Project" Views="Views" OnRename="() => ShowRename(true)" OnDelete="() => _isConfirmingDelete = true" />
+        <ProjectMenu Project="Project" Views="Views" OnRename="() => _isRenaming = true" OnDelete="() => _isConfirmingDelete = true" />
     </PageHeader>
 }
 

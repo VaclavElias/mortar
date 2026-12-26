@@ -21,9 +21,7 @@
 
     <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" OnTicked="OnTicked" />
 
-    <button type="button" class="btn-text btn-icon @(Item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(Item.IsStarred ? "true" : "false")" aria-label="Star: @Item.Title" data-key="s" @onclick="ToggleStarredAsync">
-        <Icon Name="IconName.Star" IsFilled="Item.IsStarred" />
-    </button>
+    <StarButton ItemId="Item.Id" IsStarred="Item.IsStarred" Label="@($"Star: {Item.Title}")" DataKey="s" OnStarred="OnChanged" />
 
     @* The title opens the item. A button with nothing of a button's look: Bootstrap has no class for that as a whole.
        Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;

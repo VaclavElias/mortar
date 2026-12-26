@@ -1,6 +1,6 @@
 # M3, cards you arrange and refactoring round 3
 
-Landed. Merged on 2026-12-25 from a plan, the maintainer's feedback on it and a second review, and agreed that day. Built between 2026-12-25 and 2026-12-26 in the steps below, each reviewed, tested and committed by the maintainer; step 10, the last, is built and waits on the maintainer's review (0.3.0.0). What is under [Open](#open) stays open. The roadmap is [../now.md](../now.md). How each part works is said beside its code now: [Where to look](../../.github/copilot-instructions.md#where-to-look) in the instruction file names the types. What each step built and checked is in its commit.
+Landed. Merged on 2026-12-25 from a plan, the maintainer's feedback on it and a second review, and agreed that day. Built between 2026-12-25 and 2026-12-26 in the steps below, each reviewed, tested and committed by the maintainer; step 10, the last, was committed on 2026-12-26 (0.3.0.0), and what its look at the whole found is mended and waits on the maintainer's review (0.3.0.1). What is under [Open](#open) stays open. The roadmap is [../now.md](../now.md). How each part works is said beside its code now: [Where to look](../../.github/copilot-instructions.md#where-to-look) in the instruction file names the types. What each step built and checked is in its commit.
 
 ## What M3 gives
 
@@ -29,6 +29,7 @@ It was a rework in steps and not a rewrite: Blazor with interactive server rende
 | | After step 9: a change shows in the user's other windows, and an add box keeps what is typed | 0.2.13.0 | none |
 | | Two ideas of the maintainer's: a refresh button on the cards page, and an add box that previews the item | 0.2.14.0 | none |
 | 10 | The instruction file cut to the conventions and where to look, and a look at the whole; see [Step 10](#step-10-on-2026-12-26) | 0.3.0.0 | none |
+| | After step 10: the ten leftovers its look found, mended | 0.3.0.1 | none |
 
 The hosted database has every script up to 011, run by the maintainer.
 
@@ -112,7 +113,7 @@ To prove when it is built: two searches with the same words in two projects call
 
 ## Step 10, on 2026-12-26
 
-Version 0.3.0.0, no script. Built, and waiting on the maintainer's review; nothing is committed. No code changed but comments.
+Version 0.3.0.0, no script, reviewed and committed: no code changed in it but comments. What its look found was mended after it, at the maintainer's word, as 0.3.0.1, which is built and waits on review.
 
 - **The instruction file.** About 7,300 words where it was 14,900. It keeps what a session must know before it opens a file: the conventions, the "do not"s and the traps the build does not catch, each with the type to open; a table, "Where to look", of the types an area begins with; and a table of the components to reuse. What it said of how a part works went: two reviews compared every sentence of it with the comments in the code, found most of it said there already, and named the rest.
 - **What went beside the code.** Twenty-two facts that only the file held are now in the comment of the type that owns them, in 21 files. Among them: `#` in an add box is kept for GitHub's issue numbers (`CapturedText`); what `App.razor` writes on `<html>`, and why a menu that changes a setting loads the page anew; the default order of the cards is written once and never overwritten (`CardArrangement`); a reset of an arrangement is not asked about (`CardOptions`); a list's page gets the refresh button only together with hearing it (`RefreshButton`).
@@ -121,16 +122,17 @@ Version 0.3.0.0, no script. Built, and waiting on the maintainer's review; nothi
     - Mended, comments alone: six that said what is no longer so, in eight files. Three guards named the error page as their reason, which is on the sign-in layout: it is the router that shows the shell to a visitor who is not signed in (`MainLayout`, `UserMenu`, `OtherWindows`). A card that changes column is made anew and not moved (`CardGrid`). A list is "open first" and not "newest first" (`ItemQueries`). And a line each in `BoardQueries`, `ProjectMenu` and `SharingTests`.
     - Mended, notes: what M3 replaced was still described in the notes of earlier milestones, `Project.Position` and `ProjectMembers.Position`, `ProjectService.Changed`, a count that did not follow a star, a bar that passed rows over without a word ([m1-items.md](m1-items.md), [m6-sharing.md](m6-sharing.md)). [foundation.md](foundation.md) has the model as it is and says where a decision moved on. [seasons.md](seasons.md) and [welcome-and-demo.md](welcome-and-demo.md) no longer say that committed work waits for review.
     - This plan is reduced to what stays, as the notes ask of a plan whose work landed: about 3,300 words where it had 21,200. Each step's review, with what was checked and what was not run, is in the history of this file (`git log -- notes/plans/m3-rework.md`).
-- **Found and not mended.** Each is small and none is a fault a user meets; the maintainer's word on which to do.
-    1. The sidebar reads its projects, views and label names again when a card is moved, in the user's other windows too: `NavMenu.OnChanged` takes every kind of change but `Items` as one of its rows, `CardsArranged` included. A line.
-    2. Bootstrap's tooltip styles are compiled into the stylesheet (`@use "bootstrap/scss/tooltip"` in `custom.scss`) and nothing uses them. A line, and the stylesheet compiled again.
-    3. `DemoRefusal.razor.css` and `NewItemsLine.razor.css` hold the same three declarations under two names: one class for a line that floats above the footer would do.
-    4. `ProjectHeader` writes its rename box out, where `ViewTabs` uses `NameBox` for the same.
-    5. The star's button is written in `ItemRow` and in `ItemDialog`, each with a method of its own, where the tick has `DoneTick`.
-    6. Tests in the wrong class: `BoardQueriesTests.ATick_SaysHowItEnded_AndWhatIsStored` asks `ItemService` alone and repeats `ItemServiceTests`; a test of the board's order is in `ProjectServiceTests`; two tests of `CapturedTextTests` show the same checklist.
-    7. `Mortar.Tests.csproj` raises xunit.v3 to 4.0.4 over the 4.0.3 of `tests/Directory.Build.props`: one place should say it.
-    8. The About page says that the choices of main colour, season and motion are saved with the account; the density of rows, the cards' layout, how labels show and the view opened last are saved too. It names one cookie, and the form that signs out has a second for its antiforgery token, which was not looked at in a browser. The wording is the maintainer's.
-    9. `.github/git-commit-instructions.md` lists scopes "in use" that no commit has (`github`, `azdo`, `notes`, `deps`) and not the ones most have (`items`, `cards`, `search`), and its example adds "the masonry card view".
-    10. `wwwroot/shortcuts.js` says that a row that is loaded again can move, which a list has not done since step 9; what the script does for that case does no harm. Left as it is, not being sure of it without a browser.
-- **Checked.** A build with no warnings, 490 tests, NDepend with the accepted issue alone, `npm run css:check`, and the format of every changed file. `App.razor` opens with a comment now: the page still begins with the doctype, read in the code the compiler makes of it. Every type, member and file the new instruction file names was looked up in the tree, and every link and anchor in it and in the notes was followed.
-- **Not run.** A browser, nothing but comments and documents having changed.
+- **Found, and mended after it** (0.3.0.1). Each was small and none a fault a user meets.
+    1. The sidebar read its projects, views and label names again when a card was moved, in the user's other windows too. `NavMenu.OnChanged` passes `CardsArranged` by: the log of a moved card shows the cards page's queries and none of the sidebar's.
+    2. Bootstrap's tooltip styles were compiled into the stylesheet and nothing used them. Their line is out of `custom.scss`, which names the tooltip among the components left out, as the instruction file does; the stylesheet is 4 KB lighter. What the forms bring of their own for a validation message stays.
+    3. `DemoRefusal.razor.css` and `NewItemsLine.razor.css` held the same three declarations. Both files are gone for one class, `above-footer`, in `wwwroot/app.css`.
+    4. `ProjectHeader` wrote its rename box out. It is `NameBox` now, as in the sidebar and in `ViewTabs`: smaller, with a cross for "Cancel", the focus in it as it opens, and Escape cancels. The row keeps its height.
+    5. The star's button was written in `ItemRow` and in `ItemDialog`, each with a method of its own. It is `StarButton` now, beside `DoneTick`; the row's star says "Star" under the pointer, as the dialog's did.
+    6. Tests in the wrong class. `ATick_SaysHowItEnded_AndWhatIsStored` went from `BoardQueriesTests` to `ItemServiceTests`, and the test of the board's order from `ProjectServiceTests` to `BoardQueriesTests`, both as they were. The two tests of `CapturedTextTests` that showed the same checklist are one, which asks what both asked: 489 tests where there were 490.
+    7. The version of xunit.v3 is said in `tests/Directory.Build.props` alone: 4.0.4, which is what was resolved before.
+    8. The About page names what it left out: the density of rows, the cards' layout, how they show labels and the view opened last; and two more cookies, the one that protects the forms, a session's, and the one of a sign-in with Google or Microsoft. The wording is the maintainer's to change.
+    9. `.github/git-commit-instructions.md` lists the scopes commits have, and its examples name files that exist.
+    10. The comment in `wwwroot/shortcuts.js` says what a list does now: a row goes only with its item.
+- **Checked, step 10.** A build with no warnings, 490 tests, NDepend with the accepted issue alone, `npm run css:check`, and the format of every changed file. `App.razor` opens with a comment now: the page still begins with the doctype, read in the code the compiler makes of it. Every type, member and file the new instruction file names was looked up in the tree, and every link and anchor in it and in the notes was followed. No browser was run, nothing but comments and documents having changed.
+- **Checked, the mends.** A build with no warnings, 489 tests, NDepend with the accepted issue alone, `npm run css:check` and the format of every changed file. In a browser, on a build and a database of the session's own, dropped afterwards: a rename saved with Enter and cancelled with Escape; a star by a click, by the S key and in the dialog, the sidebar's count following each; a tick and a star refused in the demo, with the message above the footer, on one line, on a wide and on a narrow window; the line of new items in a tab that was typed in while a second one added an item; the About page's two sentences as they are served; and the cookies a visit and the development sign-in set.
+- **Not seen.** The cookie of a sign-in with Google or Microsoft: a build with no client for either does not set it. It is the framework's, and lasts the few minutes a sign-in takes.

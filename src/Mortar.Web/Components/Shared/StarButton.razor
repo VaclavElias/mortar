@@ -1,0 +1,6 @@
+@* The star of an item, in a list's row and in the item's dialog: filled, and in the warning colour, while the
+   signed-in user has starred the item. A star is a person's own, so one who may only look at the item has it too. *@
+@inherits CancellableComponent
+<button type="button" class="btn-text btn-icon @(IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(IsStarred ? "true" : "false")" aria-label="@Label" title="Star" data-key="@DataKey" @onclick="ToggleAsync">
+    <Icon Name="IconName.Star" IsFilled="IsStarred" />
+</button>

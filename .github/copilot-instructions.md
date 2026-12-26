@@ -170,6 +170,7 @@ Do not write any of these out again; each one's comment says what it takes.
 | A name typed in a row or a heading | `NameBox` |
 | A label's badge, from an entity or a read model | `LabelBadge` |
 | The round box that marks an item done | `DoneTick`; whoever shows the item takes the stored state from its answer and never turns its own copy round |
+| An item's star | `StarButton` |
 | An item's notes on a page; never a `MarkupString` any other way | `ItemNotes`; the hint that an item has notes is `NotesHint` |
 | Writing to the clipboard | `CopyButton` |
 | An icon | `Icon` with a value of `IconName`; add a shape there before reaching for an icon library |
@@ -231,7 +232,7 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 - Colours: `Styles/custom.scss` is the one place with fixed colours, and says how they become ramps, themes and roles. Use a role for the interface (`theme-primary`, `theme-danger`) and a colour's own theme, through `Colour.ThemeClass()`, for something the user coloured, so a role can be given another colour without repainting anybody's projects. `theme-primary` follows the user's main colour.
 - The stylesheet is compiled from Bootstrap's Sass, the `bootstrap` package of npm at the version in `src/Mortar.Web/package.json`, by `npm run css` (`Styles/build.mjs`). The result, `wwwroot/css/mortar.css` and `mortar.min.css`, is committed, so `dotnet build` and the deployment need no Node: compile after every change to `Styles` or to Bootstrap's version, leave the result with the change, and never edit the compiled files. `npm run css:check` writes nothing and fails when they are not what the sources give; `styles.yml` runs it.
 - In Sass a custom property has no prefix (`var(--leaf-500)`); everywhere else it has one (`var(--bs-leaf-500)`).
-- `custom.scss` takes Bootstrap part by part and leaves out the components Mortar has no use for: accordion, breadcrumb, carousel, nav-overflow, navbar, pagination, placeholder, popover, progress, stepper and toasts. A component that is left out has no styles and nothing says so: add its `@use` line before using one.
+- `custom.scss` takes Bootstrap part by part and leaves out the components Mortar has no use for: accordion, breadcrumb, carousel, nav-overflow, navbar, pagination, placeholder, popover, progress, stepper, toasts and tooltip. A component that is left out has no styles and nothing says so: add its `@use` line before using one.
 - Bootstrap's script, `wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js`, is copied from the package by `npm run css`; do not edit or replace it by hand. It is an ES module (`<script type="module">` in `App.razor`) and there is no `window.bootstrap` global. Components start from their `data-bs-*` attributes; import the module in a `.razor.js` file when a component must be driven from code.
 - A `vstack` or `hstack` has `align-self: stretch`, so one with a fixed or a largest width sits at the start of its parent whatever the parent's `align-items` says: give it `align-self-center`.
 - An inline `lg:drawer` lays its `drawer-body` out as a row with no padding; wrap its content in a column.

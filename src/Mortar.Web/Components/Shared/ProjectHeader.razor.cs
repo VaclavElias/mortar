@@ -9,7 +9,6 @@ public partial class ProjectHeader(ProjectService projectService) : CancellableC
 {
     private bool _isRenaming;
     private bool _isConfirmingDelete;
-    private string _newName = "";
 
     [Parameter, EditorRequired]
     public required ProjectSummary Project { get; set; }
@@ -20,19 +19,10 @@ public partial class ProjectHeader(ProjectService projectService) : CancellableC
     [Parameter, EditorRequired]
     public required List<View> Views { get; set; }
 
-    // The box starts with the name as it is now.
-    private void ShowRename(bool isOpen)
+    private async Task RenameAsync(string name)
     {
-        _newName = Project.Name;
-        _isRenaming = isOpen;
-    }
-
-    private async Task RenameAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_newName)) return;
-
-        await projectService.RenameAsync(Project.Id, _newName);
-        ShowRename(false);
+        await projectService.RenameAsync(Project.Id, name);
+        _isRenaming = false;
     }
 
     // The project is gone after this, and the page leaves for the inbox.

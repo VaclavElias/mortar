@@ -16,7 +16,7 @@ How to write a commit message for this repository. The short form of these rules
 ## Subject line
 
 - Start with one type, from the table below.
-- Add an optional lowercase scope in parentheses for the changed area: `fix(auth): ...`, `docs(notes): ...`. Scopes in use: `web`, `ui`, `data`, `auth`, `sync`, `github`, `azdo`, `notes`, `deps`. A project or folder name is a good scope; leave the scope out when none fits.
+- Add an optional lowercase scope in parentheses for the changed area: `fix(auth): ...`, `feat(cards): ...`. Scopes in use: `web`, `ui`, `items`, `cards`, `search`, `data`, `auth`, `theme`, `sharing`, `sync`. A project or folder name is a good scope; leave the scope out when none fits.
 - Put `!` before the colon for a breaking change: `refactor(data)!: ...`.
 - One file changed: write its name before the description, separated by ` - `.
 - Several files changed: no file name in the subject.
@@ -66,11 +66,11 @@ feat(data): ItemService.cs - Add FetchInboxAsync
 Several files changed, so the subject has no file name and each file has a bullet:
 
 ```text
-feat(ui): Add the masonry card view
+feat(cards): Add refresh and add-box previews
 
-- ItemCard.razor: Add the card for one item
-- CardWall.razor: Lay the cards out in columns
-- NavMenu.razor: Link the card view
+- RefreshButton.razor: Add the button that reads the page again
+- CaptureHint.razor: Show the title and each entry on a line
+- Cards.razor: Put the button beside the layout menu
 ```
 
 More valid subject lines:
@@ -82,7 +82,7 @@ refactor(data)!: MortarDbContext.cs - Key users on the provider subject
 
 docs: README.md - Mark sync and sharing as planned
 
-build(deps): Mortar.csproj - Upgrade to Bootstrap 6 Alpha 2
+build: package.json - Upgrade to Bootstrap 6 Alpha 2
 ```
 
 ## Never

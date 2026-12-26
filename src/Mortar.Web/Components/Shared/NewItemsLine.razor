@@ -4,7 +4,7 @@
    either. Nothing is drawn while none waits. *@
 @if (Count > 0)
 {
-    <div class="new-items-line alert theme-info position-fixed start-50 translate-middle-x z-toast align-items-center gap-4 py-2 mb-0 shadow" role="status">
+    <div class="above-footer alert theme-info position-fixed start-50 translate-middle-x z-toast align-items-center gap-4 py-2 mb-0 shadow" role="status">
         <span class="text-nowrap">@(Count == 1 ? "1 new item" : $"{Count} new items")</span>
         <button type="button" class="btn-outline theme-info btn-sm" @onclick="OnShow">Show</button>
     </div>

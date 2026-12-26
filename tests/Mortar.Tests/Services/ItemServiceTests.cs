@@ -662,6 +662,39 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task ATick_SaysHowItEnded_AndWhatIsStored()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
+        await using var stranger = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        var item = await itemService.CaptureAsync("Buy white paint", token);
+        var announced = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => announced += change.Kind == DataChange.Items ? 1 : 0;
+
+        var refused = await readOnly.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+        var notTheirs = await stranger.GetRequiredService<ItemService>().SetDoneAsync(item.Id, true, token);
+        var saved = await itemService.SetDoneAsync(item.Id, true, token);
+        var again = await itemService.SetDoneAsync(item.Id, true, token);
+        var back = await itemService.SetDoneAsync(item.Id, false, token);
+        var gone = await itemService.SetDoneAsync(int.MaxValue, true, token);
+
+        refused.Should().Be(new ItemDoneResult(ChangeOutcome.ReadOnly, item.Id));
+        notTheirs.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, item.Id));
+        saved.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, item.Id, true));
+        again.Should().Be(new ItemDoneResult(ChangeOutcome.Unchanged, item.Id, true));
+        back.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, item.Id, false));
+        gone.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, int.MaxValue));
+
+        // Only a tick that stored something is said to whoever counts items.
+        announced.Should().Be(2);
+        (await itemQueries.GetAsync(item.Id, token))!.IsDone.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ATickGivenInTwoWindowsAtTheSameMoment_IsCarriedOutOnce_AndKeepsTheTimeOfTheFirst()
     {
         var token = TestContext.Current.CancellationToken;

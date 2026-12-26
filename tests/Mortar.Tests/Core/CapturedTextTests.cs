@@ -56,12 +56,6 @@ public class CapturedTextTests
         CapturedText.Of("Mortar: search: - Filters").Title.Should().Be("Mortar: search");
     }
 
-    [Fact]
-    public void TheChecklist_IsShownWithBoxes()
-    {
-        MarkdownRenderer.ToHtml(CapturedText.Of("Trip: [] Ferry [x] Passport").Body).Should().Contain("type=\"checkbox\"").And.NotContain("[x]");
-    }
-
     // What an add box shows under it before Enter: the notes as they will read, an entry to a line.
     [Fact]
     public void TheList_IsShownAnEntryToALine()
@@ -76,6 +70,6 @@ public class CapturedTextTests
     {
         var html = MarkdownRenderer.ToHtml(CapturedText.Of("Trip: [] Ferry [x] Passport").Body);
 
-        html.Should().Contain("type=\"checkbox\"", Exactly.Twice()).And.Contain("checked=\"checked\"", Exactly.Once());
+        html.Should().Contain("type=\"checkbox\"", Exactly.Twice()).And.Contain("checked=\"checked\"", Exactly.Once()).And.NotContain("[x]");
     }
 }
