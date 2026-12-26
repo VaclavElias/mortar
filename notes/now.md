@@ -12,9 +12,7 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The tick, the star and the close button at the title's first line: for your review** (0.3.1.3, no script). In the item's dialog the three stand at the first line of a title of several lines, where they stood in the middle of it. A title of one line looks as it did.
-    - Checked: a build with no warnings, 481 tests, NDepend with the accepted issue alone, and the format of the changed files. In a browser, on a build and a database of the session's own, dropped afterwards, by where each stands: beside a title of five lines the middle of the tick, of the star and of the close button is the middle of the first line; the same once the title is its box; beside a title of one line all four are where they were; at 375 wide the close button is at the top beside the title, and the tick and the star share the line below.
-    - Not checked: Firefox and Safari. The star and the close button were measured and not seen: the session's browser showed the left of the dialog only.
+- Nothing at the moment.
 
 ## 1. Roadmap
 
@@ -38,6 +36,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2026-12-26 - In the item's dialog the tick, the star and the close button stand at the first line of a long title (0.3.1.3).
 - 2026-12-26 - An add box keeps what is typed straight after Enter, and the title in the item's dialog shows in full until it is clicked (0.3.1.2).
 - 2026-12-26 - The schema as one script, `sql\001-initial.sql`, in place of eleven (0.3.1.1). You ran the statement that left the hosted database's `SchemaVersions` with its first row.
 - 2026-12-26 - Ctrl+Click on an item's title copies the item with its notes (0.3.1.0).
