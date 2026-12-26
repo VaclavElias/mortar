@@ -15,6 +15,6 @@ The full guidance is [.github/copilot-instructions.md](.github/copilot-instructi
 
 ## Notes and work queue
 
-- Read [notes/now.md](notes/now.md) and the plan it links before starting substantive work. The user's current request takes precedence over the queue.
-- After work that changes implementation, behaviour, architecture or a decision, update `notes/now.md` and the owning plan in the same change. Record what remains and the validation actually performed.
+- Read [notes/now.md](notes/now.md) and what it links for the work in hand before starting substantive work. The user's current request takes precedence over the queue.
+- After work that changes implementation, behaviour, architecture or a decision, update `notes/now.md` in the same change, and the plan or `notes/decisions.md` where the work changes them. Record what remains and the validation actually performed.
 - Keep proposed ideas, built code and the maintainer's acceptance distinct. Do not mark work done that was not verified.

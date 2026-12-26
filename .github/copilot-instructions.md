@@ -17,7 +17,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 - **Authentication:** cookie authentication with Google and Microsoft (personal accounts) as the external providers; no ASP.NET Core Identity. See [Authentication](#authentication).
 - **Hosting:** an Azure web app, deployed by a workflow the maintainer runs by hand.
 
-"Planned" means decided and not built. The decisions and the open questions are in [notes/plans/foundation.md](../notes/plans/foundation.md). Do not write code that assumes a planned part exists; check the tree first.
+"Planned" means decided and not built. What is agreed for a planned part is in [notes/decisions.md](../notes/decisions.md). Do not write code that assumes a planned part exists; check the tree first.
 
 ## Repository structure
 
@@ -28,7 +28,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 - `src/Mortar.Domain`: the entities and enums; references nothing and stays free of EF Core.
 - `sql/`: the schema as numbered, hand-written scripts. `001-initial.sql` holds the whole schema as it stood on 2026-12-26, when the maintainer had the eleven scripts until then made into one; a change is the next number. Each ends by recording its number in `SchemaVersions`.
 - `tests/Mortar.Tests`: xUnit v3 on Microsoft Testing Platform (`global.json` selects it), with AwesomeAssertions. The tests that need no database are in `Core`, those of the services in `Services`; see [Tests](#tests).
-- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, and [notes/README.md](../notes/README.md) says what each holds.
+- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first, [notes/decisions.md](../notes/decisions.md) holds what is decided and cannot be read from the code, and `notes/plans/` holds the plan of a piece of work while it is in hand; the folder is not there while there is none.
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules; `workflows` holds `mortar-app.yml`, the deployment, which is the maintainer's and run by hand, and `styles.yml`, which checks the compiled stylesheet.
 - `Mortar.slnx`: the solution. `Mortar.ndproj` is its NDepend project; see [NDepend](#ndepend).
 
@@ -55,7 +55,7 @@ Open these before changing an area; each type's summary says how its part works 
 | The sidebar | `NavMenu`, `NavCount`, `ProjectMenu`, `OpenCounts` |
 | The keys | `wwwroot/shortcuts.js`, `ShortcutsDialog` |
 | Settings, colours, density | `UserSettings`, `UserSettingsService`, `Colour`, `ColourPicker`, `App.razor`, `wwwroot/app.css`, `Pages/Theme` |
-| The seasons | `Seasons`, `SeasonArt`, `SeasonPicker`, `Components/Seasons`, [notes/plans/seasons.md](../notes/plans/seasons.md) |
+| The seasons | `Seasons`, `SeasonArt`, `SeasonPicker`, `Components/Seasons` |
 | Signing in | `AuthenticationExtensions`, `MortarPrincipal`, `CurrentUser`, `UserService`, `Pages/Welcome` |
 | The demo and a read-only user | `DemoService`, `DemoContent`, `DemoBuilder`, `ReadOnlyUser`, `DemoRefusal` |
 | The account: deleting, export, import | `AccountService`, `UserData`, `ItemTransferService`, `Csv`, `ExportEndpoints`, `Pages/Account` |
@@ -87,7 +87,7 @@ An AI session that runs the app itself, for a check in a browser, gives it a dat
 ## Working norms
 
 - **Leave finished work uncommitted.** The maintainer reviews file by file and commits what is approved. Never commit, push or open a pull request.
-- Read [notes/now.md](../notes/now.md) and the plan it links before substantive work, and update both afterwards (see [Notes and work queue](#notes-and-work-queue)). The user's current request takes precedence over the queue.
+- Read [notes/now.md](../notes/now.md) and what it links for the work in hand before substantive work, and update the notes afterwards (see [Notes and work queue](#notes-and-work-queue)). The user's current request takes precedence over the queue.
 - Inspect the existing implementation before proposing changes; do not invent APIs or patterns that are not in the repository.
 - Keep changes focused. List nearby cleanup ideas as suggestions with a reason and an effort; apply them only after confirmation. Flag an obvious bug, a missing disposal or an async mistake with its severity.
 - Reuse existing services, extensions and components. Search for one before adding a helper, a wrapper, a base class or a package.
@@ -290,9 +290,9 @@ Bootstrap 6 renames much of Bootstrap 5, and class names remembered from version
 
 ## Notes and work queue
 
-- [notes/now.md](../notes/now.md) is the single queue: what waits on the maintainer, the roadmap, and what is done. [notes/README.md](../notes/README.md) says what the other pages hold.
-- After work that changes implementation, behaviour, architecture or a decision, update `notes/now.md` and the owning plan in the same change. Record what remains and the validation actually performed.
-- A plan in `notes/plans/` is settled before building. When its work lands, move what stays true beside the code or into this file and reduce the plan to what is open.
+- [notes/now.md](../notes/now.md) is the single queue: what waits on the maintainer, the roadmap, and what is done, a line each. [notes/decisions.md](../notes/decisions.md) holds what is decided and cannot be read from the code: what is agreed for work that is not built, why a choice is as it is, what was decided against, and the known gaps. Read it before proposing a change of direction.
+- After work that changes implementation, behaviour, architecture or a decision, update `notes/now.md` in the same change, and the plan or `notes/decisions.md` where the work changes them. Record what remains and the validation actually performed.
+- A piece of work that needs deciding first gets a plan in `notes/plans/`, settled before building. When its work lands, move what stays true beside the code or into this file, put what is decided and still not built in `notes/decisions.md`, and delete the plan. The notes do not keep the story of finished work: that is in the commits.
 - Keep proposed ideas, built code and the maintainer's acceptance distinct. Do not mark work done that was not verified, and do not copy secrets into the notes.
 
 ## Commit messages
