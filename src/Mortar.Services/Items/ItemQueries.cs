@@ -78,7 +78,6 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
         {
             UpdatedAt = item.UpdatedAt,
             DoneAt = item.DoneAt,
-            ArchivedAt = item.ArchivedAt,
             AddedBy = canBeSomebodyElse ? item.CreatedBy?.DisplayName : null
         };
     }

@@ -57,6 +57,11 @@ public class ItemQueriesTests(DatabaseFixture database) : IClassFixture<Database
 
         (await itemQueries.GetArchiveAsync(token)).Select(item => item.Id).Should().Equal(first.Id, third.Id, second.Id);
 
+        // A row of the archive says the day its item was put away, and a row of another list has no such day.
+        (await itemQueries.GetArchiveAsync(token)).Select(item => item.ArchivedAt).Should().Equal(monday.AddDays(2), monday.AddDays(1), monday);
+        await itemService.CaptureAsync("Fourth", token);
+        (await itemQueries.GetInboxAsync(token)).Should().ContainSingle().Which.ArchivedAt.Should().BeNull();
+
         // An item taken out and put away again counts from the second time.
         await itemService.SetArchivedAsync(second.Id, false, token);
         await ArchiveAsync(second.Id, monday.AddDays(3));

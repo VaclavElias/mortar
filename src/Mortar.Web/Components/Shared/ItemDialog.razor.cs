@@ -174,12 +174,23 @@ public partial class ItemDialog(ItemQueries itemQueries, ItemService itemService
         await ReloadItemAsync();
     }
 
-    private async Task ToggleArchivedAsync()
+    // Archives the item, or takes it out of the archive, and closes the dialog, which stores what is typed as it
+    // goes. An item that another window put there already is closed the same. A change that was refused, as the
+    // demo's is, leaves the dialog open, and an item that is gone says so.
+    private async Task ArchiveAndCloseAsync()
     {
-        if (_item is null) return;
+        if (_item is not { } item) return;
 
-        await itemService.SetArchivedAsync(_item.Id, !_item.IsArchived);
-        await ReloadItemAsync();
+        var outcome = await itemService.SetArchivedAsync(item.Id, !item.IsArchived);
+
+        if (outcome == ChangeOutcome.Unavailable)
+        {
+            await ReloadItemAsync();
+        }
+        else if (outcome != ChangeOutcome.ReadOnly && !DisposalToken.IsCancellationRequested)
+        {
+            await CloseAsync();
+        }
     }
 
     // Deletes the item for good, in its turn, and closes the dialog: what is typed goes with the item, so nothing

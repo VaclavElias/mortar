@@ -47,6 +47,13 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     public bool CanFilter { get; set; }
 
     /// <summary>
+    /// The rows say the day their item was archived and not the day it was added, for the archive, whose list
+    /// is in that order.
+    /// </summary>
+    [Parameter]
+    public bool ShowsArchivedDay { get; set; }
+
+    /// <summary>
     /// What to show when there are no items.
     /// </summary>
     [Parameter]

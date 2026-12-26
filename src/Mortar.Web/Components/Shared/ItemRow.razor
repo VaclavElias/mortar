@@ -6,6 +6,10 @@
     // and one the user may only look at is offered none.
     var canEdit = Item.CanChange;
     var places = canEdit ? Projects.FindAll(project => project.CanHold(Item)) : [];
+
+    // The day the row says: when the item was added, and in the archive when it was archived.
+    var archivedAt = ShowsArchivedDay ? Item.ArchivedAt : null;
+    var day = archivedAt ?? Item.CreatedAt;
 }
 
 @* A row takes a label dragged from the chips above the list or from the sidebar: dragover must be cancelled in the browser
@@ -44,8 +48,9 @@
         <a class="chip theme-secondary d-none md:d-inline-flex" href="@($"projects/{project.Id}")" @key="@($"project-{project.Id}")">@project.Name</a>
     }
 
-    @* On a narrow screen the row keeps its ticks, star, title and archive button: the date and the two menus are in the item's dialog. *@
-    <time class="fs-sm fg-3 text-nowrap d-none md:d-inline" datetime="@Item.CreatedAt.ToString("o")">@Item.CreatedAt.ToString("d MMM")</time>
+    @* On a narrow screen the row keeps its ticks, star, title and archive button: the date and the two menus are in the item's dialog.
+       The tip says which day the date is, and its year. *@
+    <time class="fs-sm fg-3 text-nowrap d-none md:d-inline" datetime="@day.ToString("o")" title="@(archivedAt is null ? "Added" : "Archived") @day.ToString("d MMM yyyy")">@day.ToString("d MMM")</time>
 
     @if (places.Count > 0)
     {

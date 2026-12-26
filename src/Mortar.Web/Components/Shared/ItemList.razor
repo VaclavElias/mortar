@@ -36,7 +36,7 @@ else
     <ul class="list-group list-group-flush">
         @foreach (var item in ShownItems)
         {
-            <ItemRow Item="item" Projects="_projects" Labels="_labels" ProjectId="ProjectId" IsSelected="_selectedIds.Contains(item.Id)" IsDropTarget="_dropItemId == item.Id" OnSelect="() => ToggleSelected(item)" OnOpen="() => _openItemId = item.Id" OnTicked="ApplyTick" OnChanged="ReloadAsync" OnDragEnter="() => EnterRow(item)" OnDrop="() => DropLabelAsync(item)" @key="@($"row-{item.Id}")" />
+            <ItemRow Item="item" Projects="_projects" Labels="_labels" ProjectId="ProjectId" ShowsArchivedDay="ShowsArchivedDay" IsSelected="_selectedIds.Contains(item.Id)" IsDropTarget="_dropItemId == item.Id" OnSelect="() => ToggleSelected(item)" OnOpen="() => _openItemId = item.Id" OnTicked="ApplyTick" OnChanged="ReloadAsync" OnDragEnter="() => EnterRow(item)" OnDrop="() => DropLabelAsync(item)" @key="@($"row-{item.Id}")" />
         }
     </ul>
 }

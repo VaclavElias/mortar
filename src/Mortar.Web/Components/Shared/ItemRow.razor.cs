@@ -28,6 +28,12 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     [Parameter]
     public int? ProjectId { get; set; }
 
+    /// <summary>
+    /// The row says the day its item was archived in the place of the day it was added, as the archive's rows do.
+    /// </summary>
+    [Parameter]
+    public bool ShowsArchivedDay { get; set; }
+
     [Parameter]
     public bool IsSelected { get; set; }
 

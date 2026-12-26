@@ -4,13 +4,14 @@
    which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save",
    and in the title it is "Done", which stores both and closes the dialog. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
    elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it.
-   The item's owner deletes it for good with "Delete" in the bottom row, which asks first, in that row's place. *@
+   "Archive" in the bottom row puts the item away and closes the dialog, and on an archived item the same button, "Unarchive", takes it out again.
+   The item's owner deletes it for good with "Delete" there, which asks first, in that row's place. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
     @if (_item is { } item && _draft is { } draft)
     {
-        @* On a narrow screen the header is two lines: the title and the close button, then the tick, the star and the archive
-           button. The order classes put the first two in front and the empty block after them breaks the line; from md up
+        @* On a narrow screen the header is two lines: the title and the close button, then the tick and the star.
+           The order classes put the first two in front and the empty block after them breaks the line; from md up
            everything is one row in the order written here. *@
         <div class="dialog-header flex-wrap md:flex-nowrap gap-3">
             @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
@@ -22,9 +23,7 @@
             <button type="button" class="btn-text btn-icon @(item.IsStarred ? "theme-warning" : "theme-secondary")" aria-pressed="@(item.IsStarred ? "true" : "false")" aria-label="Star" title="Star" @onclick="ToggleStarredAsync">
                 <Icon Name="IconName.Star" IsFilled="item.IsStarred" />
             </button>
-            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(item.IsArchived ? "Move out of the archive" : "Archive")" title="@(item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!CanEdit)" @onclick="ToggleArchivedAsync">
-                <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" />
-            </button>
+
             <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
             </button>
@@ -152,10 +151,20 @@
             {
                 <span class="fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")@(item.DoneAt is { } doneAt ? $", done {doneAt:d MMM yyyy}" : "")@(item.ArchivedAt is { } archivedAt ? $", archived {archivedAt:d MMM yyyy}" : "")</span>
 
-                <div class="d-flex align-items-center gap-3">
+                @* The buttons keep to the end of the row, also on a narrow screen, where they stand under the dates. *@
+                <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 ms-auto">
                     @if (item.CanDelete)
                     {
                         <button type="button" class="btn-text theme-danger" title="Delete this item for good" @onclick="() => _isAskingDelete = true">Delete</button>
+                    }
+
+                    @* Archiving is a way of closing: the item is put away, or taken out again, and the dialog goes.
+                       "Unarchive" is short for what the lists call "Move out of the archive", which this row has no room for. *@
+                    @if (CanEdit)
+                    {
+                        <button type="button" class="btn-subtle theme-secondary" title="@(item.IsArchived ? "Move out of the archive and close" : "Archive and close")" @onclick="ArchiveAndCloseAsync">
+                            <Icon Name="@(item.IsArchived ? IconName.Inbox : IconName.Archive)" /> @(item.IsArchived ? "Unarchive" : "Archive")
+                        </button>
                     }
 
                     <button type="button" class="btn-solid theme-primary" data-closes-item @onclick="CloseAsync">Done</button>

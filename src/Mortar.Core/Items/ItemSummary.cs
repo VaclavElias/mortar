@@ -21,9 +21,18 @@ public record ItemSummary
     /// </summary>
     public string Body { get; init; } = "";
 
+    /// <summary>
+    /// Whether the item is done. A list changes this answer in place after a tick, so it is kept as it is said;
+    /// when the item was done is the dialog's to know (<see cref="ItemDetails.DoneAt"/>).
+    /// </summary>
     public bool IsDone { get; init; }
 
-    public bool IsArchived { get; init; }
+    /// <summary>
+    /// When the item was archived, or null while it is not. A row of the archive says the day.
+    /// </summary>
+    public DateTime? ArchivedAt { get; init; }
+
+    public bool IsArchived => ArchivedAt is not null;
 
     /// <summary>
     /// Whether the signed-in user starred the item. A star is each user's own, and nobody sees another's.

@@ -37,7 +37,7 @@ internal static class Summaries
             Title = item.Title,
             Body = item.Body,
             IsDone = item.DoneAt is not null,
-            IsArchived = item.ArchivedAt is not null,
+            ArchivedAt = item.ArchivedAt,
             IsStarred = item.Stars.Exists(star => star.UserId == userId),
             CanChange = item.OwnerId == userId || projects.Exists(project => project.CanEdit),
             CanDelete = item.OwnerId == userId,
