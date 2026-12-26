@@ -7,7 +7,7 @@ namespace Mortar.Web.Components.Shared;
 /// board's (<see cref="Board"/>): a tick's answer goes to the page, which takes it in for every card. What the user
 /// may do to the item, tick and archive it, is the item's to say; dragging it out and labelling it are the card's.
 /// </summary>
-public partial class CardItem(ItemService itemService, LabelDrag labelDrag) : CancellableComponent
+public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clipboard clipboard) : CancellableComponent
 {
     [Parameter, EditorRequired]
     public required BoardItem Item { get; set; }
@@ -66,6 +66,12 @@ public partial class CardItem(ItemService itemService, LabelDrag labelDrag) : Ca
         await itemService.SetArchivedAsync(Item.Id, true);
         await OnArchived.InvokeAsync();
     }
+
+    // A click on the title opens the item. With Ctrl held, or Cmd on a Mac, it copies the item instead, written as
+    // a list's bar writes the selected ones.
+    private Task OpenOrCopyAsync(MouseEventArgs args) => args.CtrlKey || args.MetaKey
+        ? clipboard.CopyAndAnnounceAsync(ItemMarkdown.ToEntry(Item.Title, Item.Body, Item.IsDone), DisposalToken)
+        : OnOpen.InvokeAsync(Item.Id);
 
     private async Task OpenOnKeyAsync(KeyboardEventArgs args)
     {

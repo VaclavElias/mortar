@@ -1,0 +1,10 @@
+@* Says for a moment that a text was copied where no button says so, as an item whose title was clicked with Ctrl
+   held, or that the browser refused (Clipboard.Announced). The line floats above the shell's footer, as DemoRefusal
+   does, and takes no room in the page. *@
+@inherits CancellableComponent
+<div class="above-footer position-fixed start-50 translate-middle-x z-toast" role="status">
+    @if (_isCopied is { } isCopied)
+    {
+        <div class="alert @(isCopied ? "theme-success" : "theme-warning") shadow mb-0">@(isCopied ? "Copied" : "Could not copy")</div>
+    }
+</div>

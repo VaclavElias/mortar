@@ -172,7 +172,7 @@ Do not write any of these out again; each one's comment says what it takes.
 | The round box that marks an item done | `DoneTick`; whoever shows the item takes the stored state from its answer and never turns its own copy round |
 | An item's star | `StarButton` |
 | An item's notes on a page; never a `MarkupString` any other way | `ItemNotes`; the hint that an item has notes is `NotesHint` |
-| Writing to the clipboard | `CopyButton` |
+| Writing to the clipboard; no component calls the browser's clipboard itself | `CopyButton`. A copy that has no button, as Ctrl+Click on an item's title, goes through `Clipboard.CopyAndAnnounceAsync`, and `CopiedLine` in the shell says how it ended |
 | An icon | `Icon` with a value of `IconName`; add a shape there before reaching for an icon library |
 | A colour to pick | `ColourPicker`, over the `Colour` enum |
 | What a project's menu offers, on its page and in the sidebar | `ProjectMenu` |

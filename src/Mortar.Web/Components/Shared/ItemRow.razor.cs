@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components.Web;
+
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Mortar.Web.Components.Shared;
 /// The row changes its item through the service and says so with <see cref="OnChanged"/>; the item itself,
 /// which rows are selected and which one a dragged label is over are the list's to know.
 /// </summary>
-public partial class ItemRow(ItemService itemService, ItemPlacementService placementService) : CancellableComponent
+public partial class ItemRow(ItemService itemService, ItemPlacementService placementService, Clipboard clipboard) : CancellableComponent
 {
     [Parameter, EditorRequired]
     public required ItemSummary Item { get; set; }
@@ -76,6 +78,12 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     public EventCallback OnDrop { get; set; }
 
     private bool IsLit => IsSelected || IsDropTarget;
+
+    // A click on the title opens the item. With Ctrl held, or Cmd on a Mac, it copies the item instead, written as
+    // the bar above the list writes the selected ones.
+    private Task OpenOrCopyAsync(MouseEventArgs args) => args.CtrlKey || args.MetaKey
+        ? clipboard.CopyAndAnnounceAsync(ItemMarkdown.ToEntry(Item.Title, Item.Body, Item.IsDone), DisposalToken)
+        : OnOpen.InvokeAsync();
 
     private async Task ToggleArchivedAsync()
     {

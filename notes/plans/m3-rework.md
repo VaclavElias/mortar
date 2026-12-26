@@ -113,7 +113,7 @@ To prove when it is built: two searches with the same words in two projects call
 
 ## Step 10, on 2026-12-26
 
-Version 0.3.0.0, no script, reviewed and committed: no code changed in it but comments. What its look found was mended after it, at the maintainer's word, as 0.3.0.1, which is built and waits on review.
+Version 0.3.0.0, no script, reviewed and committed: no code changed in it but comments. What its look found was mended after it, at the maintainer's word, as 0.3.0.1, reviewed and committed too.
 
 - **The instruction file.** About 7,300 words where it was 14,900. It keeps what a session must know before it opens a file: the conventions, the "do not"s and the traps the build does not catch, each with the type to open; a table, "Where to look", of the types an area begins with; and a table of the components to reuse. What it said of how a part works went: two reviews compared every sentence of it with the comments in the code, found most of it said there already, and named the rest.
 - **What went beside the code.** Twenty-two facts that only the file held are now in the comment of the type that owns them, in 21 files. Among them: `#` in an add box is kept for GitHub's issue numbers (`CapturedText`); what `App.razor` writes on `<html>`, and why a menu that changes a setting loads the page anew; the default order of the cards is written once and never overwritten (`CardArrangement`); a reset of an arrangement is not asked about (`CardOptions`); a list's page gets the refresh button only together with hearing it (`RefreshButton`).

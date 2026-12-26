@@ -18,6 +18,13 @@ public class ItemMarkdownTests
     }
 
     [Fact]
+    public void OneItem_IsWrittenAsTheListWritesIt()
+    {
+        ItemMarkdown.ToEntry("Book the ferry", "Two cars.\r\n\r\n- Friday out\r\n- Sunday back  \r\n", isDone: false).Should().Be("- [ ] Book the ferry\n  Two cars.\n\n  - Friday out\n  - Sunday back");
+        ItemMarkdown.ToEntry("Renew the passport", "", isDone: true).Should().Be("- [x] Renew the passport");
+    }
+
+    [Fact]
     public void NoItems_GiveNothing()
     {
         ItemMarkdown.ToList([]).Should().BeEmpty();

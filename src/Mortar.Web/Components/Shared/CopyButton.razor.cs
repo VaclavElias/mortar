@@ -1,12 +1,10 @@
-using Microsoft.JSInterop;
-
 namespace Mortar.Web.Components.Shared;
 
 /// <summary>
-/// Copies a text to the clipboard. The browser's own function is called by name, so there is no script file;
-/// a browser may refuse, and the button says so for a moment.
+/// Copies a text to the clipboard, through <see cref="Clipboard"/>. A browser may refuse, and the button says so
+/// for a moment.
 /// </summary>
-public partial class CopyButton(IJSRuntime js) : CancellableComponent
+public partial class CopyButton(Clipboard clipboard) : CancellableComponent
 {
     private static readonly TimeSpan _resultShownFor = TimeSpan.FromSeconds(2);
 
@@ -42,20 +40,9 @@ public partial class CopyButton(IJSRuntime js) : CancellableComponent
 
     private async Task CopyAsync()
     {
-        try
-        {
-            await js.InvokeVoidAsync("navigator.clipboard.writeText", DisposalToken, Text);
-            _isCopied = true;
-        }
-        catch (JSDisconnectedException)
-        {
-            return;
-        }
-        catch (JSException)
-        {
-            _isCopied = false;
-        }
+        if (await clipboard.CopyAsync(Text, DisposalToken) is not { } isCopied) return;
 
+        _isCopied = isCopied;
         StateHasChanged();
         await Task.Delay(_resultShownFor, DisposalToken);
 

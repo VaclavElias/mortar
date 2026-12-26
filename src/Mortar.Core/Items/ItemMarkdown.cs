@@ -20,19 +20,40 @@ public static class ItemMarkdown
 
         foreach (var item in items)
         {
-            builder.Append(item.IsDone ? "- [x] " : "- [ ] ").Append(item.Title).Append('\n');
-            if (string.IsNullOrWhiteSpace(item.Body)) continue;
-
-            // Blank lines stay empty, so the copy has no trailing spaces.
-            foreach (var line in item.Body.ReplaceLineEndings("\n").Trim('\n').Split('\n', StringSplitOptions.None))
-            {
-                var trimmedLine = line.TrimEnd();
-                if (trimmedLine.Length > 0) builder.Append("  ").Append(trimmedLine);
-
-                builder.Append('\n');
-            }
+            Append(builder, item.Title, item.Body, item.IsDone);
         }
 
         return builder.ToString().TrimEnd('\n');
+    }
+
+    /// <summary>
+    /// Returns one item as <see cref="ToList"/> writes it, for an item that is copied by itself, from a list's
+    /// row or from a card.
+    /// </summary>
+    public static string ToEntry(string title, string body, bool isDone)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(body);
+
+        var builder = new StringBuilder();
+        Append(builder, title, body, isDone);
+
+        return builder.ToString().TrimEnd('\n');
+    }
+
+    private static void Append(StringBuilder builder, string title, string body, bool isDone)
+    {
+        builder.Append(isDone ? "- [x] " : "- [ ] ").Append(title).Append('\n');
+
+        if (string.IsNullOrWhiteSpace(body)) return;
+
+        // Blank lines stay empty, so the copy has no trailing spaces.
+        foreach (var line in body.ReplaceLineEndings("\n").Trim('\n').Split('\n', StringSplitOptions.None))
+        {
+            var trimmedLine = line.TrimEnd();
+            if (trimmedLine.Length > 0) builder.Append("  ").Append(trimmedLine);
+
+            builder.Append('\n');
+        }
     }
 }
