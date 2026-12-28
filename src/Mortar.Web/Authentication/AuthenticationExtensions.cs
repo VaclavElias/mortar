@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -176,15 +177,14 @@ public static class AuthenticationExtensions
 
     /// <summary>
     /// Returns the address when it stays on this site, and the inbox otherwise, so a link cannot send a
-    /// freshly signed-in user somewhere else. The welcome page counts as the inbox: it would only send them on.
+    /// freshly signed-in user somewhere else. Which addresses stay is the framework's rule, the one
+    /// <c>Results.LocalRedirect</c> applies: one stroke first, no second stroke or backslash after it, and no
+    /// control character, which a browser drops. The welcome page counts as the inbox: it would only send them
+    /// on. An address that starts with a tilde is refused too: the framework takes it for the app's root, and
+    /// a provider's redirect and a link do not.
     /// </summary>
-    public static string LocalUrlOrInbox(string? url)
-    {
-        if (url is not ['/', _, ..]) return InboxPath;
-        if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return InboxPath;
-
-        return url;
-    }
+    public static string LocalUrlOrInbox(string? url) =>
+        url is not "/" && url?.StartsWith('~') == false && RedirectHttpResult.IsLocalUrl(url) ? url : InboxPath;
 
     /// <summary>
     /// The authentication scheme of a provider by its name; Google's for no name or one that is not known.

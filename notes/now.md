@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-26.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28.
 
 Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo.
 
@@ -12,7 +12,7 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Nothing at the moment.
+- ⏸ **The return address after sign-in waits on your review**, version 0.3.1.4, with no script. `LocalUrlOrInbox` let through an address with a tab or a line break after its first stroke. A browser drops those from an address, so a crafted sign-in link could lead off the site once the provider had signed the user in. `LocalUrlOrInbox` now asks the framework's own rule, `RedirectHttpResult.IsLocalUrl`, the one `Results.LocalRedirect` applies, which refuses an address with any control character; the site's address alone and one that starts with a tilde go to the inbox too. **Validated**: the build has no warnings and 481 tests pass, none of them of this rule, since the tests do not reach the web project; the rule was run by itself against fifteen addresses, with a tab, a line break and a null character among them, and each ended as it should. **Not checked**: in a browser, and NDepend after the switch.
 
 ## 1. Roadmap
 
