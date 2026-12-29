@@ -12,10 +12,7 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The menu button of the top bar waits on your review**, version 0.3.2.0, with no script. The button is in the bar at every width. From `lg` up it takes the sidebar out of the page, so the page has the whole width; pressed again it opens the sidebar over the page, as the drawer of a narrow screen, and the menu button at the drawer's head, in the same place, puts the sidebar back in the page. A link followed in the drawer, Escape or a click beside it closes the drawer and leaves the sidebar away. That it is away is kept for the browser, in localStorage, and is so before the page paints. Below `lg` the button opens the drawer as before. It is `wwwroot/sidebar.js` with a few rules in `MainLayout.razor.css`, and nothing of it is in a component.
-    - **Validated**: the build has no warnings and 481 tests pass. In a browser, on a build of my own with a throwaway database, which is dropped again: the three states in turn; the sidebar still away after the page is loaded again and after Blazor draws the shell; a link followed in the open drawer; the drawer at a phone's width, with no menu button at its head.
-    - **Not checked**: the dark mode; Firefox; a window made narrower while the drawer is open; NDepend, since no C# changed.
-    - **To decide**: the same for Allotment, once you have tried it here.
+- ⏸ **A line above Rows in the user's menu waits on your review**, version 0.3.2.1, with no script: the rows' choices are a group of their own. Built with no warnings; not looked at in a browser.
 
 ## 1. Roadmap
 
