@@ -21,9 +21,17 @@ public class UserSettings
     public CardLabelDisplay CardLabels { get; set; }
 
     /// <summary>
-    /// How many cards the cards page puts side by side.
+    /// How many cards the cards page puts side by side: with every project, and in a view that has no layout
+    /// of its own.
     /// </summary>
     public CardLayout CardLayout { get; set; }
+
+    /// <summary>
+    /// The views that have a layout of their own, each once; <c>null</c> while no view has one, as in the
+    /// settings stored before there was such a thing. A view that was deleted may still be here: an id is not
+    /// given again, so it is in nobody's way, and it goes when a layout is next chosen for a view.
+    /// </summary>
+    public List<ViewCardLayout>? ViewCardLayouts { get; set; }
 
     /// <summary>
     /// The view the cards page showed last, which it opens again; <c>null</c> is every project.
@@ -38,6 +46,13 @@ public class UserSettings
     public Season Season { get; set; }
 
     public bool ReduceMotion { get; set; }
+
+    /// <summary>
+    /// How many cards the cards page puts side by side in a view: the view's own layout where it has one,
+    /// and otherwise, as with every project, <see cref="CardLayout"/>.
+    /// </summary>
+    public CardLayout CardLayoutOf(int? viewId) =>
+        viewId is not null && ViewCardLayouts?.FirstOrDefault(own => own.ViewId == viewId) is { } layout ? layout.Layout : CardLayout;
 
     /// <summary>
     /// A site can turn the artwork off altogether. Otherwise a personal choice comes first, then the site's

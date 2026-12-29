@@ -198,7 +198,7 @@ Do not write any of these out again; each one's comment says what it takes.
 
 ### Settings, colours and the read-only user
 
-- The user's settings are `User.Settings`, one JSON column: add a property to `UserSettings` and it is stored, with no script; map an enum with `HasConversion<string>()` in `MortarDbContext`, so it is stored by name.
+- The user's settings are `User.Settings`, one JSON column: add a property to `UserSettings` and it is stored, with no script; map an enum with `HasConversion<string>()` in `MortarDbContext`, so it is stored by name. A list in it is a nullable `ComplexCollection` that is replaced, not changed (`ViewCardLayouts`): the settings stored before it have none.
 - What a setting does to every page goes on `<html>` as a `data-` attribute, written by `App.razor`, which is rendered once per page load: the menu that changes the main colour, the density or the season reloads the page.
 - A colour a user picks is a value of the `Colour` enum, stored by name and never as a hex value. A new colour is a value of the enum with its `DisplayName`, and a line in each of `$colours` and `$colour-themes` in `Styles/custom.scss`; `npm run css` fails until the two agree.
 - A new kind of row takes the density through one of the classes `wwwroot/app.css` names (`item-row`, `card-item`); do not give a density a rule of its own in a component's stylesheet.

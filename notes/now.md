@@ -12,7 +12,9 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **A line above Rows in the user's menu waits on your review**, version 0.3.2.1, with no script: the rows' choices are a group of their own. Built with no warnings; not looked at in a browser.
+- ⏸ **A layout for each card view waits on your review**, version 0.3.3.0, with no script. The Layout menu of the cards page sets the layout of the view that is shown, which keeps it whatever the other views show; with every project it sets the layout of all, which a view with none of its own follows. It is a list in the user's settings (`UserSettings.ViewCardLayouts`, read with `CardLayoutOf`), as you chose, so the column stays as it is. The layout of a deleted view stays in the list until a layout is next chosen for a view, and is in nobody's way.
+    - **Validated**: the build has no warnings and 485 tests pass, among them settings stored before the list existed. In a browser, on a build of my own with a throwaway database, which is dropped again: a view kept its own layout while another followed that of all.
+    - **Not checked**: with cards in the views, since the made-up views were empty, so the menu's choice was read and not the columns; another window open on the same view, which shows a changed layout once it loads again, as before.
 
 ## 1. Roadmap
 

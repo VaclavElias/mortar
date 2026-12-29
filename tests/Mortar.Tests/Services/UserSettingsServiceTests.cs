@@ -157,6 +157,59 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     }
 
     [Fact]
+    public async Task AView_KeepsALayoutOfItsOwn_AndOneWithNoneFollowsThatOfEveryProject()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+        var viewService = services.GetRequiredService<ViewService>();
+        var work = await viewService.CreateAsync("Work", token);
+        var hobbies = await viewService.CreateAsync("Hobbies", token);
+
+        await settingsService.SetCardLayoutAsync(CardLayout.Narrow, token);
+        await settingsService.SetViewCardLayoutAsync(work.Id, CardLayout.Wide, token);
+
+        var settings = await settingsService.GetAsync(token);
+        settings.CardLayoutOf(null).Should().Be(CardLayout.Narrow);
+        settings.CardLayoutOf(work.Id).Should().Be(CardLayout.Wide);
+        settings.CardLayoutOf(hobbies.Id).Should().Be(CardLayout.Narrow, "a view with no layout of its own follows that of every project");
+
+        await settingsService.SetViewCardLayoutAsync(work.Id, CardLayout.Gradual, token);
+        await settingsService.SetCardLayoutAsync(CardLayout.Standard, token);
+
+        settings = await settingsService.GetAsync(token);
+        settings.ViewCardLayouts.Should().ContainSingle("a view is there once");
+        settings.CardLayoutOf(work.Id).Should().Be(CardLayout.Gradual);
+        settings.CardLayoutOf(hobbies.Id).Should().Be(CardLayout.Standard);
+        (await database.ScalarAsync<string>($"SELECT Settings FROM dbo.Users WHERE Id = {user.Id}")).Should().Contain("\"Gradual\"", "a layout is stored by its name");
+    }
+
+    [Fact]
+    public async Task ALayout_IsNotKeptForAViewOfSomebodyElse_AndThatOfADeletedViewIsDropped()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var otherServices = await database.SignInNewUserAsync(token);
+        var theirView = await otherServices.GetRequiredService<ViewService>().CreateAsync("Theirs", token);
+        await using var services = await database.SignInNewUserAsync(token);
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+        var viewService = services.GetRequiredService<ViewService>();
+        var work = await viewService.CreateAsync("Work", token);
+        var hobbies = await viewService.CreateAsync("Hobbies", token);
+
+        await settingsService.SetViewCardLayoutAsync(theirView.Id, CardLayout.Wide, token);
+        await settingsService.SetViewCardLayoutAsync(theirView.Id + 1000, CardLayout.Wide, token);
+
+        (await settingsService.GetAsync(token)).ViewCardLayouts.Should().BeNullOrEmpty();
+
+        await settingsService.SetViewCardLayoutAsync(work.Id, CardLayout.Wide, token);
+        await viewService.DeleteAsync(work.Id, token);
+        await settingsService.SetViewCardLayoutAsync(hobbies.Id, CardLayout.Narrow, token);
+
+        (await settingsService.GetAsync(token)).ViewCardLayouts.Should().ContainSingle().Which.ViewId.Should().Be(hobbies.Id);
+    }
+
+    [Fact]
     public async Task TheCardsView_IsRemembered_AndForgottenAgain()
     {
         var token = TestContext.Current.CancellationToken;

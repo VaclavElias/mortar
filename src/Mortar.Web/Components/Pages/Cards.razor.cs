@@ -189,7 +189,7 @@ public partial class Cards(BoardQueries boardQueries, ProjectService projectServ
         }
 
         _labelDisplay = settings.CardLabels;
-        _cardLayout = settings.CardLayout;
+        _cardLayout = settings.CardLayoutOf(view?.Id);
         _views = views;
         _view = view;
         _allProjects = allProjects;

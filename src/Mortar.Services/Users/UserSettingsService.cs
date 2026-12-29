@@ -30,9 +30,38 @@ public class UserSettingsService(IDbContextFactory<MortarDbContext> contextFacto
     public Task SetCardLabelsAsync(CardLabelDisplay display, CancellationToken token = default) => ChangeAsync(settings => settings.CardLabels = display, token);
 
     /// <summary>
-    /// Sets how many cards the cards page puts side by side.
+    /// Sets how many cards the cards page puts side by side with every project, and in every view that has
+    /// no layout of its own.
     /// </summary>
     public Task SetCardLayoutAsync(CardLayout layout, CancellationToken token = default) => ChangeAsync(settings => settings.CardLayout = layout, token);
+
+    /// <summary>
+    /// Sets how many cards the cards page puts side by side in one view of the user's, which then keeps that
+    /// whatever the other views show. A view that is missing or somebody else's gets none. The layouts of
+    /// views that are gone are dropped on the way.
+    /// </summary>
+    public async Task SetViewCardLayoutAsync(int viewId, CardLayout layout, CancellationToken token = default)
+    {
+        if (currentUser.GetIdForWriting() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var viewIds = await context.Views.Where(view => view.OwnerId == userId).Select(view => view.Id).ToListAsync(token);
+
+        if (!viewIds.Contains(viewId)) return;
+
+        var user = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, token);
+
+        if (user is null) return;
+
+        // The list is replaced, not changed: the settings are one JSON value, written when a property of it is another.
+        user.Settings.ViewCardLayouts =
+        [
+            .. (user.Settings.ViewCardLayouts ?? []).Where(own => own.ViewId != viewId && viewIds.Contains(own.ViewId)),
+            new ViewCardLayout { ViewId = viewId, Layout = layout }
+        ];
+        await context.SaveChangesAsync(token);
+    }
 
     /// <summary>
     /// Sets how much room the rows of every list and card take.

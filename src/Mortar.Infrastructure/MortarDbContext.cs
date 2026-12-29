@@ -74,6 +74,7 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
                 settings.Property(s => s.CardLayout).HasConversion<string>();
                 settings.Property(s => s.Density).HasConversion<string>();
                 settings.Property(s => s.Season).HasConversion<string>();
+                settings.ComplexCollection(s => s.ViewCardLayouts, layout => layout.Property(l => l.Layout).HasConversion<string>());
             });
         });
 

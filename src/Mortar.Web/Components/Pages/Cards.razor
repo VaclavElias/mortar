@@ -6,7 +6,7 @@
 
 @* Keys of siblings must differ, and the item dialog below has an item's id as its own. *@
 <ViewTabs Views="_views" View="_view" Projects="_allProjects" @key="@($"view-{ViewId}")">
-    <CardOptions @bind-Layout="_cardLayout" @bind-Labels="_labelDisplay" Arrangement="Arrangement" IsArranged="@(Arrangement is { } shown && _board?.IsArranged(shown.ColumnCount) == true)" />
+    <CardOptions ViewId="_loadedViewId" @bind-Layout="_cardLayout" @bind-Labels="_labelDisplay" Arrangement="Arrangement" IsArranged="@(Arrangement is { } shown && _board?.IsArranged(shown.ColumnCount) == true)" />
 </ViewTabs>
 
 @* The window's width says how many columns there are, and so which arrangement is shown: it is asked for at once,

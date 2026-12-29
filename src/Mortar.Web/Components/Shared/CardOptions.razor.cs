@@ -26,6 +26,13 @@ public partial class CardOptions(UserSettingsService settingsService, CardArrang
         (CardLabelDisplay.Dots, IconName.LabelsDots, "Coloured dots")
     ];
 
+    /// <summary>
+    /// The view the page shows, whose own layout is chosen here; without one, the layout of every project,
+    /// which a view with none of its own follows.
+    /// </summary>
+    [Parameter]
+    public int? ViewId { get; set; }
+
     [Parameter]
     public CardLayout Layout { get; set; }
 
@@ -57,7 +64,15 @@ public partial class CardOptions(UserSettingsService settingsService, CardArrang
 
     private async Task SetLayoutAsync(CardLayout layout)
     {
-        await settingsService.SetCardLayoutAsync(layout);
+        if (ViewId is { } viewId)
+        {
+            await settingsService.SetViewCardLayoutAsync(viewId, layout);
+        }
+        else
+        {
+            await settingsService.SetCardLayoutAsync(layout);
+        }
+
         await LayoutChanged.InvokeAsync(layout);
     }
 
