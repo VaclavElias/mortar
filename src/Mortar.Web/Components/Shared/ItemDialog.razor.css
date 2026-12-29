@@ -1,5 +1,12 @@
 /* The tick stands in the middle of the title's first line, which is as high as Bootstrap's control, and
-   Bootstrap has no class for that height. The star and the close button are that high themselves. */
+   Bootstrap has no class for that height. */
 .first-line {
     min-height: var(--bs-btn-input-min-height);
+}
+
+/* The box of the notes grows with them (grows), from nine lines to most of the screen's height, and scrolls
+   after that, so the projects and the labels below stay near. Bootstrap has no sizes in lines or of the screen. */
+.notes-box {
+    min-height: calc(9lh + 1rem);
+    max-height: 60vh;
 }

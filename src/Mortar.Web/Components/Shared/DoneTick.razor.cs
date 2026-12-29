@@ -35,6 +35,12 @@ public partial class DoneTick(ItemService itemService) : CancellableComponent
     public string? DataKey { get; set; }
 
     /// <summary>
+    /// The classes that show the box or leave it out, as on a narrow screen in a list's row.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
     /// Raised with the service's answer, whatever it is.
     /// </summary>
     [Parameter]

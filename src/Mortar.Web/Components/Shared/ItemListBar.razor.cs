@@ -81,6 +81,14 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
         Say(result);
     }
 
+    private async Task SetStarredAsync(bool isStarred)
+    {
+        var result = await itemService.SetStarredAsync(Ids(), isStarred);
+
+        await OnItemsChanged.InvokeAsync();
+        Say(result);
+    }
+
     // Archived rows leave the list, or come back to theirs, so nothing stays selected.
     private async Task SetArchivedAsync(bool isArchived)
     {

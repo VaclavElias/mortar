@@ -14,8 +14,9 @@
                 <Icon Name="IconName.Menu" Size="20" />
             </button>
 
-            <a class="app-brand d-flex align-items-center gap-3 fs-lg fw-semibold fg-body text-decoration-none" href="inbox">
-                <img class="d-none md:d-block" src="@Assets["favicon.svg"]" width="22" height="22" alt="" /> Mortar
+            @* On a narrow screen the brand is its mark alone, so the search box has the room of the word. *@
+            <a class="app-brand d-flex align-items-center gap-3 fs-lg fw-semibold fg-body text-decoration-none" href="inbox" aria-label="Mortar">
+                <img src="@Assets["favicon.svg"]" width="22" height="22" alt="" /> <span class="d-none md:d-inline">Mortar</span>
                 <SeasonArt Placement="SeasonArtPlacement.Header" />
             </a>
 

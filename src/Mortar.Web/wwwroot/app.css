@@ -38,6 +38,56 @@ h1:focus {
     cursor: pointer;
 }
 
+/* A box as high as its text, the title and the notes of an item's dialog: it grows as the text does and needs no
+   handle to be pulled. Bootstrap has no class for it. Where the browser does not know field-sizing,
+   wwwroot/boxes.js sets the height. */
+textarea.grows {
+    field-sizing: content;
+    resize: none;
+}
+
+/* The title of a list's row and of a card's item (row-title). From md up it is one line, cut, beside what else
+   the row shows; Bootstrap's text-truncate has no breakpoint. On a narrow screen it is all there, on as many
+   lines as it takes and a little larger, the row is aligned at its top (align-items-start), and what stands
+   beside the title keeps to its first line: --row-line is the height of the row's buttons, which the density
+   changes, the box is in the middle of that, and so is whatever has row-first-line. */
+.row-title {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+    .row-title {
+        padding-block: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .item-row {
+        --row-line: var(--density-button, var(--bs-btn-input-min-height));
+    }
+
+    .card-item {
+        --row-line: var(--density-button, var(--bs-btn-input-sm-min-height));
+    }
+
+    .row-title {
+        padding-block: calc((var(--row-line) - 1lh) / 2);
+        font-size: 1.0625rem;
+    }
+
+    :is(.item-row, .card-item) > .check {
+        margin-block: calc((var(--row-line) - var(--bs-check-size)) / 2);
+    }
+
+    .row-first-line {
+        align-items: center;
+        min-height: var(--row-line);
+    }
+}
+
 /* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
    nothing for the roomy rows Mortar starts with. A row of a list is item-row, an item of a card card-item in
    its card-items. The text keeps its size, with its lines closer in the tightest rows alone; the room around it,

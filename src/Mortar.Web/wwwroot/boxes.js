@@ -14,36 +14,34 @@ window.addEventListener('submit', event => {
     box.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-// The title in an item's dialog is text until it is pressed, and then its box, the element after it (TitleBox).
-// The box comes here with the caret where the click was. Drawn by the server's answer it would have the caret
-// at its end, and a phone may not bring up its keyboard for a focus that no tap gave.
-document.addEventListener('click', event => {
-    if (!(event.target instanceof Element)) return;
+// A box that grows with its text (the class grows, in app.css) does so by itself where the browser knows
+// field-sizing. Where it does not, the height is set here: as the box comes to the page, as it gets the focus
+// and as it is typed in. A box that is not shown yet has no height to measure, and is left for the focus.
+if (!CSS.supports('field-sizing', 'content')) {
+    const fit = box => {
+        box.style.height = 'auto';
 
-    const text = event.target.closest('[data-title-text]');
+        if (box.scrollHeight === 0) return;
 
-    if (!text) return;
+        box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    };
 
-    const box = text.nextElementSibling;
-    const selection = getSelection();
-    const isInText = selection.isCollapsed && selection.anchorNode?.nodeType === Node.TEXT_NODE && text.contains(selection.anchorNode);
-    const caret = isInText ? selection.anchorOffset : box.value.length;
+    const fitTarget = event => {
+        if (event.target instanceof HTMLTextAreaElement && event.target.matches('.grows')) fit(event.target);
+    };
 
-    text.classList.add('d-none');
-    box.classList.remove('d-none');
+    document.addEventListener('input', fitTarget);
+    document.addEventListener('focusin', fitTarget);
 
-    // The caret is set before the focus: a box that gets the focus shows where its caret is, and not again
-    // for a caret that is moved afterwards, so a long title would show its end.
-    box.setSelectionRange(caret, caret);
-    box.focus();
-});
+    new MutationObserver(records => {
+        for (const record of records) {
+            for (const node of record.addedNodes) {
+                if (!(node instanceof Element)) continue;
 
-// Enter and the space bar press the text as they press a button, and the dialog does not scroll for the space bar.
-document.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+                if (node.matches('textarea.grows')) fit(node);
 
-    if (!(event.target instanceof Element) || !event.target.matches('[data-title-text]')) return;
-
-    event.preventDefault();
-    event.target.click();
-});
+                node.querySelectorAll('textarea.grows').forEach(fit);
+            }
+        }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+}

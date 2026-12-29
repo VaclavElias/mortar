@@ -1,12 +1,7 @@
-/* The title as text is Bootstrap's control without its box, so that the text stands where the box will put it:
-   Bootstrap's plain-text control has no padding at its sides, and the text would move as the box comes. Under
-   the pointer the border shows, which says that a click gives the box. */
+/* The title as text is Bootstrap's control without its box, so that the text stands where a box would put it:
+   Bootstrap's plain-text control has no padding at its sides. */
 .title-text {
     --bs-control-bg: transparent;
     --bs-control-border-color: transparent;
     --bs-control-box-shadow: none;
-}
-
-.title-text[role=button]:hover {
-    --bs-control-border-color: var(--bs-border-color);
 }

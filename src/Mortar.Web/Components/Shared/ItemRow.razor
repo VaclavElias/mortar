@@ -15,24 +15,30 @@
 @* A row takes a label dragged from the chips above the list or from the sidebar: dragover must be cancelled in the browser
    for a drop to be allowed, and the drop too, since a sidebar label is a link and Firefox would open it.
    The square box selects the row and the round one marks the item done. A data-key is the letter that presses
-   the control while the row has the focus (shortcuts.js). *@
-<li class="item-row list-group-item d-flex align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
+   the control while the row has the focus (shortcuts.js).
+   On a narrow screen the row is the box that selects it, the title, all of it on as many lines as it takes
+   (row-title, in wwwroot/app.css), and the star at its end: two boxes side by side would be taken for one
+   another, so done and archived are said to the selected rows, in the bar above, and the rest is in the item's dialog. *@
+<li class="item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-0 @(IsLit ? "bg-subtle-primary" : "")" ondragover="event.preventDefault();" @ondragenter="OnDragEnter" @ondrop="OnDrop" @ondrop:preventDefault="true">
     <input type="checkbox" class="check" checked="@IsSelected" aria-label="Select: @Item.Title" data-key="x" @onchange="OnSelect" />
 
-    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" OnTicked="OnTicked" />
+    <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="canEdit" Label="@($"Done: {Item.Title}")" DataKey="d" Class="d-none md:d-inline-block" OnTicked="OnTicked" />
 
-    <StarButton ItemId="Item.Id" IsStarred="Item.IsStarred" Label="@($"Star: {Item.Title}")" DataKey="s" OnStarred="OnChanged" />
+    @* The star is before the title where there is room and after it on a narrow screen, as the row's last thing. *@
+    <div class="d-flex order-last md:order-0">
+        <StarButton ItemId="Item.Id" IsStarred="Item.IsStarred" Label="@($"Star: {Item.Title}")" DataKey="s" OnStarred="OnChanged" />
+    </div>
 
     @* The title opens the item, and copies it when Ctrl is held. A button with nothing of a button's look: Bootstrap has no class for that as a whole.
        Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;
        on a narrow screen an icon after the button says that there are notes. *@
-    <div class="d-flex align-items-center gap-2 flex-fill min-w-0">
-        <button type="button" class="opens-item min-w-0 p-0 border-0 bg-transparent text-start text-truncate fg-body" title="Open, or Ctrl+Click to copy" data-key="o" @onclick="OpenOrCopyAsync">
+    <div class="d-flex align-items-start md:align-items-center gap-2 flex-fill min-w-0">
+        <button type="button" class="opens-item row-title min-w-0 px-0 border-0 bg-transparent text-start fg-body" title="Open, or Ctrl+Click to copy" data-key="o" @onclick="OpenOrCopyAsync">
             <span class="@(Item.IsDone ? "text-decoration-line-through fg-3" : "")">@Item.Title</span>
             <NotesHint Body="@Item.Body" IsSnippet="true" Class="d-none md:d-inline" />
         </button>
 
-        <NotesHint Body="@Item.Body" Class="md:d-none" OnClick="OnOpen" />
+        <NotesHint Body="@Item.Body" Class="row-first-line md:d-none" OnClick="OnOpen" />
     </div>
 
     @foreach (var label in Item.Labels)
@@ -46,8 +52,7 @@
         <a class="chip theme-secondary d-none md:d-inline-flex" href="@($"projects/{project.Id}")" @key="@($"project-{project.Id}")">@project.Name</a>
     }
 
-    @* On a narrow screen the row keeps its ticks, star, title and archive button: the date and the two menus are in the item's dialog.
-       The tip says which day the date is, and its year. *@
+    @* The tip says which day the date is, and its year. *@
     <time class="fs-sm fg-3 text-nowrap d-none md:d-inline" datetime="@day.ToString("o")" title="@(archivedAt is null ? "Added" : "Archived") @day.ToString("d MMM yyyy")">@day.ToString("d MMM")</time>
 
     @if (places.Count > 0)
@@ -88,7 +93,7 @@
         </div>
     }
 
-    <button type="button" class="btn-text theme-secondary btn-icon" aria-label="@(Item.IsArchived ? "Move out of the archive" : "Archive"): @Item.Title" title="@(Item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!canEdit)" data-key="e" @onclick="ToggleArchivedAsync">
+    <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" aria-label="@(Item.IsArchived ? "Move out of the archive" : "Archive"): @Item.Title" title="@(Item.IsArchived ? "Move out of the archive" : "Archive")" disabled="@(!canEdit)" data-key="e" @onclick="ToggleArchivedAsync">
         <Icon Name="@(Item.IsArchived ? IconName.Inbox : IconName.Archive)" />
     </button>
 </li>

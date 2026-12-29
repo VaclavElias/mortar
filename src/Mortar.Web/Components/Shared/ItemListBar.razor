@@ -18,6 +18,7 @@
     {
         var areAllDone = selected.All(item => item.IsDone);
         var areAllArchived = selected.All(item => item.IsArchived);
+        var areAllStarred = selected.All(item => item.IsStarred);
 
         // What the user may only look at can be selected, to copy it. With nothing else selected there is nothing
         // to change, and a project is offered only when it can hold one of the selected rows.
@@ -28,6 +29,10 @@
 
         <button type="button" class="btn-subtle theme-secondary btn-sm" disabled="@(!canChange)" data-key="d" @onclick="() => SetDoneAsync(!areAllDone)">
             <Icon Name="IconName.Check" /> @(areAllDone ? "Not done" : "Done")
+        </button>
+        @* A star is each user's own, so what the user may only look at gets it too. *@
+        <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="() => SetStarredAsync(!areAllStarred)">
+            <Icon Name="IconName.Star" /> @(areAllStarred ? "Unstar" : "Star")
         </button>
         <button type="button" class="btn-subtle theme-secondary btn-sm" disabled="@(!canChange)" data-key="e" @onclick="() => SetArchivedAsync(!areAllArchived)">
             <Icon Name="@(areAllArchived ? IconName.Inbox : IconName.Archive)" /> @(areAllArchived ? "Move out of the archive" : "Archive")

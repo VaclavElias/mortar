@@ -25,6 +25,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ItemService.SetDoneAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync(seed.InboxItemId, true, token),
         ["ItemService.SetDoneAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token),
         ["ItemService.SetStarredAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetStarredAsync(seed.InboxItemId, true, token),
+        ["ItemService.SetStarredAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetStarredAsync([seed.InboxItemId, seed.GardenItemId], true, token),
         ["ItemService.SetArchivedAsync(Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync(seed.InboxItemId, true, token),
         ["ItemService.SetArchivedAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token),
         ["ItemService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().DeleteAsync(seed.InboxItemId, token),
@@ -159,6 +160,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         (await placementService.SetLabelAsync(seed.GardenItemId, seed.LabelId, true, token)).Should().Be(ChangeOutcome.ReadOnly);
         (await placementService.AddLabelByNameAsync(seed.GardenItemId, "autumn", Colour.Plane, seed.GardenId, token)).Should().Be(ChangeOutcome.ReadOnly);
         (await itemService.SetDoneAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
+        (await itemService.SetStarredAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
         (await itemService.SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));
         (await itemService.DeleteAsync(seed.InboxItemId, token)).Should().Be(ChangeOutcome.ReadOnly);
         (await itemService.DeleteAsync([seed.InboxItemId, seed.GardenItemId], token)).Should().Be(new ItemsChangeResult(ChangeOutcome.ReadOnly));

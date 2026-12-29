@@ -1,5 +1,6 @@
 @* One item on a card: its tick, its title, which opens it and copies it when Ctrl is held, the labels the card's own
-   project put on it and its archive button. It is dragged to another card from here, and takes a label dragged from
+   project put on it and its archive button. On a narrow screen the title is all there, on as many lines as it
+   takes, and the rest keeps to its first line (row-title, in wwwroot/app.css). It is dragged to another card from here, and takes a label dragged from
    the sidebar, of this card's project: the drop is cancelled in the browser too, since what is dragged is a link and
    Firefox would open it. The item is the board's, one for every card that shows it, so its tick and its title are
    the same on each. *@
@@ -11,18 +12,18 @@
     @* A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys. *@
     RenderFragment title =
         @<text>
-            <span role="button" tabindex="0" class="opens-item min-w-0 text-truncate @(Item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open, or Ctrl+Click to copy" @onclick="OpenOrCopyAsync" @onkeydown="OpenOnKeyAsync">@Item.Title</span>
-            <NotesHint Body="@Item.Body" OnClick="() => OnOpen.InvokeAsync(Item.Id)" />
+            <span role="button" tabindex="0" class="opens-item row-title min-w-0 @(Item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open, or Ctrl+Click to copy" @onclick="OpenOrCopyAsync" @onkeydown="OpenOnKeyAsync">@Item.Title</span>
+            <NotesHint Body="@Item.Body" Class="row-first-line" OnClick="() => OnOpen.InvokeAsync(Item.Id)" />
         </text>;
 }
 
-<li class="card-item d-flex align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="() => labelDrag.DropAsync(Item.Id, Card.ProjectId)" @ondrop:preventDefault="true">
+<li class="card-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="() => labelDrag.DropAsync(Item.Id, Card.ProjectId)" @ondrop:preventDefault="true">
     <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="Item.CanChange" Label="@($"Done: {Item.Title}")" OnTicked="OnTicked" />
 
     @if (areLabelsBelow)
     {
-        <div class="vstack gap-1 min-w-0 py-1">
-            <div class="d-flex align-items-center gap-2 min-w-0">
+        <div class="vstack gap-1 min-w-0 pb-1 md:py-1">
+            <div class="d-flex align-items-start md:align-items-center gap-2 min-w-0">
                 @title
             </div>
 

@@ -12,9 +12,11 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **A layout for each card view waits on your review**, version 0.3.3.0, with no script. The Layout menu of the cards page sets the layout of the view that is shown, which keeps it whatever the other views show; with every project it sets the layout of all, which a view with none of its own follows. It is a list in the user's settings (`UserSettings.ViewCardLayouts`, read with `CardLayoutOf`), as you chose, so the column stays as it is. The layout of a deleted view stays in the list until a layout is next chosen for a view, and is in nobody's way.
-    - **Validated**: the build has no warnings and 485 tests pass, among them settings stored before the list existed. In a browser, on a build of my own with a throwaway database, which is dropped again: a view kept its own layout while another followed that of all.
-    - **Not checked**: with cards in the views, since the made-up views were empty, so the menu's choice was read and not the columns; another window open on the same view, which shows a changed layout once it loads again, as before.
+- ⏸ **The item's dialog and the narrow screen wait on your review**, version 0.3.4.0, with no script.
+    - **The dialog** has Bootstrap's header, "Edit item" with the star and the close button, and the dialog of a new item has the same, "New item", with its title's box below; the tick and the title are below, the title across the dialog in a box as high as its text (`field-sizing`), and the notes' box grows too, from nine lines to six tenths of the screen. Delete stands alone at the start of the bottom row, and the dates are the last line above it.
+    - **A narrow screen**, below `md`: the top bar shows Mortar's mark without the word; a card's item and a list's row show the whole title, on as many lines as it takes, at 17px, with the rest at its first line; a list's row is its selection box, its title and its star, and Star is in the bar of the selection, on every width.
+    - **Validated**: the build has no warnings and 488 tests pass, starring several at once among them. In a browser, on a build of my own with a throwaway database, which is dropped again, at a phone's width and a desktop's: the cards, the inbox, the bar's Star and the dialog, with the notes growing to their limit and a pasted line break in the title becoming a space.
+    - **Not checked**: Firefox, where `boxes.js` sets the height of a growing box if the browser does not know `field-sizing`, and that code was not run; the dark mode; a real phone; the densities on a narrow screen; labels beside a long title on a card.
 
 ## 1. Roadmap
 

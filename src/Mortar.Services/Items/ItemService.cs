@@ -145,6 +145,49 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
+    /// Stars several items for the signed-in user, or takes that user's stars off, at once, and says how many it
+    /// changed and how many it passed over: those that are so already and those the user does not see.
+    /// </summary>
+    public async Task<ItemsChangeResult> SetStarredAsync(IReadOnlyCollection<int> itemIds, bool isStarred, CancellationToken token = default)
+    {
+        if (currentUser.GetIdForWriting() is not { } userId) return new ItemsChangeResult(ChangeOutcome.ReadOnly);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var ids = itemIds.Distinct().ToList();
+        int changed;
+
+        if (isStarred)
+        {
+            var unstarred = await context.Items
+                .VisibleTo(userId)
+                .Where(item => ids.Contains(item.Id) && !item.Stars.Any(star => star.UserId == userId))
+                .Select(item => item.Id)
+                .ToListAsync(token);
+            context.ItemStars.AddRange(unstarred.Select(itemId => new ItemStar { ItemId = itemId, UserId = userId }));
+
+            try
+            {
+                changed = await context.SaveChangesAsync(token);
+            }
+            catch (DbUpdateException)
+            {
+                // One of them was starred in another window at the same moment, or went: none is starred by
+                // this call, and the next press stars what is left.
+                return ItemsChangeResult.Of(0, ids.Count);
+            }
+        }
+        else
+        {
+            changed = await context.ItemStars.Where(star => star.UserId == userId && ids.Contains(star.ItemId)).ExecuteDeleteAsync(token);
+        }
+
+        if (changed > 0) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = ids });
+
+        return ItemsChangeResult.Of(changed, ids.Count - changed);
+    }
+
+    /// <summary>
     /// Archives an item, or moves it out of the archive. A page asks this for one item and does not write
     /// <c>[item.Id]</c> for the method below: the compiler makes a type for that in the page's assembly, outside
     /// every namespace, which NDepend reports as a cycle of namespaces (ND1401).

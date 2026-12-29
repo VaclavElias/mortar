@@ -1,5 +1,5 @@
 @* A new item from any page: its title and where it goes, the inbox or one project. On a project's page that
-   project is chosen already. Enter adds the item and closes the dialog; the pages hear of it as DataChange.ItemCaptured.
+   project is chosen already. The header is Bootstrap's, as the item's dialog has it, and the title's box is below it, across the dialog. Enter adds the item and closes the dialog; the pages hear of it as DataChange.ItemCaptured.
    The dialog is ModalDialog, the browser's own modal one, so Escape closes it. It holds no DemoRefusal: the
    button that opens it is disabled for a read-only user. *@
 @inherits CancellableComponent
@@ -7,7 +7,7 @@
     @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
     <form class="d-contents" @onsubmit="AddAsync">
         <div class="dialog-header gap-3">
-            <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="New item" aria-label="Title" maxlength="@Item.TitleMaxLength" autofocus @bind="_text" @bind:event="oninput" />
+            <h1 class="dialog-title me-auto">New item</h1>
 
             <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
@@ -15,6 +15,7 @@
         </div>
 
         <div class="dialog-body vstack gap-2">
+            <input type="text" class="form-control fw-semibold" placeholder="Title" aria-label="Title" maxlength="@Item.TitleMaxLength" autofocus @bind="_text" @bind:event="oninput" />
             <CaptureHint Text="@_text" Class="mb-3" />
 
             <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Goes to</h2>

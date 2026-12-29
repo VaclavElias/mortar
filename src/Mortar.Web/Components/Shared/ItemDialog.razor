@@ -2,34 +2,23 @@
    with the user only to look at is read here and not changed, but for the star, which is each user's own.
    A tick, a star, a project or a label is stored as it is clicked; the title and the notes are stored when the box is left, by "Save",
    which then shows the notes as they read and leaves the dialog open, and when the dialog closes or its page is left. Ctrl+Enter in the notes is "Save",
-   and in the title it is "Done", which stores both and closes the dialog. The title is text, all of it, until it is clicked, and then its box (TitleBox). The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
+   and in the title it is "Done", which stores both and closes the dialog. The header is Bootstrap's: what the dialog is, "Edit item", or "Item" for whoever may only look, the star and the close button.
+   The title is below it, across the dialog, in a box as high as its text (TitleBox), and the box of the notes grows with them too. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
    elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it.
    "Archive" in the bottom row puts the item away and closes the dialog, and on an archived item the same button, "Unarchive", takes it out again.
-   The item's owner deletes it for good with "Delete" there, which asks first, in that row's place. *@
+   The item's owner deletes it for good with "Delete" at the start of that row, which asks first, in the row's place. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
     @if (_item is { } item && _draft is { } draft)
     {
-        @* On a narrow screen the header is two lines: the title and the close button, then the tick and the star.
-           The order classes put the first two in front and the empty block after them breaks the line; from md up
-           everything is one row in the order written here. The row is aligned at its top, so beside a title of
-           several lines the tick, the star and the close button stand at its first line. *@
-        <div class="dialog-header align-items-start flex-wrap md:flex-nowrap gap-3">
-            @* The item is read again after a tick, in its turn, so the box shows what is stored. *@
-            <div class="first-line d-flex align-items-center">
-                <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
-            </div>
-
-            @* The title takes what its row has left, from nothing (col): a long title's own width would take a line
-               for itself on a narrow screen, and the close button would go below it. *@
-            <TitleBox Text="draft.Title" CanEdit="CanEdit" Class="col min-w-0 order-first md:order-0" OnLeft="SaveTextAsync" />
+        <div class="dialog-header gap-3">
+            <h1 class="dialog-title me-auto">@(CanEdit ? "Edit item" : "Item")</h1>
 
             <StarButton ItemId="item.Id" IsStarred="item.IsStarred" OnStarred="ReloadItemAsync" />
 
-            <button type="button" class="btn-text theme-secondary btn-icon order-first md:order-0" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
             </button>
-            <div class="w-100 order-first md:d-none"></div>
         </div>
 
         <div class="dialog-body vstack gap-6">
@@ -46,6 +35,16 @@
                     }
                 </div>
             }
+
+            @* The row is aligned at its top, so beside a title of several lines the tick stands at its first line.
+               The item is read again after a tick, in its turn, so the box shows what is stored. *@
+            <div class="d-flex align-items-start gap-3">
+                <div class="first-line d-flex align-items-center">
+                    <DoneTick ItemId="item.Id" IsDone="item.IsDone" CanChange="CanEdit" OnTicked="ReloadItemAsync" />
+                </div>
+
+                <TitleBox Text="draft.Title" CanEdit="CanEdit" Class="col min-w-0" OnLeft="SaveTextAsync" />
+            </div>
 
             @if (draft.Title.Conflicting is not null)
             {
@@ -89,7 +88,7 @@
                 {
                     @* Ctrl+Enter, or Cmd+Enter, presses the button above, "Save" or "Preview". The browser does it by name: a handler
                        of Blazor's would be told of every key typed, and cannot keep one key alone from writing a line break. *@
-                    <textarea class="form-control" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="draft.Body.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
+                    <textarea class="form-control grows notes-box" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="draft.Body.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
                 }
             </section>
 
@@ -138,9 +137,11 @@
                     </div>
                 </section>
             }
+
+            <p class="mb-0 fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")@(item.DoneAt is { } doneAt ? $", done {doneAt:d MMM yyyy}" : "")@(item.ArchivedAt is { } archivedAt ? $", archived {archivedAt:d MMM yyyy}" : "")</p>
         </div>
 
-        <div class="dialog-footer justify-content-between">
+        <div class="dialog-footer">
             @if (_isAskingDelete)
             {
                 var holders = item.Projects.Where(project => !project.IsInbox).Select(project => project.Name).ToList();
@@ -151,15 +152,13 @@
             }
             else
             {
-                <span class="fs-sm fg-3">Added @(item.AddedBy is { } name ? $"by {name} on " : "")@item.CreatedAt.ToString("d MMM yyyy"), changed @item.UpdatedAt.ToString("d MMM yyyy")@(item.DoneAt is { } doneAt ? $", done {doneAt:d MMM yyyy}" : "")@(item.ArchivedAt is { } archivedAt ? $", archived {archivedAt:d MMM yyyy}" : "")</span>
+                @* What cannot be undone stands by itself at the start of the row, away from the two ways of closing at its end. *@
+                @if (item.CanDelete)
+                {
+                    <button type="button" class="btn-text theme-danger" title="Delete this item for good" @onclick="() => _isAskingDelete = true">Delete</button>
+                }
 
-                @* The buttons keep to the end of the row, also on a narrow screen, where they stand under the dates. *@
                 <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 ms-auto">
-                    @if (item.CanDelete)
-                    {
-                        <button type="button" class="btn-text theme-danger" title="Delete this item for good" @onclick="() => _isAskingDelete = true">Delete</button>
-                    }
-
                     @* Archiving is a way of closing: the item is put away, or taken out again, and the dialog goes.
                        "Unarchive" is short for what the lists call "Move out of the archive", which this row has no room for. *@
                     @if (CanEdit)

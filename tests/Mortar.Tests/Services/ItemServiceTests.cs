@@ -205,6 +205,36 @@ public class ItemServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task SeveralItems_AreStarredAtOnce_AndWhatIsSoAlreadyOrIsNotThereIsPassedOver()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+        var itemQueries = services.GetRequiredService<ItemQueries>();
+        var first = await itemService.CaptureAsync("First", token);
+        var second = await itemService.CaptureAsync("Second", token);
+        var third = await itemService.CaptureAsync("Third", token);
+        await itemService.SetStarredAsync(first.Id, true, token);
+        var announced = new List<ChangeNotice>();
+        services.GetRequiredService<ChangeNotifier>().Changed += announced.Add;
+
+        var given = await itemService.SetStarredAsync([first.Id, second.Id, third.Id, int.MaxValue], true, token);
+
+        given.Should().Be(ItemsChangeResult.Of(2, 2));
+        (await itemQueries.GetStarredAsync(token)).Select(item => item.Id).Should().BeEquivalentTo([first.Id, second.Id, third.Id]);
+        announced.Should().ContainSingle().Which.Kind.Should().Be(DataChange.Items);
+
+        // A second press changes nothing and says nothing.
+        (await itemService.SetStarredAsync([first.Id, second.Id], true, token)).Changed.Should().Be(0);
+        announced.Should().ContainSingle();
+
+        var taken = await itemService.SetStarredAsync([first.Id, second.Id], false, token);
+
+        taken.Should().Be(ItemsChangeResult.Of(2, 0));
+        (await itemQueries.GetStarredAsync(token)).Should().ContainSingle().Which.Id.Should().Be(third.Id);
+    }
+
+    [Fact]
     public async Task AnArchivedItem_LeavesTheInboxAndTheStarredList_AndComesBack()
     {
         var token = TestContext.Current.CancellationToken;

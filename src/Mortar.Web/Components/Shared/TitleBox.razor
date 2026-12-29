@@ -1,19 +1,12 @@
-@* The title in an item's dialog (ItemDialog). It is text first, all of it, on as many lines as it takes, where a box
-   shows one line of a long title and the rest only by scrolling. For whoever may change the item the text is pressed
-   like a button, and then the box is there in its place for as long as the dialog is open, so that what is below
-   moves once and not again. wwwroot/boxes.js brings the box at once, with the caret where the click was; the click
-   that reaches this component keeps it so when the dialog is drawn again. A title that is edited and not stored as
-   the dialog opens is in the box from the start. A key typed in the box draws this component again and not the
-   dialog, which is told when the box is left. *@
-@if (CanEdit || _isBox)
+@* The title in an item's dialog (ItemDialog): a box as high as its text, on as many lines as the title takes
+   (the class grows, in wwwroot/app.css), where a box of one line shows the start of a long title and the rest
+   only by scrolling. A title is one line of text all the same: Enter writes no line break, and one that is
+   pasted becomes a space. For whoever may not change the item the title is text. A key typed in the box draws
+   this component again and not the dialog, which is told when the box is left. *@
+@if (CanEdit)
 {
-    @if (!_isBox)
-    {
-        <div class="form-control title-text fw-semibold text-break @Class" data-title-text role="button" tabindex="0" title="Edit the title" @onclick="() => _isBox = true">@Text.Current</div>
-    }
-
     @* Ctrl+Enter, or Cmd+Enter, presses "Done", by name as in the notes: what is typed is stored as the dialog closes. *@
-    <input type="text" class="form-control fw-semibold @Class @(_isBox ? null : "d-none")" aria-label="Title" maxlength="@Item.TitleMaxLength" readonly="@(!CanEdit)" @bind="Text.Current" @bind:event="oninput" @onblur="OnLeft" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('dialog').querySelector('[data-closes-item]')?.click(); }" />
+    <textarea class="form-control grows fw-semibold @Class" rows="1" aria-label="Title" maxlength="@Item.TitleMaxLength" @bind:get="Text.Current" @bind:set="SetTitle" @bind:event="oninput" @onblur="OnLeft" onkeydown="if (event.key === 'Enter') { event.preventDefault(); if ((event.ctrlKey || event.metaKey) && !event.repeat) this.closest('dialog').querySelector('[data-closes-item]')?.click(); }"></textarea>
 }
 else
 {
@@ -21,8 +14,6 @@ else
 }
 
 @code {
-    private bool _isBox;
-
     /// <summary>
     /// The title of the dialog's draft.
     /// </summary>
@@ -30,7 +21,7 @@ else
     public required DraftText Text { get; set; }
 
     /// <summary>
-    /// Whether the user may change the item: for anybody else the title stays text.
+    /// Whether the user may change the item: for anybody else the title is text.
     /// </summary>
     [Parameter]
     public bool CanEdit { get; set; }
@@ -47,5 +38,5 @@ else
     [Parameter]
     public EventCallback OnLeft { get; set; }
 
-    protected override void OnInitialized() => _isBox = Text.IsEdited;
+    private void SetTitle(string? title) => Text.Current = (title ?? "").ReplaceLineEndings(" ");
 }
