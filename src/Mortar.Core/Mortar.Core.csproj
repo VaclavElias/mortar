@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
   </ItemGroup>
 
   <!-- The services reach the internal half of what they share with a page, such as ChangeNotifier.Notify,
