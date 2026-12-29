@@ -3,6 +3,8 @@
     --app-bar-height: 3.5rem;
     --app-sidebar-width: 16rem;
     --app-footer-height: 1.5rem;
+    /* The menu button with the gap after it, which the brand gives up from lg up. */
+    --app-menu-button-width: 3.25rem;
 }
 
 /* A season's trees need a taller strip than the text alone. They scale down with a narrow screen. */
@@ -19,9 +21,10 @@ html[data-season] .app-shell {
 }
 
 @media (min-width: 1024px) {
+    /* The brand ends where the sidebar does, so the search box starts with the page: the menu button and the
+       gap after it are taken off its width. */
     .app-brand {
-        width: calc(var(--app-sidebar-width) - 1rem);
-        padding-inline-start: 0.75rem;
+        width: calc(var(--app-sidebar-width) - 1rem - var(--app-menu-button-width));
     }
 
     .app-sidebar {
@@ -34,6 +37,17 @@ html[data-season] .app-shell {
 
     .app-main {
         border-radius: 1rem;
+    }
+
+    /* The sidebar taken out of the page (wwwroot/sidebar.js): it keeps no room, and the page has the margin at
+       its start that it has at its end. The drawer the sidebar is then opens over the page, in the top layer. */
+    html[data-sidebar="hidden"] .app-sidebar {
+        width: 0;
+        overflow: visible;
+    }
+
+    html[data-sidebar="hidden"] .app-main {
+        margin-inline-start: 0.75rem;
     }
 }
 

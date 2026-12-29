@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-29.
 
 Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo.
 
@@ -12,7 +12,10 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The return address after sign-in waits on your review**, version 0.3.1.4, with no script. `LocalUrlOrInbox` let through an address with a tab or a line break after its first stroke. A browser drops those from an address, so a crafted sign-in link could lead off the site once the provider had signed the user in. `LocalUrlOrInbox` now asks the framework's own rule, `RedirectHttpResult.IsLocalUrl`, the one `Results.LocalRedirect` applies, which refuses an address with any control character; the site's address alone and one that starts with a tilde go to the inbox too. **Validated**: the build has no warnings and 481 tests pass, none of them of this rule, since the tests do not reach the web project; the rule was run by itself against fifteen addresses, with a tab, a line break and a null character among them, and each ended as it should. **Not checked**: in a browser, and NDepend after the switch.
+- ⏸ **The menu button of the top bar waits on your review**, version 0.3.2.0, with no script. The button is in the bar at every width. From `lg` up it takes the sidebar out of the page, so the page has the whole width; pressed again it opens the sidebar over the page, as the drawer of a narrow screen, and the menu button at the drawer's head, in the same place, puts the sidebar back in the page. A link followed in the drawer, Escape or a click beside it closes the drawer and leaves the sidebar away. That it is away is kept for the browser, in localStorage, and is so before the page paints. Below `lg` the button opens the drawer as before. It is `wwwroot/sidebar.js` with a few rules in `MainLayout.razor.css`, and nothing of it is in a component.
+    - **Validated**: the build has no warnings and 481 tests pass. In a browser, on a build of my own with a throwaway database, which is dropped again: the three states in turn; the sidebar still away after the page is loaded again and after Blazor draws the shell; a link followed in the open drawer; the drawer at a phone's width, with no menu button at its head.
+    - **Not checked**: the dark mode; Firefox; a window made narrower while the drawer is open; NDepend, since no C# changed.
+    - **To decide**: the same for Allotment, once you have tried it here.
 
 ## 1. Roadmap
 
