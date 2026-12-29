@@ -33,6 +33,8 @@ public partial class NewItemDialog(ItemService itemService, ProjectService proje
         }
     }
 
+    private void SetText(string? text) => _text = (text ?? "").ReplaceLineEndings(" ");
+
     // A second Enter while the first is being stored adds nothing.
     private async Task AddAsync()
     {

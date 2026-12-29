@@ -14,22 +14,29 @@
             </button>
         </div>
 
-        <div class="dialog-body vstack gap-2">
-            <input type="text" class="form-control fw-semibold" placeholder="Title" aria-label="Title" maxlength="@Item.TitleMaxLength" autofocus @bind="_text" @bind:event="oninput" />
-            <CaptureHint Text="@_text" Class="mb-3" />
-
-            <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Goes to</h2>
-
-            <div class="d-flex flex-wrap gap-2">
-                <ChoiceChip IsChosen="_projectId is null" OnClick="() => _projectId = null">Inbox</ChoiceChip>
-
-                @foreach (var project in _projects)
-                {
-                    var isChosen = _projectId == project.Id;
-
-                    <ChoiceChip ThemeClass="@(project.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="isChosen" OnClick="() => _projectId = project.Id" @key="project.Id">@project.Name</ChoiceChip>
-                }
+        <div class="dialog-body vstack gap-6">
+            @* The box is as high as its text (grows), as the title's in the item's dialog. It is one line of text all
+               the same: a pasted line break becomes a space, and Enter sends the form, which a box of several
+               lines does not do by itself. *@
+            <div class="vstack gap-2">
+                <textarea class="form-control grows fw-semibold" rows="1" placeholder="Title" aria-label="Title" maxlength="@Item.TitleMaxLength" autofocus @bind:get="_text" @bind:set="SetText" @bind:event="oninput" onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (!event.repeat) this.form.requestSubmit(); }"></textarea>
+                <CaptureHint Text="@_text" />
             </div>
+
+            <section class="vstack gap-2">
+                <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Goes to</h2>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <ChoiceChip IsChosen="_projectId is null" OnClick="() => _projectId = null">Inbox</ChoiceChip>
+
+                    @foreach (var project in _projects)
+                    {
+                        var isChosen = _projectId == project.Id;
+
+                        <ChoiceChip ThemeClass="@(project.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="isChosen" OnClick="() => _projectId = project.Id" @key="project.Id">@project.Name</ChoiceChip>
+                    }
+                </div>
+            </section>
         </div>
 
         <div class="dialog-footer">
