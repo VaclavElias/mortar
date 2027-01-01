@@ -45,7 +45,7 @@ public sealed class ExternalSprintQueries(CurrentUser currentUser, IDbContextFac
         {
             var sprints = await source.GetSprintsAsync([.. options.Value.Sprints], token);
 
-            return new(sprints, clock.GetUtcNow().UtcDateTime, null);
+            return new([.. sprints.Select(sprint => sprint.OpenFirst())], clock.GetUtcNow().UtcDateTime, null);
         }
         catch (ExternalSourceException exception)
         {

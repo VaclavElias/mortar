@@ -4,6 +4,7 @@
     var isAdding = AddBoxes.IsOpen(Card.ProjectId);
     var newText = AddBoxes.TextOf(Card.ProjectId);
     var canMove = Place.Arrangement is not null;
+    var showsSprints = !Card.IsInbox && sprintQueries.GetIsLinked(Card.ProjectId);
 }
 
 @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
@@ -66,12 +67,12 @@
                 }
             </ul>
         }
-        else if (!isAdding)
+        else if (!isAdding && !showsSprints)
         {
             <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
         }
 
-        @if (!Card.IsInbox)
+        @if (showsSprints)
         {
             <ExternalSprintList ProjectId="Card.ProjectId" IsOnCard="true" />
         }

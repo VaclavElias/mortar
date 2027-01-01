@@ -29,5 +29,17 @@ public class ExternalItemTests
         new ExternalSprint("Sprint 2", [Item(5, "New")]).HasChildItems.Should().BeFalse();
     }
 
+    [Fact]
+    public void OpenFirst_PutsTheDoneStoriesBelow_AndKeepsTheOrderOtherwise()
+    {
+        var story = Item(3, "Active") with { ChildItems = [Item(4, "Closed"), Item(5, "New")] };
+        var sprint = new ExternalSprint("Sprint 1", [Item(1, "Closed"), Item(2, "New"), story, Item(6, "Done"), Item(7, "New")]);
+
+        var shown = sprint.OpenFirst();
+
+        shown.Items.Select(item => item.Id).Should().Equal(2, 3, 7, 1, 6);
+        shown.Items[1].ChildItems.Select(item => item.Id).Should().Equal(4, 5);
+    }
+
     private static ExternalItem Item(int id, string state) => new() { Id = id, Title = $"Item {id}", State = state, Address = $"https://example.com/{id}" };
 }

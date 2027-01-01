@@ -6,7 +6,7 @@ namespace Mortar.Web.Components.Pages;
 /// One project: its top row (<see cref="ProjectHeader"/>) and its items. The header and the sidebar change the project
 /// through the service, and the page follows what changes there.
 /// </summary>
-public partial class ProjectItems(ProjectService projectService, ItemQueries itemQueries, ViewService viewService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class ProjectItems(ProjectService projectService, ItemQueries itemQueries, ViewService viewService, ExternalSprintQueries sprintQueries, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private ProjectSummary? _project;
     private List<View> _views = [];

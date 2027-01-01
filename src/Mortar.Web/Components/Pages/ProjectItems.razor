@@ -14,9 +14,13 @@ else if (_project is not null)
 
     <ItemList Load="LoadItemsAsync" CanAdd="_project.CanEdit" CanFilter="true" ProjectId="ProjectId" @key="ProjectId">
         <Empty>
-            <EmptyState Icon="IconName.Folder" Title="Nothing in this project yet">
-                <p class="mb-0">Add an item above, or put one here from its projects menu.</p>
-            </EmptyState>
+            @* A project that shows sprints below is not empty to the eye, so it says nothing of being so. *@
+            @if (!sprintQueries.GetIsLinked(ProjectId))
+            {
+                <EmptyState Icon="IconName.Folder" Title="Nothing in this project yet">
+                    <p class="mb-0">Add an item above, or put one here from its projects menu.</p>
+                </EmptyState>
+            }
         </Empty>
     </ItemList>
 

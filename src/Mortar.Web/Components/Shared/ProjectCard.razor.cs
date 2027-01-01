@@ -10,7 +10,7 @@ namespace Mortar.Web.Components.Shared;
 /// here, an item, which it moves into its project, or a card, which takes its place; it hands a tick's answer to
 /// <see cref="OnTicked"/> and keeps what is typed in its add box in <see cref="AddBoxes"/>.
 /// </summary>
-public partial class ProjectCard(ItemService itemService, ItemPlacementService placementService, CardArrangementService arrangementService) : CancellableComponent
+public partial class ProjectCard(ItemService itemService, ItemPlacementService placementService, CardArrangementService arrangementService, ExternalSprintQueries sprintQueries) : CancellableComponent
 {
     // The moves of the card's menu, in its order.
     private static readonly (CardDirection Direction, IconName Icon, string Text)[] _moves =
