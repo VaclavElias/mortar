@@ -21,6 +21,9 @@ public partial class ProjectCard(ItemService itemService, ItemPlacementService p
         (CardDirection.Right, IconName.ArrowRight, "Move right")
     ];
 
+    // The items of this card whose subtasks are shown.
+    private readonly OpenSubtasks _subtasks = new();
+
     private bool _isFocusDue;
     private ElementReference _titleInput;
 

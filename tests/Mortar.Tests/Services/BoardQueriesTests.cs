@@ -27,7 +27,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         board.Cards[0].ItemIds.Should().Equal(loose.Id);
         board.Cards[1].Should().Match<BoardCard>(card => card.ProjectId == house.Id && card.Name == "House" && !card.IsInbox && card.CanEdit);
         board.Cards[1].ItemIds.Should().Equal(kept.Id, finished.Id);
-        board.ItemsOn(board.Cards[1]).Should().Equal(new BoardItem(kept.Id, "Paint the hall", "", false, true), new BoardItem(finished.Id, "Buy the paint", "", true, true));
+        board.ItemsOn(board.Cards[1]).Should().BeEquivalentTo([new BoardItem(kept.Id, "Paint the hall", "", false, true), new BoardItem(finished.Id, "Buy the paint", "", true, true)], options => options.WithStrictOrdering());
         board.Find(archived.Id).Should().BeNull();
     }
 
@@ -94,7 +94,7 @@ public class BoardQueriesTests(DatabaseFixture database) : IClassFixture<Databas
         board.ItemsOn(homeDiyCard).Single().IsDone.Should().BeTrue();
 
         // What the page holds after the tick is what the next load gives.
-        (await queries.GetAsync(null, token)).Find(paint.Id).Should().Be(board.Find(paint.Id));
+        (await queries.GetAsync(null, token)).Find(paint.Id).Should().BeEquivalentTo(board.Find(paint.Id));
     }
 
     [Fact]

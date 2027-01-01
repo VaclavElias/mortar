@@ -10,7 +10,7 @@ namespace Mortar.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(ItemService), typeof(ItemPlacementService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService), typeof(CardArrangementService)];
+    private static readonly Type[] _services = [typeof(ItemService), typeof(ItemPlacementService), typeof(ProjectService), typeof(LabelService), typeof(ViewService), typeof(UserSettingsService), typeof(SharingService), typeof(AccountService), typeof(ItemTransferService), typeof(CardArrangementService), typeof(SubtaskService)];
 
     // The arrangement the seed's user has, of all the cards in two columns, and one the user has not.
     private static readonly ArrangementKey _arranged = new(null, 2);
@@ -30,6 +30,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ItemService.SetArchivedAsync(IReadOnlyCollection`1, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().SetArchivedAsync([seed.InboxItemId, seed.GardenItemId], true, token),
         ["ItemService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().DeleteAsync(seed.InboxItemId, token),
         ["ItemService.DeleteAsync(IReadOnlyCollection`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().DeleteAsync([seed.InboxItemId, seed.GardenItemId], token),
+        ["SubtaskService.AddAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().AddAsync(seed.InboxItemId, "New", token),
+        ["SubtaskService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().DeleteAsync(seed.SubtaskId, token),
         ["ItemPlacementService.AddToProjectAsync(IReadOnlyCollection`1, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().AddToProjectAsync([seed.InboxItemId, seed.GardenItemId], seed.ShedId, token),
         ["ItemPlacementService.SetInProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token),
         ["ItemPlacementService.MoveToProjectAsync(Int32, Int32, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().MoveToProjectAsync(seed.GardenItemId, seed.GardenId, seed.ShedId, token),
@@ -192,7 +194,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         (await services.GetRequiredService<ViewService>().GetViewsAsync(token)).Should().ContainSingle(view => view.Id == seed.ViewId);
     }
 
-    // A user with two projects, an item in the inbox and one in a project, a label of that project and a view of it.
+    // A user with two projects, an item in the inbox and one in a project, which has a subtask, a label of that project and a view of it.
     // A friend is a viewer of the first project, which has an invitation too, and shares one project of their own
     // with the user and holds an invitation to another. In two columns the user put the shed's card above the
     // garden's, at the top of the second column, so it can still go left and to that column's end.
@@ -209,6 +211,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var shed = await projectService.CreateAsync("Shed", token);
         var inboxItem = await itemService.CaptureAsync("Sort the post", token);
         var gardenItem = await itemService.CaptureAsync("Plant bulbs", garden.Id, token);
+        var subtask = await services.GetRequiredService<SubtaskService>().AddAsync(gardenItem.Id, "Buy the bulbs", token);
         var label = await services.GetRequiredService<LabelService>().CreateAsync(garden.Id, "autumn", Colour.Plane, token);
         var view = await viewService.CreateAsync("Outside", token);
         await viewService.SetProjectAsync(view.Id, garden.Id, true, token);
@@ -229,7 +232,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         var invitationId = await context.ProjectInvitations.Where(invitation => invitation.ProjectId == garden.Id).Select(invitation => invitation.Id).SingleAsync(token);
 
-        return new Seed(user, garden.Id, shed.Id, inboxItem.Id, gardenItem.Id, label.Id, view.Id, friend.Id, invitationId, friendToken, allotment.Id);
+        return new Seed(user, garden.Id, shed.Id, inboxItem.Id, gardenItem.Id, label.Id, view.Id, friend.Id, invitationId, friendToken, allotment.Id, subtask!.Id);
     }
 
     // Everything the user owns, with who the user shares with, as text: two snapshots are equal only when no row of theirs differs.
@@ -281,5 +284,5 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         return snapshot.ToString();
     }
 
-    private sealed record Seed(User User, int GardenId, int ShedId, int InboxItemId, int GardenItemId, int LabelId, int ViewId, int FriendId, int InvitationId, string FriendToken, int SharedId);
+    private sealed record Seed(User User, int GardenId, int ShedId, int InboxItemId, int GardenItemId, int LabelId, int ViewId, int FriendId, int InvitationId, string FriendToken, int SharedId, int SubtaskId);
 }

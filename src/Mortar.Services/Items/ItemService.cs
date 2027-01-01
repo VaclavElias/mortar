@@ -207,8 +207,8 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
             token);
 
     /// <summary>
-    /// Deletes an item for good: it goes from every project that holds it, with its labels there and everybody's
-    /// star. Only the item's owner deletes; an editor of a project that holds it archives it, which can be undone.
+    /// Deletes an item for good: it goes from every project that holds it, with its labels there, everybody's
+    /// star and its subtasks. Only the item's owner deletes; an editor of a project that holds it archives it, which can be undone.
     /// The item need not be archived: a list's bar offers the deletion in the archive, the item's dialog anywhere.
     /// </summary>
     public async Task<ChangeOutcome> DeleteAsync(int itemId, CancellationToken token = default) =>
@@ -224,8 +224,14 @@ public class ItemService(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        // An item's places, the labels on them and its stars go with its row, by the database's keys.
+        // An item's places, the labels on them and its stars go with its row, by the database's keys. Its subtasks
+        // have no such key and go first, in the same transaction, so that an item is not left without them.
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        await context.Items.OwnedBy(userId).Where(item => item.ParentId != null && itemIds.Contains(item.ParentId.Value)).ExecuteDeleteAsync(token);
         var deleted = await context.Items.OwnedBy(userId).Where(item => itemIds.Contains(item.Id)).ExecuteDeleteAsync(token);
+
+        await transaction.CommitAsync(token);
 
         if (deleted > 0) changes.Notify(new ChangeNotice(DataChange.Items) { ItemIds = itemIds });
 

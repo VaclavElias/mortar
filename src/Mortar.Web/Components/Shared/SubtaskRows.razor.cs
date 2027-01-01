@@ -1,0 +1,88 @@
+using Microsoft.JSInterop;
+
+namespace Mortar.Web.Components.Shared;
+
+/// <summary>
+/// The rows of an item's subtasks with their add box, for <see cref="ItemRow"/> and <see cref="CardItem"/>. It
+/// changes a subtask through the services and keeps nothing of what it is handed: the list or the board hears
+/// of the change (<see cref="ChangeNotifier"/>) and reads the item again, with its subtasks.
+/// </summary>
+public partial class SubtaskRows(SubtaskService subtaskService, ItemService itemService) : CancellableComponent
+{
+    private ElementReference _addBox;
+    private string _newText = "";
+    private int? _renamingId;
+    private int? _deletingId;
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
+    [Parameter, EditorRequired]
+    public int ParentId { get; set; }
+
+    /// <summary>
+    /// The item's title, which the add box names for a screen reader.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string ParentTitle { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Subtask> Subtasks { get; set; }
+
+    /// <summary>
+    /// Whether the user may change the item, and so its subtasks; one who may only look gets no box and no buttons.
+    /// </summary>
+    [Parameter]
+    public bool CanChange { get; set; }
+
+    /// <summary>
+    /// Whether the rows stand on a card, where a row is a card's item and there is less room.
+    /// </summary>
+    [Parameter]
+    public bool IsOnCard { get; set; }
+
+    // A row takes the density as a list's row or a card's item does.
+    private string RowClass => IsOnCard
+        ? "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6"
+        : "item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-9 md:ps-12 pe-0";
+
+    // In a list the tick stands under its item's title, which the row's own padding does not reach from md up.
+    private string IndentClass => IsOnCard ? "" : "md:ms-10";
+
+    // An item opened with nothing under it was opened to add a subtask, so its box takes the focus.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Subtasks.Count > 0 || !CanChange || IsReadOnly) return;
+
+        try
+        {
+            await _addBox.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and with it the box to focus.
+        }
+    }
+
+    // The box is left as it is: the browser emptied it as the form was sent, and what is typed by now is the next subtask's.
+    private async Task AddAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newText)) return;
+
+        await subtaskService.AddAsync(ParentId, _newText);
+    }
+
+    private async Task RenameAsync(Subtask subtask, string title)
+    {
+        _renamingId = null;
+
+        await itemService.SaveTextAsync(new ItemTextEdit(subtask.Id, new TextEdit(subtask.Title, title), new TextEdit("", "")));
+    }
+
+    private async Task DeleteAsync(Subtask subtask)
+    {
+        _deletingId = null;
+
+        await subtaskService.DeleteAsync(subtask.Id);
+    }
+}

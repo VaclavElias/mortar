@@ -10,6 +10,9 @@
     // The day the row says: when the item was added, and in the archive when it was archived.
     var archivedAt = ShowsArchivedDay ? Item.ArchivedAt : null;
     var day = archivedAt ?? Item.CreatedAt;
+
+    var isOpen = Open.IsOpen(Item.Id);
+    var subtasksWord = isOpen ? "Hide the subtasks" : "Show the subtasks";
 }
 
 @* A row takes a label dragged from the chips above the list or from the sidebar: dragover must be cancelled in the browser
@@ -29,6 +32,27 @@
         <StarButton ItemId="Item.Id" IsStarred="Item.IsStarred" Label="@($"Star: {Item.Title}")" DataKey="s" OnStarred="OnChanged" />
     </div>
 
+    @* One place before the title is the subtasks': the arrow that shows them, or, on an item that has none, the plus
+       that opens the box to add the first. The plus shows while the pointer is over the row, while something in the
+       row has the focus and while the row is selected (ItemRow.razor.css). The place is kept on every row, so the
+       titles stay in line. *@
+    @if (Item.Subtasks.Count > 0)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Subtasks of: @Item.Title" title="@subtasksWord" @onclick="ToggleSubtasksAsync">
+            <Icon Name="@(isOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+        </button>
+    }
+    else if (canEdit && !Item.IsArchived)
+    {
+        <button type="button" class="adds-subtask btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Add a subtask to: @Item.Title" title="Add a subtask" @onclick="ToggleSubtasksAsync">
+            <Icon Name="IconName.Plus" />
+        </button>
+    }
+    else
+    {
+        <span class="btn-text btn-icon btn-sm invisible" aria-hidden="true"><Icon Name="IconName.Plus" /></span>
+    }
+
     @* The title opens the item, and copies it when Ctrl is held. A button with nothing of a button's look: Bootstrap has no class for that as a whole.
        Where there is room, the first line of the notes follows the title inside the button, and is cut before the title is;
        on a narrow screen an icon after the button says that there are notes. *@
@@ -39,6 +63,12 @@
         </button>
 
         <NotesHint Body="@Item.Body" Class="row-first-line md:d-none" OnClick="OnOpen" />
+
+        @* How many of the subtasks are done, which shows them as the arrow does. *@
+        @if (Item.Subtasks.Count > 0)
+        {
+            <button type="button" class="chip theme-secondary flex-shrink-0" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@subtasksWord" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
+        }
     </div>
 
     @foreach (var label in Item.Labels)
@@ -97,3 +127,8 @@
         <Icon Name="@(Item.IsArchived ? IconName.Inbox : IconName.Archive)" />
     </button>
 </li>
+
+@if (isOpen)
+{
+    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="@(canEdit && !Item.IsArchived)" @key="@($"subtasks-{Item.Id}")" />
+}

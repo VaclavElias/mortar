@@ -56,7 +56,7 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         // The board holds the item once, on the shared card alone, with that project's label and nothing of the private one.
         board.Cards.SelectMany(shown => shown.ItemIds).Should().Equal(item.Id);
-        board.ItemsOn(card).Should().ContainSingle().Which.Should().Be(new BoardItem(item.Id, "Order the paint", "", false, false));
+        board.ItemsOn(card).Should().ContainSingle().Which.Should().BeEquivalentTo(new BoardItem(item.Id, "Order the paint", "", false, false));
         card.LabelsOf(item.Id).Should().Equal(new ItemLabel(open.Id, open.ProjectId, "open-secret", Colour.Sky));
         board.Cards.SelectMany(shown => shown.Labels.Values).SelectMany(labels => labels).Should().NotContain(label => label.Id == secret.Id);
 
@@ -94,8 +94,8 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         // A viewer's tick stores nothing and says nothing of what is stored; the owner's shows on the member's next load.
         refused.Should().Be(new ItemDoneResult(ChangeOutcome.Unavailable, paint.Id));
         ticked.Should().Be(new ItemDoneResult(ChangeOutcome.Saved, paint.Id, true));
-        before.Find(paint.Id).Should().Be(new BoardItem(paint.Id, "Buy white paint", "", false, false));
-        after.Find(paint.Id).Should().Be(new BoardItem(paint.Id, "Buy white paint", "", true, false));
+        before.Find(paint.Id).Should().BeEquivalentTo(new BoardItem(paint.Id, "Buy white paint", "", false, false));
+        after.Find(paint.Id).Should().BeEquivalentTo(new BoardItem(paint.Id, "Buy white paint", "", true, false));
 
         // The owner has the item on two cards; the member on the shared one alone, and no card of the other project.
         (await sharing.Owner.GetRequiredService<BoardQueries>().GetAsync(null, token)).Cards.Where(card => card.ItemIds.Contains(paint.Id)).Select(card => card.ProjectId).Should().Equal(sharing.SharedId, sharing.PrivateId);

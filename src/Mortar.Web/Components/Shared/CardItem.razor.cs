@@ -25,6 +25,18 @@ public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clip
     public CardLabelDisplay Labels { get; set; }
 
     /// <summary>
+    /// The items of the card whose subtasks are shown, which the item asks and changes.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required OpenSubtasks Open { get; set; }
+
+    /// <summary>
+    /// Raised after the item changed <see cref="Open"/>, so the card draws its items again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnOpenChanged { get; set; }
+
+    /// <summary>
     /// What is dragged on the page, shared by its cards.
     /// </summary>
     [Parameter, EditorRequired]
@@ -59,6 +71,13 @@ public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clip
         change();
 
         await OnDragChanged.InvokeAsync();
+    }
+
+    private async Task ToggleSubtasksAsync()
+    {
+        Open.Toggle(Item.Id);
+
+        await OnOpenChanged.InvokeAsync();
     }
 
     private async Task ArchiveAsync()

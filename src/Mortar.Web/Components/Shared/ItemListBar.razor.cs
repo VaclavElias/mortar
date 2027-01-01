@@ -33,7 +33,13 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
     public required List<ProjectSummary> Projects { get; set; }
 
     /// <summary>
-    /// Other rows are selected now, and the list draws them so.
+    /// The rows whose subtasks are shown, which the bar's arrow opens and closes all at once.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required OpenSubtasks Open { get; set; }
+
+    /// <summary>
+    /// Other rows are selected now, or other subtasks shown, and the list draws them so.
     /// </summary>
     [Parameter]
     public EventCallback OnSelectionChanged { get; set; }
@@ -62,6 +68,13 @@ public partial class ItemListBar(ItemService itemService, ItemPlacementService p
         SelectedIds.Clear();
 
         if (!areAllSelected) SelectedIds.UnionWith(Items.Select(item => item.Id));
+
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task ToggleSubtasksAsync(List<int> parentIds)
+    {
+        Open.ToggleAll(parentIds);
 
         await OnSelectionChanged.InvokeAsync();
     }

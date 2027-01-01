@@ -5,6 +5,8 @@
     var newText = AddBoxes.TextOf(Card.ProjectId);
     var canMove = Place.Arrangement is not null;
     var showsSprints = !Card.IsInbox && sprintQueries.GetIsLinked(Card.ProjectId);
+    var parentIds = items.Where(item => item.Subtasks.Count > 0).Select(item => item.Id).ToList();
+    var areAllOpen = _subtasks.AreAllOpen(parentIds);
 }
 
 @* A card is a drop target, for an item and for another card: dragover must be cancelled in the browser for a drop
@@ -24,7 +26,15 @@
             <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"projects/{Card.ProjectId}")" draggable="false" title="@Card.Name">@Card.Name</a>
         }
 
-        <button type="button" class="btn-subtle btn-icon btn-xs rounded-pill ms-auto" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @Card.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : Card.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !Card.CanEdit)" @onclick="ToggleAdding">
+        @* The subtasks of every item of the card at once, where an item has any. *@
+        @if (parentIds.Count > 0)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-pressed="@(areAllOpen ? "true" : "false")" aria-label="Show all subtasks on @Card.Name" title="@(areAllOpen ? "Hide all subtasks" : "Show all subtasks")" @onclick="() => _subtasks.ToggleAll(parentIds)">
+                <Icon Name="@(areAllOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+            </button>
+        }
+
+        <button type="button" class="btn-subtle btn-icon btn-xs rounded-pill @(parentIds.Count > 0 ? "" : "ms-auto")" aria-expanded="@(isAdding ? "true" : "false")" aria-label="Add an item to @Card.Name" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : Card.CanEdit ? "Add an item" : "Shared with you to look at")" disabled="@(IsReadOnly || !Card.CanEdit)" @onclick="ToggleAdding">
             <Icon Name="IconName.Plus" />
         </button>
         <span class="badge theme-secondary">@items.Count</span>
@@ -63,7 +73,7 @@
             <ul class="card-items list-unstyled vstack gap-2 mb-0" style="@(Card.Colour is { } colour ? $"--card-item-hover-bg: var(--bs-{colour.Key()}-bg-subtle)" : null)">
                 @foreach (var item in items)
                 {
-                    <CardItem Item="item" Card="Card" Labels="Labels" Drag="Drag" OnDragChanged="OnDragChanged" OnOpen="OnOpenItem" OnTicked="OnTicked" OnArchived="OnItemsChanged" @key="@($"item-{item.Id}")" />
+                    <CardItem Item="item" Card="Card" Labels="Labels" Drag="Drag" OnDragChanged="OnDragChanged" OnOpen="OnOpenItem" OnTicked="OnTicked" OnArchived="OnItemsChanged" Open="_subtasks" OnOpenChanged="StateHasChanged" @key="@($"item-{item.Id}")" />
                 }
             </ul>
         }

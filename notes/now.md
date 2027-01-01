@@ -12,11 +12,11 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **Azure DevOps sprints in a project, a trial, wait on your look**, version 0.3.5.0, with no script. Step 1 of [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
-    - **What it does**: a project you link shows the sprints you name under its own items, on its page and on its card, read-only and kept in memory until the app restarts. A story shows its state when somebody works on it, and how many of its tasks are closed; the arrow before the title, or that count, opens its tasks, and the arrow in the sprint's heading opens them all. A title opens the work item in Azure DevOps. The round arrow reads the sprints, and again. Within a sprint the open stories stand first and the closed ones below, and a linked project with no items of its own shows no "Nothing here" above its sprints.
-    - **What you set, in user secrets or the Key Vault and nowhere else**: `AzureDevOps:Organisation`, `AzureDevOps:Project`, `AzureDevOps:Token` (a personal access token that may read work items), `AzureDevOps:Sprints:0`, `AzureDevOps:Sprints:1` and so on (the sprints' names), `AzureDevOps:MortarProjectId` (the number in the project's address) and `AzureDevOps:UserId` (your row in `Users`, which the account page shows as "User number"). With one of them missing nothing shows. Only that user, on that project, which must be the user's own, gets the sprints.
-    - **Validated**: the build has no warnings, 515 tests pass, NDepend reports ND1407 alone. In a browser, on a build of my own with a throwaway database, which is dropped again, against a made-up Azure DevOps of my own: the page and the card, stories opened one by one and all at once, light and dark on the page, a phone's width with no sideways scroll, and a reading that fails, which says why and keeps the sprints from before.
-    - **Seen by you with a real sprint (2027-01-01)**, and by me in your running app: the card with every story opened, in dark mode. **Not checked**: the two changes after that look (open stories first, no empty state) in a browser. A project of the Scrum process comes in the order of ids, not of the backlog. Not checked either: Firefox, the densities.
+- **Subtasks, the first piece of step 2 (0.3.6.0)** - waits on your review, uncommitted. It needs `sql\002-subtasks.sql` run before the app starts with this code: `sqlcmd -S "(localdb)\MSSQLLocalDB" -d Mortar -I -b -i sql\002-subtasks.sql`, and the same script on the hosted database before a deployment.
+    - Built: an item has subtasks, each a title and a tick. In a list a row has a plus before its title, shown on hover, on focus and on a selected row, which opens "Add a subtask"; a row with subtasks has a chevron there and the count, "1/3"; the bar above has a toggle for all. On a card the count opens an item's subtasks and the header has the toggle for all. A subtask is ticked, renamed and deleted in its row. The demo has two items with subtasks.
+    - Checked: the build with no warnings; 526 tests; NDepend, ND1407 alone; the script's rules tried by hand on a scratch database (a subtask of a subtask and a parent of another owner are refused, a second run is refused); in a browser on a database of my own: the inbox and the cards page, adding, ticking, renaming and deleting, both modes, 390 px with no overflow, the demo as a read-only user.
+    - Not checked: Firefox, a touch screen, the densities, a member of a shared project in a browser (the tests carry the rules).
+    - Left for the next piece, none of it built: moving a subtask to another item and an item under another, by drag and by menu, with the refusal; a subtask's order changed by hand; subtasks in the item's dialog; the search finding a subtask; a key; the toggle for all remembered; subtasks in the export.
 
 ## 1. Roadmap
 
@@ -28,8 +28,8 @@ What is in hand first, then what is next, in the order I think it should go.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
-    - 🟡 Step 1: sprints of Azure DevOps in a linked project, read-only and in memory. Built, waits on your look (Section 0).
-    - ⬜ Step 2: Mortar's own subtasks, an item with a parent, one level deep; it needs a script.
+    - ✅ Step 1: sprints of Azure DevOps in a linked project, read-only and in memory (0.3.5.0). The settings it needs are in the summary of `AzureDevOpsOptions`; not checked in Firefox or in the densities.
+    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is built (0.3.6.0) and waits on your review, with script 002; moving, order, the dialog and the search are the next piece.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).
@@ -43,6 +43,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2027-01-01 - Azure DevOps sprints show in a linked project, a trial in memory, tried with a real sprint (0.3.5.0).
 - 2026-12-29 - The item's dialog has Bootstrap's header, and a narrow screen shows a whole title (0.3.4.0).
 - 2026-12-26 - In the item's dialog the tick, the star and the close button stand at the first line of a long title (0.3.1.3).
 - 2026-12-26 - An add box keeps what is typed straight after Enter, and the title in the item's dialog shows in full until it is clicked (0.3.1.2).

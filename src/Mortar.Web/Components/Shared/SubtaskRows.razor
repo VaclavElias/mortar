@@ -1,0 +1,45 @@
+@* The subtasks of an item, as rows under it in a list or on a card, and the box that adds one. A subtask has a
+   tick and a title and nothing else; whoever may change the item ticks, renames and deletes it here, and adds
+   one below. The rows stand further in than their item: in a list under its title, on a card a step in. The box
+   is emptied in the browser as its form is sent (wwwroot/boxes.js), as every add box is. *@
+@inherits CancellableComponent
+
+@foreach (var subtask in Subtasks)
+{
+    <li class="@RowClass" @key="@($"subtask-{subtask.Id}")">
+        <DoneTick ItemId="subtask.Id" IsDone="subtask.IsDone" CanChange="CanChange" Label="@($"Done: {subtask.Title}")" Class="@IndentClass" />
+
+        @if (_renamingId == subtask.Id)
+        {
+            <NameBox Value="@subtask.Title" Label="Subtask" MaxLength="Item.TitleMaxLength" Class="flex-fill pe-3" OnSave="title => RenameAsync(subtask, title)" OnCancel="() => _renamingId = null" />
+        }
+        else if (_deletingId == subtask.Id)
+        {
+            <ConfirmDelete IsSmall="true" Class="flex-fill gap-3 py-1 mb-0 me-3" OnConfirm="() => DeleteAsync(subtask)" OnCancel="() => _deletingId = null">Delete the subtask "@subtask.Title"?</ConfirmDelete>
+        }
+        else
+        {
+            <span class="row-title min-w-0 flex-fill @(subtask.IsDone ? "text-decoration-line-through fg-3" : "")">@subtask.Title</span>
+
+            @if (CanChange)
+            {
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Rename: @subtask.Title" title="Rename" @onclick="() => _renamingId = subtask.Id">
+                    <Icon Name="IconName.Pencil" />
+                </button>
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Delete: @subtask.Title" title="Delete" @onclick="() => _deletingId = subtask.Id">
+                    <Icon Name="IconName.Trash" />
+                </button>
+            }
+        }
+    </li>
+}
+
+@if (CanChange)
+{
+    <li class="@RowClass" @key="@($"subtask-add-{ParentId}")">
+        <form class="d-flex gap-2 flex-fill @IndentClass @(IsOnCard ? "" : "pe-3")" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" data-add-box @onsubmit="AddAsync">
+            <input type="text" class="form-control form-control-sm" placeholder="Add a subtask" aria-label="Add a subtask to: @ParentTitle" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @ref="_addBox" @bind="_newText" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newText))">Add</button>
+        </form>
+    </li>
+}

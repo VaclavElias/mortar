@@ -5,6 +5,24 @@
     background-color: var(--bs-list-group-action-hover-bg);
 }
 
+/* The plus that adds a first subtask shows while the pointer is over its row, while something in the row has the
+   focus and while the row is selected, as in the list it is taken from; Bootstrap has no class that shows a thing
+   on its parent's hover. A touch screen has no pointer to be over a row, so the plus is always there, faint. */
+.adds-subtask {
+    opacity: 0;
+}
+
+.item-row:is(:hover, :has(:focus-visible), .bg-subtle-primary) .adds-subtask,
+.adds-subtask[aria-expanded="true"] {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .adds-subtask {
+        opacity: 0.5;
+    }
+}
+
 /* The browser scrolls to a title that gets the focus, but does not know of the shell's sticky top bar and footer. */
 .opens-item {
     scroll-margin-block: calc(var(--app-bar-height) + 1rem) calc(var(--app-footer-height) + 1rem);

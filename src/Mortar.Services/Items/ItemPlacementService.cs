@@ -190,6 +190,7 @@ public class ItemPlacementService(IDbContextFactory<MortarDbContext> contextFact
         // Every place of an item is read, in whichever project: the inbox rule counts those the user does not see too.
         var items = await context.Items.AsNoTracking()
             .EditableBy(change.UserId)
+            .OfTheirOwn()
             .Where(item => change.ItemIds.Contains(item.Id))
             .OrderBy(item => item.Id)
             .Select(item => new StoredPlaces(item.Id, item.OwnerId, item.Version, item.Placements.Select(placement => placement.ProjectId).ToList()))

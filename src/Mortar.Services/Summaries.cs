@@ -42,6 +42,7 @@ internal static class Summaries
             CanChange = item.OwnerId == userId || projects.Exists(project => project.CanEdit),
             CanDelete = item.OwnerId == userId,
             CreatedAt = item.CreatedAt,
+            Subtasks = item.Subtasks.ConvertAll(subtask => new Subtask(subtask.Id, subtask.Title, subtask.DoneAt is not null)),
             Projects = projects,
             Labels = item.Placements
                 .SelectMany(placement => placement.Labels)

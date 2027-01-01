@@ -33,6 +33,16 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
             .Select(item => new { item.Id, item.Title, item.Body, IsDone = item.DoneAt != null })
             .ToListAsync(token);
 
+        // A subtask comes with its item, in its order under it.
+        var subtasks = await shown
+            .SelectMany(item => item.Subtasks)
+            .OrderBy(subtask => subtask.Position)
+            .ThenBy(subtask => subtask.Id)
+            .Select(subtask => new { ParentId = subtask.ParentId!.Value, Subtask = new Subtask(subtask.Id, subtask.Title, subtask.DoneAt != null) })
+            .ToListAsync(token);
+
+        var subtasksOf = subtasks.ToLookup(subtask => subtask.ParentId, subtask => subtask.Subtask);
+
         // Whether the user may change an item does not depend on the cards shown: the project that gives the right may be on none of them.
         var changeable = (await shown.EditableBy(userId).Select(item => item.Id).ToListAsync(token)).ToHashSet();
 
@@ -70,6 +80,6 @@ public class BoardQueries(IDbContextFactory<MortarDbContext> contextFactory, Cur
         // The cards go where the user put them, which the board works out for the number of columns it is asked for.
         var cardPlaces = new CardPlaces(viewId, projectIds, arrangements);
 
-        return new Board(cards, items.Select(item => new BoardItem(item.Id, item.Title, item.Body, item.IsDone, changeable.Contains(item.Id))), cardPlaces);
+        return new Board(cards, items.Select(item => new BoardItem(item.Id, item.Title, item.Body, item.IsDone, changeable.Contains(item.Id)) { Subtasks = [.. subtasksOf[item.Id]] }), cardPlaces);
     }
 }

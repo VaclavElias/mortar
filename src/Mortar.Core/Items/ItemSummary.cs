@@ -55,6 +55,16 @@ public record ItemSummary
     public DateTime CreatedAt { get; init; }
 
     /// <summary>
+    /// The item's subtasks, in their order. Whoever may change the item may change them.
+    /// </summary>
+    public IReadOnlyList<Subtask> Subtasks { get; init; } = [];
+
+    /// <summary>
+    /// How many of the subtasks are done, for the count the item shows beside its title.
+    /// </summary>
+    public int DoneSubtasks => Subtasks.Count(subtask => subtask.IsDone);
+
+    /// <summary>
     /// The projects that hold the item, those the user sees, each with the user's role in it.
     /// </summary>
     public IReadOnlyList<ProjectSummary> Projects { get; init; } = [];

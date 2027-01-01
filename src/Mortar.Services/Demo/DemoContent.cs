@@ -12,7 +12,7 @@ internal sealed class DemoContent
     /// </summary>
     internal const string Provider = "demo";
 
-    internal const string Version = "3";
+    internal const string Version = "4";
 
     private readonly DateTime _now;
     private readonly Project _inbox;
@@ -83,7 +83,7 @@ internal sealed class DemoContent
     {
         Add("Sort the recycling for Thursday", 0, [household]);
         Add("Pay the water bill", 1, [household], ["urgent"], isStarred: true);
-        Add("Book the boiler service", 2, [household]);
+        AddSubtasks(Add("Book the boiler service", 2, [household]), ("Find last year's invoice", true), ("Ring for a date", false));
         Add("Send the electricity meter reading", 3, [household]);
         Add("Renew the home insurance", 4, [household], isStarred: true, body: """
             Three quotes so far. The renewal date is the 28th.
@@ -124,7 +124,7 @@ internal sealed class DemoContent
 
     private void AddHomeDiyItems(Project homeDiy)
     {
-        Add("Fix the dripping tap in the bathroom", 1, [homeDiy], ["urgent"]);
+        AddSubtasks(Add("Fix the dripping tap in the bathroom", 1, [homeDiy], ["urgent"]), ("Buy a washer", true), ("Turn the water off", false), ("Fit the washer", false));
         Add("Paint the hallway", 2, [homeDiy], isStarred: true, body: """
             A weekend's work, in this order:
 
@@ -269,7 +269,7 @@ internal sealed class DemoContent
     // in the first of them that has it.
     // Items of one day keep the order they are written in, the first the newest. A done item was ticked half-way
     // between the day it was added and now, and an archived one put away later still.
-    private void Add(string title, int daysAgo, Project[] projects, string[]? labels = null, bool isDone = false, bool isStarred = false, bool isArchived = false, string body = "")
+    private Item Add(string title, int daysAgo, Project[] projects, string[]? labels = null, bool isDone = false, bool isStarred = false, bool isArchived = false, string body = "")
     {
         var createdAt = _now.AddDays(-daysAgo).AddMinutes(-Items.Count);
         var age = _now - createdAt;
@@ -290,5 +290,16 @@ internal sealed class DemoContent
         }
 
         Items.Add(item);
+
+        return item;
+    }
+
+    // An item's subtasks, from the top, each with whether it is ticked. They are saved with their item.
+    private void AddSubtasks(Item item, params (string Title, bool IsDone)[] subtasks)
+    {
+        foreach (var (title, isDone) in subtasks)
+        {
+            item.Subtasks.Add(new Item { Owner = User, CreatedBy = User, Title = title, Position = item.Subtasks.Count + 1, DoneAt = isDone ? item.UpdatedAt : null, CreatedAt = item.CreatedAt, UpdatedAt = item.UpdatedAt });
+        }
     }
 }

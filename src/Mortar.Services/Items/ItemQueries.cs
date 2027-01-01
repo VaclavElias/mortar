@@ -5,6 +5,7 @@ namespace Mortar.Services;
 /// sidebar. Every query starts from <see cref="Access"/>, and what comes back is a read model that says the
 /// user's own star and rights outright (<see cref="ItemSummary"/>, <see cref="ItemDetails"/>). A list has the
 /// open items first and the done ones below, each group newest first; the archive has the last archived first.
+/// A list, a count and a search are of items of their own: a subtask comes with its parent and nowhere else.
 /// It changes nothing.
 /// </summary>
 public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
@@ -99,8 +100,8 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
             .Select(project => new { project.Id, project.IsInbox, Count = project.Placements.Count(placement => placement.Item!.DoneAt == null && placement.Item.ArchivedAt == null) })
             .ToListAsync(token);
 
-        var starred = await context.Items.VisibleTo(userId).StarredBy(userId).CountAsync(item => item.DoneAt == null && item.ArchivedAt == null, token);
-        var archived = await context.Items.VisibleTo(userId).CountAsync(item => item.ArchivedAt != null, token);
+        var starred = await context.Items.VisibleTo(userId).OfTheirOwn().StarredBy(userId).CountAsync(item => item.DoneAt == null && item.ArchivedAt == null, token);
+        var archived = await context.Items.VisibleTo(userId).OfTheirOwn().CountAsync(item => item.ArchivedAt != null, token);
 
         // An item that carries a label of one name from two projects counts once, as the label's page lists it once.
         var labels = await context.Labels
@@ -138,7 +139,7 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var listed = filter(context.Items.AsNoTracking().VisibleTo(userId), userId).WithPlacesFor(userId);
+        var listed = filter(context.Items.AsNoTracking().VisibleTo(userId).OfTheirOwn(), userId).WithPlacesFor(userId);
         var items = await (order ?? OpenFirst)(listed).ToListAsync(token);
 
         return items.ConvertAll(item => item.ToSummary(userId));

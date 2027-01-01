@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ItemTransferService>();
         services.AddScoped<DemoService>();
         services.AddScoped<ExternalSprintQueries>();
+        services.AddScoped<SubtaskService>();
         services.AddScoped<ItemPlacementService>();
         services.AddScoped<ItemQueries>();
         services.AddScoped<ItemService>();

@@ -40,8 +40,9 @@ public class DemoServiceTests(DatabaseFixture database) : IClassFixture<Database
         views.Should().OnlyContain(view => view.Projects.Count > 0 && view.Projects.All(project => project.OwnerId == user.Id && !project.IsInbox));
 
         items.Should().HaveCountGreaterThanOrEqualTo(80);
-        items.Should().OnlyContain(item => item.Placements.Count > 0 && item.Placements.All(placement => placement.OwnerId == user.Id && projects.Exists(project => project.Id == placement.ProjectId)));
-        items.Should().OnlyContain(item => item.Placements.Count == 1 || item.Placements.All(placement => placement.ProjectId != inboxId), "an item in another project is not in the inbox");
+        items.Where(item => item.ParentId != null).Should().NotBeEmpty().And.OnlyContain(subtask => subtask.Placements.Count == 0, "a subtask is where its item is");
+        items.Where(item => item.ParentId == null).Should().OnlyContain(item => item.Placements.Count > 0 && item.Placements.All(placement => placement.OwnerId == user.Id && projects.Exists(project => project.Id == placement.ProjectId)));
+        items.Should().OnlyContain(item => item.Placements.Count <= 1 || item.Placements.All(placement => placement.ProjectId != inboxId), "an item in another project is not in the inbox");
         items.SelectMany(item => item.Placements).SelectMany(placement => placement.Labels)
             .Should().OnlyContain(use => projects.Single(project => project.Id == use.ProjectId).Labels.Exists(label => label.Id == use.LabelId), "a label goes only on an item of its project");
         items.Should().OnlyContain(item => item.CreatedAt <= user.CreatedAt && item.CreatedAt > user.CreatedAt.AddDays(-31));

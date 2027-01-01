@@ -8,12 +8,19 @@
 @{
     var labels = Card.LabelsOf(Item.Id);
     var areLabelsBelow = Labels == CardLabelDisplay.Below && labels.Count > 0;
+    var isOpen = Item.Subtasks.Count > 0 && Open.IsOpen(Item.Id);
 
     @* A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys. *@
     RenderFragment title =
         @<text>
             <span role="button" tabindex="0" class="opens-item row-title min-w-0 @(Item.IsDone ? "text-decoration-line-through fg-3" : "")" title="Open, or Ctrl+Click to copy" @onclick="OpenOrCopyAsync" @onkeydown="OpenOnKeyAsync">@Item.Title</span>
             <NotesHint Body="@Item.Body" Class="row-first-line" OnClick="() => OnOpen.InvokeAsync(Item.Id)" />
+
+            @* How many of the subtasks are done, which shows them under the item. *@
+            @if (Item.Subtasks.Count > 0)
+            {
+                <button type="button" class="chip theme-secondary flex-shrink-0" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
+            }
         </text>;
 }
 
@@ -59,3 +66,8 @@
         <Icon Name="IconName.Archive" />
     </button>
 </li>
+
+@if (isOpen)
+{
+    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" IsOnCard="true" @key="@($"subtasks-{Item.Id}")" />
+}

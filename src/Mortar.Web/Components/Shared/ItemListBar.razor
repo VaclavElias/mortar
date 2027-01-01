@@ -5,6 +5,8 @@
 @inherits CancellableComponent
 @{
     var selected = Selected;
+    var parentIds = Items.Where(item => item.Subtasks.Count > 0).Select(item => item.Id).ToList();
+    var areAllOpen = Open.AreAllOpen(parentIds);
 }
 
 <div class="item-list-bar d-flex flex-wrap align-items-center gap-3 ps-3 mb-2">
@@ -69,6 +71,14 @@
     @if (_note is not null)
     {
         <span class="fs-sm fg-3" role="status" title="@PassedOverMeaning">@_note</span>
+    }
+
+    @* The subtasks of every row at once, at the bar's end, where a row of the list has any. *@
+    @if (parentIds.Count > 0)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-pressed="@(areAllOpen ? "true" : "false")" aria-label="Show all subtasks" title="@(areAllOpen ? "Hide all subtasks" : "Show all subtasks")" @onclick="() => ToggleSubtasksAsync(parentIds)">
+            <Icon Name="@(areAllOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+        </button>
     }
 
     @* The question takes a line of its own under the bar, and goes when other rows are selected. *@

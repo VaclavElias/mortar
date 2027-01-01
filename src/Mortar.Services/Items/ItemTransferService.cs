@@ -26,7 +26,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
 
     /// <summary>
     /// Returns every item the user owns as CSV, oldest first, the archived ones too. What others share with
-    /// the user is theirs and is left out. An item in the inbox alone has no project. The cells of "Done" and
+    /// the user is theirs and is left out, and so are subtasks, which the file has no column for. An item in the inbox alone has no project. The cells of "Done" and
     /// "Archived" hold the time it was, and are empty for an item that is not.
     /// </summary>
     public async Task<string> GetCsvAsync(CancellationToken token = default)
@@ -38,6 +38,7 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         var items = await context.Items
             .AsNoTracking()
             .OwnedBy(userId)
+            .OfTheirOwn()
             .WithPlacesFor(userId)
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.Id)

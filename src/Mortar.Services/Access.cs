@@ -2,7 +2,7 @@ namespace Mortar.Services;
 
 /// <summary>
 /// Who may see and who may change what, in one place: a project is its owner's and its members', an item is
-/// seen through a project that holds it, and a label through its project. Every query of a service starts
+/// seen through a project that holds it, a subtask through its parent, and a label through its project. Every query of a service starts
 /// from one of these, so none reaches a row the signed-in user has no access to.
 /// </summary>
 internal static class Access
@@ -43,17 +43,29 @@ internal static class Access
             : project.Members.Find(member => member.UserId == userId)?.Role ?? ProjectRole.Viewer;
 
     /// <summary>
-    /// The user's own items and those in a project the user is a member of.
+    /// The user's own items and those in a project the user is a member of, and the subtasks of all those:
+    /// a subtask is in no project and is seen by whoever sees its parent.
     /// </summary>
     internal static IQueryable<Item> VisibleTo(this IQueryable<Item> items, int userId) =>
-        items.Where(item => item.OwnerId == userId || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId)));
+        items.Where(item => item.OwnerId == userId
+            || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId))
+            || item.Parent!.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId)));
 
     /// <summary>
-    /// The user's own items and those in a project the user is an editor of.
+    /// The user's own items and those in a project the user is an editor of, and the subtasks of all those:
+    /// a subtask is changed by whoever changes its parent.
     /// </summary>
     internal static IQueryable<Item> EditableBy(this IQueryable<Item> items, int userId) =>
         items.Where(item => item.OwnerId == userId
-            || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor)));
+            || item.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor))
+            || item.Parent!.Placements.Any(placement => placement.Project!.Members.Any(member => member.UserId == userId && member.Role == ProjectRole.Editor)));
+
+    /// <summary>
+    /// The items that are no subtasks: what a list, a count, a search or an export is made of, and what has
+    /// places. A subtask shows under its parent alone.
+    /// </summary>
+    internal static IQueryable<Item> OfTheirOwn(this IQueryable<Item> items) =>
+        items.Where(item => item.ParentId == null);
 
     /// <summary>
     /// The user's own items: what only its owner does to an item, deleting it for good or taking it out as a
@@ -117,8 +129,9 @@ internal static class Access
     /// <summary>
     /// Loads an item's places as the user sees them, each with its project and the labels put on the item there:
     /// a member gets the places in the shared projects, and nothing of the owner's other projects. Each project
-    /// comes with the user's own membership, and the item with the user's own star: what <see cref="Summaries"/>
-    /// makes an <see cref="ItemSummary"/> from. Whoever must count every place of an item does not ask this.
+    /// comes with the user's own membership, and the item with the user's own star and with its subtasks in
+    /// their order: what <see cref="Summaries"/> makes an <see cref="ItemSummary"/> from. Whoever must count
+    /// every place of an item does not ask this.
     /// </summary>
     internal static IQueryable<Item> WithPlacesFor(this IQueryable<Item> items, int userId) =>
         items
@@ -129,6 +142,7 @@ internal static class Access
             .ThenInclude(placement => placement.Labels)
             .ThenInclude(use => use.Label)
             .Include(item => item.Stars.Where(star => star.UserId == userId))
+            .Include(item => item.Subtasks.OrderBy(subtask => subtask.Position).ThenBy(subtask => subtask.Id))
             .AsSplitQuery();
 
     /// <summary>

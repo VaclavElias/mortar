@@ -1,7 +1,8 @@
 namespace Mortar.Domain;
 
 /// <summary>
-/// One thing to do or keep. It lives once and belongs to one or more projects.
+/// One thing to do or keep. It lives once and belongs to one or more projects. An item can have subtasks, which
+/// are items too, with a parent and in no project: a title and a tick under the item they belong to.
 /// </summary>
 public class Item
 {
@@ -62,4 +63,23 @@ public class Item
     /// The stars users gave the item, one each.
     /// </summary>
     public List<ItemStar> Stars { get; } = [];
+
+    /// <summary>
+    /// The item this one is a subtask of, or null on an item of its own. A subtask's parent has no parent and
+    /// the same owner, which the database's key holds it to.
+    /// </summary>
+    public int? ParentId { get; set; }
+
+    public Item? Parent { get; set; }
+
+    /// <summary>
+    /// A subtask's place under its parent, from the top; two with the same one go by their ids.
+    /// </summary>
+    public int Position { get; set; }
+
+    /// <summary>
+    /// The item's subtasks. Nothing deletes them with the item in the database: whoever deletes an item
+    /// deletes them with it.
+    /// </summary>
+    public List<Item> Subtasks { get; } = [];
 }

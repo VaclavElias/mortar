@@ -12,6 +12,7 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     private readonly HashSet<int> _selectedIds = [];
     private readonly ListedItems _listed = new();
     private readonly LatestRequest _loads = new();
+    private readonly OpenSubtasks _subtasks = new();
 
     // The items that came from elsewhere while the user was typing or dragging here: they wait to be asked for.
     private readonly HashSet<int> _heldIds = [];

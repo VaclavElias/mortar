@@ -36,6 +36,18 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     [Parameter]
     public bool ShowsArchivedDay { get; set; }
 
+    /// <summary>
+    /// The rows of the list whose subtasks are shown, which the row asks and changes.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required OpenSubtasks Open { get; set; }
+
+    /// <summary>
+    /// Raised after the row changed <see cref="Open"/>, so the list draws its rows again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnOpenChanged { get; set; }
+
     [Parameter]
     public bool IsSelected { get; set; }
 
@@ -84,6 +96,13 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     private Task OpenOrCopyAsync(MouseEventArgs args) => args.CtrlKey || args.MetaKey
         ? clipboard.CopyAndAnnounceAsync(ItemMarkdown.ToEntry(Item.Title, Item.Body, Item.IsDone), DisposalToken)
         : OnOpen.InvokeAsync();
+
+    private async Task ToggleSubtasksAsync()
+    {
+        Open.Toggle(Item.Id);
+
+        await OnOpenChanged.InvokeAsync();
+    }
 
     private async Task ToggleArchivedAsync()
     {

@@ -37,6 +37,14 @@ What is loaded lives in memory and is shown in the linked project. Nothing is wr
 - **Moving**: a subtask is dragged onto another item to change its parent, and onto the list to become an item of its own; an item with no subtasks is dragged onto another to become its subtask. The row's menu does the same. Through a service method of its own, with a test for two moves that meet, as `ItemPlacementTests` has.
 - **Order**: subtasks keep the order they are given, oldest first until they are dragged. That needs a position, so the script has one.
 
+### As built in 0.3.6.0, the first piece
+
+How it works is said beside the code: `SubtaskService`, `Subtask`, `SubtaskRows`, `OpenSubtasks`, `Access.OfTheirOwn`, and the head of `sql/002-subtasks.sql`.
+
+- **Built**: the script, with `ParentId` and `Position`; access through the parent; subtasks under their item in a list and on a card, added, ticked, renamed and deleted there; the count; the toggles for all; deleting an item deletes its subtasks; the demo has some.
+- **Different from the plan**: a subtask is added by `SubtaskService.AddAsync`, which takes the text as the title and reads nothing in it, and not by `CaptureAsync`. The database cannot cascade from a table to itself, so the code deletes an item's subtasks with it; an account's items still go in one statement, so `UserData` did not change. The chevron and the plus share one place before the title, which every row keeps, so the titles stay in line in every list. Whoever may change the item deletes a subtask, an editor too, since a subtask cannot be archived. Which items are open is forgotten with the page.
+- **The next piece, not built**: moving, with the refusal settled below, and its test of two moves that meet; the order changed by hand; the dialog; the search finding a subtask; the key; "Add a subtask" in a card item's menu, since a card item with no subtasks has no plus; the toggle for all in `UserSettings`; subtasks in the export and the import.
+
 ## The look, for both steps
 
 - **A card**: when an item of the card has subtasks, the card's header gets a toggle that opens all of them, a little indented. A parent shows its count, "0/2", which opens that one item.

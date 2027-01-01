@@ -147,6 +147,10 @@ public class MortarDbContext(DbContextOptions<MortarDbContext> options) : DbCont
 
             item.HasOne(i => i.Owner).WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.NoAction);
             item.HasOne(i => i.CreatedBy).WithMany().HasForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.NoAction);
+
+            // A subtask and its parent. The database's key says more than this does, that the parent has the same
+            // owner and no parent of its own, through two computed columns that are not mapped.
+            item.HasOne(i => i.Parent).WithMany(i => i.Subtasks).HasForeignKey(i => i.ParentId).OnDelete(DeleteBehavior.NoAction);
         });
 
         // An item's place in a project. Each of its two keys names the owner beside the item or the project, and
