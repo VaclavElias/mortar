@@ -12,11 +12,7 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **The rest of the subtasks, and the rows' look in one place (0.3.10.0)** - waits on your review, uncommitted, on top of 0.3.9.0 (the soft rows, which you keep, the search that opens subtasks, snapshot reads), which is not committed either. No script.
-    - Built: a task of Azure DevOps stands a step in, as a subtask does, and a card's header arrow opens and closes the sprints' tasks with the card's own subtasks. A card item with no subtasks has a plus, while the pointer or the focus is on it, that opens the box for the first. A row of a list is dragged onto another to become its subtask, and the list says why when it cannot. The export writes a subtask under its item with the item's title in a new last column, "Subtask of", and the import reads it. The classes of a row are in `RowLook`, and the sprints keep what is open in `OpenSubtasks` as the items do.
-    - Still for you to run once, with the app stopped, if not done: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE Mortar SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE"`.
-    - Checked: the build with no warnings; 546 tests, twice, before two small changes for NDepend that were built and not tested again; NDepend, ND1407 alone; in a browser on a database of my own: a row dropped on another, the refusal for one that has subtasks, the card's arrow over subtasks and made-up sprints, the tasks' step in, the plus on a card with its box, the focus and Escape.
-    - Not checked: the export and the import in a browser (tests alone), a drag with a real pointer, Firefox, a touch screen, dark mode and 390 px for these parts.
+Nothing waits.
 
 ## 1. Roadmap
 
@@ -29,7 +25,7 @@ What is in hand first, then what is next, in the order I think it should go.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
     - ✅ Step 1: sprints of Azure DevOps in a linked project, read-only and in memory (0.3.5.0). The settings it needs are in the summary of `AzureDevOpsOptions`; not checked in Firefox or in the densities.
-    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). Moving a subtask (0.3.7.0) and the dialog, the search and the key (0.3.8.0) are in too. The rest is built (0.3.10.0) and waits on your review.
+    - ✅ Step 2: Mortar's own subtasks, an item with a parent, one level deep (0.3.6.0 to 0.3.10.0, script 002), accepted and deployed on 2027-01-01. Not checked: Firefox, a touch screen, the export and the import in a browser.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).
@@ -43,6 +39,8 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2027-01-01 - A list's row is dragged under another, a card item gets its first subtask, the export and the import carry subtasks, and the rows' classes are in `RowLook` (0.3.10.0).
+- 2027-01-01 - A list's rows are soft blocks, a search opens the subtasks it found, and the databases read by snapshot (0.3.9.0).
 - 2027-01-01 - The item's dialog has its subtasks and makes an item a subtask; T shows a row's subtasks (0.3.8.0).
 - 2027-01-01 - A subtask is moved, by drag and by its menu (0.3.7.0).
 - 2027-01-01 - An item has subtasks, in the lists and on the cards, with script 002 (0.3.6.0).
