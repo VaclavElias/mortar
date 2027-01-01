@@ -1,3 +1,4 @@
+using Mortar.Infrastructure.AzureDevOps;
 using Mortar.Web.Authentication;
 using Mortar.Web.Components;
 using Mortar.Web.Components.Shared;
@@ -24,6 +25,7 @@ builder.Services.AddScoped<LabelDrag>();
 builder.Services.AddScoped<UnsavedDrafts>();
 builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
+builder.Services.Configure<AzureDevOpsOptions>(builder.Configuration.GetSection(AzureDevOpsOptions.SectionName));
 
 var demoSection = builder.Configuration.GetSection(DemoOptions.SectionName);
 builder.Services.Configure<DemoOptions>(demoSection);

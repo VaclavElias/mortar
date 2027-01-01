@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Mortar.Infrastructure.AzureDevOps;
 
 namespace Mortar.Services;
 
@@ -27,6 +28,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ChangeRelay>();
         services.AddOptions<DemoOptions>();
+        services.AddOptions<AzureDevOpsOptions>();
+        services.AddHttpClient<IExternalSource, AzureDevOpsClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<ExternalSprintStore>();
         services.AddScoped<ChangeNotifier>();
         services.AddScoped<AccountService>();
         services.AddScoped<BoardQueries>();
@@ -34,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CurrentUser>();
         services.AddScoped<ItemTransferService>();
         services.AddScoped<DemoService>();
+        services.AddScoped<ExternalSprintQueries>();
         services.AddScoped<ItemPlacementService>();
         services.AddScoped<ItemQueries>();
         services.AddScoped<ItemService>();

@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Mortar.Core\Mortar.Core.csproj" />
     <ProjectReference Include="..\Mortar.Domain\Mortar.Domain.csproj" />
   </ItemGroup>
 

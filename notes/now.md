@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-29.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2027-01-01.
 
 Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add items, open one to write its notes, mark them done, star, archive and delete them, several at once, sort them into projects, label them, search them, arrange the project cards as you like and share a project; a visitor can look round a read-only demo.
 
@@ -12,11 +12,11 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The item's dialog and the narrow screen wait on your review**, version 0.3.4.0, with no script.
-    - **The dialog** has Bootstrap's header, "Edit item" with the star and the close button, and the dialog of a new item has the same, "New item", with its title's box below; the tick and the title are below, the title across the dialog in a box as high as its text (`field-sizing`), and the notes' box grows too, from nine lines to six tenths of the screen. Delete stands alone at the start of the bottom row, and the dates are the last line above it.
-    - **A narrow screen**, below `md`: the top bar shows Mortar's mark without the word; a card's item and a list's row show the whole title, on as many lines as it takes, at 17px, with the rest at its first line; a list's row is its selection box, its title and its star, and Star is in the bar of the selection, on every width.
-    - **Validated**: the build has no warnings and 488 tests pass, starring several at once among them. In a browser, on a build of my own with a throwaway database, which is dropped again, at a phone's width and a desktop's: the cards, the inbox, the bar's Star and the dialog, with the notes growing to their limit and a pasted line break in the title becoming a space.
-    - **Not checked**: Firefox, where `boxes.js` sets the height of a growing box if the browser does not know `field-sizing`, and that code was not run; the dark mode; a real phone; the densities on a narrow screen; labels beside a long title on a card.
+- ⏸ **Azure DevOps sprints in a project, a trial, wait on your look**, version 0.3.5.0, with no script. Step 1 of [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
+    - **What it does**: a project you link shows the sprints you name under its own items, on its page and on its card, read-only and kept in memory until the app restarts. A story shows its state when somebody works on it, and how many of its tasks are closed; the arrow before the title, or that count, opens its tasks, and the arrow in the sprint's heading opens them all. A title opens the work item in Azure DevOps. The round arrow reads the sprints, and again.
+    - **What you set, in user secrets or the Key Vault and nowhere else**: `AzureDevOps:Organisation`, `AzureDevOps:Project`, `AzureDevOps:Token` (a personal access token that may read work items), `AzureDevOps:Sprints:0`, `AzureDevOps:Sprints:1` and so on (the sprints' names), `AzureDevOps:MortarProjectId` (the number in the project's address) and `AzureDevOps:UserId` (your row in `Users`, which the account page shows as "User number"). With one of them missing nothing shows. Only that user, on that project, which must be the user's own, gets the sprints.
+    - **Validated**: the build has no warnings, 514 tests pass, NDepend reports ND1407 alone. In a browser, on a build of my own with a throwaway database, which is dropped again, against a made-up Azure DevOps of my own: the page and the card, stories opened one by one and all at once, light and dark on the page, a phone's width with no sideways scroll, and a reading that fails, which says why and keeps the sprints from before.
+    - **Not checked**: the real Azure DevOps. The query and the shape of its answers are written from Microsoft's documentation and tested against answers I wrote, so the first real reading is yours; a project of the Scrum process comes in the order of ids, not of the backlog. Not checked either: Firefox, the densities, the card in dark mode.
 
 ## 1. Roadmap
 
@@ -27,6 +27,9 @@ What is in hand first, then what is next, in the order I think it should go.
     - ⬜ Connect a GitHub account; link a project to a repository.
     - ⬜ Import, then push local changes, then webhooks in place of polling.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
+- 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
+    - 🟡 Step 1: sprints of Azure DevOps in a linked project, read-only and in memory. Built, waits on your look (Section 0).
+    - ⬜ Step 2: Mortar's own subtasks, an item with a parent, one level deep; it needs a script.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).
@@ -40,6 +43,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2026-12-29 - The item's dialog has Bootstrap's header, and a narrow screen shows a whole title (0.3.4.0).
 - 2026-12-26 - In the item's dialog the tick, the star and the close button stand at the first line of a long title (0.3.1.3).
 - 2026-12-26 - An add box keeps what is typed straight after Enter, and the title in the item's dialog shows in full until it is clicked (0.3.1.2).
 - 2026-12-26 - The schema as one script, `sql\001-initial.sql`, in place of eleven (0.3.1.1). You ran the statement that left the hosted database's `SchemaVersions` with its first row.

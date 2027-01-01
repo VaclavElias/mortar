@@ -24,7 +24,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 - `src/Mortar.Web`: the Blazor Web App. `Program.cs` is the composition root. `Authentication` holds the cookie and the providers, the `/auth` endpoints and what tells the services who they work for; `Configuration` the Key Vault loading, `AppOptions` and `DemoBuilder`; `Export` the endpoint that downloads the user's items. `Components/Layout` is the shell and `SignInLayout`, `Components/Pages` the routable pages, `Components/Shared` the reusable components with the small classes that hold their state, `Components/Seasons` the park artwork. `Styles` is the Sass the stylesheet is compiled from, `wwwroot` the static assets.
 - `src/Mortar.Services`: whatever reads or writes the database or needs the host: the services and queries a page is given, `Access`, `CurrentUser`, and the internal helpers that only a service uses. `AddMortarServices` registers them. Its files are in folders by area (`Cards`, `Demo`, `Items`, `Projects`, `Users`) and in one namespace.
 - `src/Mortar.Core`: what needs neither the database nor the host: the read models a page is handed, the results of a change, the rules of text, where the cards go, and `ChangeNotifier` with `ChangeRelay`. Folders by area and one namespace too. It references `Mortar.Domain` alone and has no EF Core. `Mortar.Services` and the tests see its internal members, so only a service calls `ChangeNotifier.Notify`.
-- `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and, later, the clients for external systems.
+- `src/Mortar.Infrastructure`: `MortarDbContext`, which maps the schema, and the clients for external systems, each in a folder and a namespace of its own (`AzureDevOps`).
 - `src/Mortar.Domain`: the entities and enums; references nothing and stays free of EF Core.
 - `sql/`: the schema as numbered, hand-written scripts. `001-initial.sql` holds the whole schema as it stood on 2026-12-26, when the maintainer had the eleven scripts until then made into one; a change is the next number. Each ends by recording its number in `SchemaVersions`.
 - `tests/Mortar.Tests`: xUnit v3 on Microsoft Testing Platform (`global.json` selects it), with AwesomeAssertions. The tests that need no database are in `Core`, those of the services in `Services`; see [Tests](#tests).
@@ -32,7 +32,7 @@ Mortar is an open-source app for managing personal, work, home or any other proj
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules; `workflows` holds `mortar-app.yml`, the deployment, which is the maintainer's and run by hand, and `styles.yml`, which checks the compiled stylesheet.
 - `Mortar.slnx`: the solution. `Mortar.ndproj` is its NDepend project; see [NDepend](#ndepend).
 
-References run one way: `Mortar.Web` to `Mortar.Services`, that to `Mortar.Infrastructure` and to `Mortar.Core`, and each of those two to `Mortar.Domain`. `Mortar.Infrastructure` may reference `Mortar.Core` once it implements an interface written there, as for an external system. Do not add a reference in the other direction: nothing in `Mortar.Core` or `Mortar.Domain` knows EF Core, SQL Server or the host.
+References run one way: `Mortar.Web` to `Mortar.Services`, that to `Mortar.Infrastructure` and to `Mortar.Core`, and each of those two to `Mortar.Domain`. `Mortar.Infrastructure` references `Mortar.Core` too, for the interface of an external system that it implements (`IExternalSource`). Do not add a reference in the other direction: nothing in `Mortar.Core` or `Mortar.Domain` knows EF Core, SQL Server or the host.
 
 The target framework, nullable and implicit usings are set once, in the root `Directory.Build.props`, so a project file that lacks them is not missing anything. MSBuild reads only the nearest `Directory.Build.props`: `tests/Directory.Build.props` imports the root one, and any new nested file must do the same.
 
@@ -59,6 +59,7 @@ Open these before changing an area; each type's summary says how its part works 
 | Signing in | `AuthenticationExtensions`, `MortarPrincipal`, `CurrentUser`, `UserService`, `Pages/Welcome` |
 | The demo and a read-only user | `DemoService`, `DemoContent`, `DemoBuilder`, `ReadOnlyUser`, `DemoRefusal` |
 | The account: deleting, export, import | `AccountService`, `UserData`, `ItemTransferService`, `Csv`, `ExportEndpoints`, `Pages/Account` |
+| Azure DevOps sprints in a project, a trial | `ExternalSprintQueries`, `IExternalSource`, `AzureDevOpsClient`, `AzureDevOpsOptions`, `ExternalSprintList` |
 | The scripts and their tests | `sql/`, `UpgradeTests`, `SchemaMappingTests`, `DatabaseFixture` |
 
 ### NDepend
@@ -95,6 +96,7 @@ An AI session that runs the app itself, for a check in a browser, gives it a dat
 - Use descriptive, real-word identifier names. Single-letter names are for short-lived loop indices only.
 - **Raise the version with the work.** `App:Version` in `src/Mortar.Web/appsettings.json` has four numbers, `0.1.0.0`, and the footer shows it. The first is the maintainer's. Raise one of the other three once for each piece of work left for review, not for each edit: the last for a fix or a small change, the third for a new feature or a step of a plan, the second when a milestone is finished; the numbers to the right of the one raised go back to 0. A change to the notes or the instructions alone raises nothing. Say the new version in the handoff.
 - Never put a secret in `appsettings*.json`. Local secrets go in user secrets; a client ID and a callback path are public and can stay in configuration.
+- The section `AzureDevOps` of configuration, all of it, is kept in user secrets or the Key Vault: the organisation, the project and the sprints are a company's names and the token is a secret. None of it goes in `appsettings*.json`, a test, the notes or a commit; tests and browser checks use made-up work items. A work item read from outside is an `ExternalItem`, never an `ItemSummary`, and is handed to the one user it was read for.
 
 ## Coding style and conventions
 

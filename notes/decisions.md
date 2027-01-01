@@ -4,7 +4,7 @@ What is decided and cannot be read from the code: what is agreed for work that i
 
 ## For M4 and M5, external sources
 
-Agreed and not built. M4 is GitHub Issues; M5 is Azure DevOps, the second implementation of the same abstraction and not a second design.
+Agreed and not built. M4 is GitHub Issues; M5 is Azure DevOps, the second implementation of the same abstraction and not a second design. A part of M5 is brought forward as a trial, with subtasks: `plans/subtasks-and-azure-devops.md` (2027-01-01).
 
 - **Signing in and access are apart.** Connecting GitHub or Azure DevOps is a flow of its own, and its token is stored encrypted with Data Protection: signing in with Google says nothing about a repository. The GitHub connection is a GitHub App, installed on chosen repositories, which delivers webhooks.
 - **One home.** An item has at most one external link, since an issue lives in one repository; its other projects are local. Mortar's notes stay apart from the issue's description and are seen by the members who see the item.

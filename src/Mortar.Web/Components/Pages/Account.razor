@@ -12,7 +12,9 @@
         <section>
             <h2 class="fs-lg fw-semibold mb-3">Signed in as</h2>
             <p class="mb-0">@context.User.FindFirstValue(ClaimTypes.Name)</p>
-            <p class="fg-2 mb-3">@context.User.FindFirstValue(ClaimTypes.Email)</p>
+            <p class="fg-2 mb-0">@context.User.FindFirstValue(ClaimTypes.Email)</p>
+            @* The row in Users, which a setting that names one user asks for (AzureDevOps:UserId). *@
+            <p class="fs-sm fg-3 mb-3">User number @context.User.FindFirstValue(ClaimTypes.NameIdentifier)</p>
             <p class="fs-sm fg-2 mb-0">Mortar keeps your name, your email address and the address of your picture as you signed in with them, and never a password. <a href="about">What Mortar keeps and who sees it</a></p>
         </section>
     </AuthorizeView>

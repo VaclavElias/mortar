@@ -30,6 +30,8 @@ public enum IconName
     ArrowRight,
     ArrowUp,
     ArrowDown,
+    ChevronRight,
+    ChevronDown,
     People,
     Notes,
     LabelsHidden,

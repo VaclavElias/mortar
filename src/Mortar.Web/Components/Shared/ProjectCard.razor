@@ -70,5 +70,10 @@
         {
             <p class="mb-0 p-3 fs-sm fg-3">Nothing here. Drop an item on this card.</p>
         }
+
+        @if (!Card.IsInbox)
+        {
+            <ExternalSprintList ProjectId="Card.ProjectId" IsOnCard="true" />
+        }
     </div>
 </section>

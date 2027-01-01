@@ -1,0 +1,123 @@
+@* The sprints of Azure DevOps that a project is linked to, under the project's own items on its page and on its
+   card: a trial, read-only and held in the app's memory. A work item is no item of Mortar's: its title opens it in
+   Azure DevOps and nothing else acts on it, so it has no tick, no star and no box to select it. A story that has
+   tasks shows how many are closed, and that count, like the arrow before the title, opens them under it; the
+   sprint's heading opens them all. It shows nothing for a project that is not linked. *@
+@inherits CancellableComponent
+
+@if (_load is not null)
+{
+    <section class="@(IsOnCard ? "mt-3" : "mt-7")" aria-label="From Azure DevOps">
+        <header class="d-flex align-items-center gap-3 @(IsOnCard ? "px-2" : "mb-3")">
+            <span class="fs-sm fw-semibold fg-2">From Azure DevOps</span>
+
+            @if (_load.LoadedAt is { } loadedAt && !IsOnCard)
+            {
+                <span class="fs-xs fg-3">read at @loadedAt.ToLocalTime().ToString("HH:mm")</span>
+            }
+
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" disabled="@_isLoading" aria-label="Read the sprints from Azure DevOps again" title="@(_load.LoadedAt is null ? "Read the sprints" : "Read again")" @onclick="LoadAsync">
+                <Icon Name="IconName.Refresh" />
+            </button>
+        </header>
+
+        @if (_load.Error is not null)
+        {
+            <div class="alert theme-danger fs-sm mb-3" role="alert">@_load.Error</div>
+        }
+
+        @if (_isLoading)
+        {
+            <Loading />
+        }
+        else if (_load.LoadedAt is null && _load.Error is null)
+        {
+            <p class="mb-0 fs-sm fg-3 @(IsOnCard ? "px-2" : "")">Not read yet since Mortar started. The button at the end of this line reads the sprints.</p>
+        }
+
+        @foreach (var sprint in _load.Sprints)
+        {
+            var areAllOpen = AreAllOpen(sprint);
+
+            <div class="d-flex align-items-center gap-3 mt-3 mb-2 @(IsOnCard ? "px-2" : "")" @key="@($"sprint-{sprint.Name}")">
+                <span class="fw-semibold min-w-0 text-truncate">@sprint.Name</span>
+                <span class="badge theme-secondary">@sprint.Items.Count</span>
+
+                @if (sprint.HasChildItems)
+                {
+                    <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-pressed="@(areAllOpen ? "true" : "false")" aria-label="Show the subtasks of @sprint.Name" title="@(areAllOpen ? "Hide all subtasks" : "Show all subtasks")" @onclick="() => ToggleAll(sprint)">
+                        <Icon Name="@(areAllOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+                    </button>
+                }
+            </div>
+
+            @if (sprint.Items.Count == 0)
+            {
+                <p class="mb-0 fs-sm fg-3 @(IsOnCard ? "px-2" : "")" @key="@($"empty-{sprint.Name}")">Nothing in this sprint.</p>
+            }
+            else
+            {
+                <ul class="@(IsOnCard ? "card-items list-unstyled vstack gap-2 mb-0" : "list-group list-group-flush")" @key="@($"items-{sprint.Name}")">
+                    @foreach (var item in sprint.Items)
+                    {
+                        var isOpen = _open.Contains(item.Id);
+
+                        <li class="@RowClass" @key="@($"external-{item.Id}")">
+                            @* The arrow's room is kept on every row of a sprint in which some story has tasks, so the titles stay in line. *@
+                            @if (item.ChildItems.Count > 0)
+                            {
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Subtasks of @item.Title" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="() => Toggle(item.Id)">
+                                    <Icon Name="@(isOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+                                </button>
+                            }
+                            else if (sprint.HasChildItems)
+                            {
+                                <span class="btn-text btn-icon btn-sm invisible" aria-hidden="true"><Icon Name="IconName.ChevronRight" /></span>
+                            }
+
+                            <a class="row-title min-w-0 text-decoration-none @(item.IsDone ? "text-decoration-line-through fg-3" : "fg-body")" href="@item.Address" target="_blank" rel="noopener" title="Open in Azure DevOps">@item.Title</a>
+
+                            @if (item.Stage == ExternalStage.Active)
+                            {
+                                <span class="badge badge-subtle theme-info flex-shrink-0">@item.State</span>
+                            }
+
+                            @if (item.ChildItems.Count > 0)
+                            {
+                                <button type="button" class="chip theme-secondary flex-shrink-0" aria-label="@item.DoneChildItems of @item.ChildItems.Count subtasks closed" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="() => Toggle(item.Id)">@item.DoneChildItems/@item.ChildItems.Count</button>
+                            }
+
+                            @if (!IsOnCard && item.AssignedTo is not null)
+                            {
+                                <span class="fs-sm fg-3 text-nowrap ms-auto d-none md:d-inline">@item.AssignedTo</span>
+                            }
+                        </li>
+
+                        @if (isOpen)
+                        {
+                            @foreach (var child in item.ChildItems)
+                            {
+                                @* A subtask stands under its story's title and a step further in: the arrow's room, then a margin. *@
+                                <li class="@RowClass" @key="@($"external-{child.Id}")">
+                                    <span class="btn-text btn-icon btn-sm invisible" aria-hidden="true"><Icon Name="IconName.ChevronRight" /></span>
+
+                                    <a class="row-title min-w-0 ms-5 text-decoration-none @(child.IsDone ? "text-decoration-line-through fg-3" : "fg-body")" href="@child.Address" target="_blank" rel="noopener" title="Open in Azure DevOps">@child.Title</a>
+
+                                    @if (child.Stage == ExternalStage.Active)
+                                    {
+                                        <span class="badge badge-subtle theme-info flex-shrink-0">@child.State</span>
+                                    }
+
+                                    @if (!IsOnCard && child.AssignedTo is not null)
+                                    {
+                                        <span class="fs-sm fg-3 text-nowrap ms-auto d-none md:d-inline">@child.AssignedTo</span>
+                                    }
+                                </li>
+                            }
+                        }
+                    }
+                </ul>
+            }
+        }
+    </section>
+}
