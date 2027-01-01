@@ -95,6 +95,12 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     [Parameter]
     public EventCallback OnDrop { get; set; }
 
+    /// <summary>
+    /// Told why a row dropped on this one was not made its subtask.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string?> OnRefused { get; set; }
+
     private bool IsLit => IsSelected || IsDropTarget;
 
     // A click on the title opens the item. With Ctrl held, or Cmd on a Mac, it copies the item instead, written as
@@ -117,18 +123,33 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
         await OnOpenChanged.InvokeAsync();
     }
 
-    // A dragged subtask goes under this row's item, which then shows its subtasks; anything else that is dropped
-    // is a label, and the list's to deal with.
+    // A dragged subtask, or a dragged row, goes under this row's item, which then shows its subtasks, and the
+    // list is told why when it could not; anything else that is dropped is a label, and the list's to deal with.
+    // A row dropped on itself stays as it is.
     private async Task DropAsync()
     {
-        if (subtaskDrag.DraggedId is null || !Item.CanChange || Item.IsArchived)
+        if (subtaskDrag.DraggedId is not { } draggedId || !Item.CanChange || Item.IsArchived)
         {
             await OnDrop.InvokeAsync();
 
             return;
         }
 
-        await subtaskDrag.DropUnderAsync(Item.Id);
+        if (draggedId == Item.Id)
+        {
+            subtaskDrag.End();
+
+            return;
+        }
+
+        if (await subtaskDrag.DropUnderAsync(Item.Id) is { } move && move.WhyNot() is { } reason)
+        {
+            await OnRefused.InvokeAsync(reason);
+
+            return;
+        }
+
+        await OnRefused.InvokeAsync(null);
         await ShowSubtasksAsync(Item.Id);
     }
 

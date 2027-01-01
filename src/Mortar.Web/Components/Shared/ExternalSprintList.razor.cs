@@ -6,7 +6,6 @@ namespace Mortar.Web.Components.Shared;
 /// </summary>
 public partial class ExternalSprintList(ExternalSprintQueries queries) : CancellableComponent
 {
-    private readonly HashSet<int> _open = [];
     private ExternalLoad? _load;
     private bool _isLoading;
     private int? _shownProjectId;
@@ -20,10 +19,23 @@ public partial class ExternalSprintList(ExternalSprintQueries queries) : Cancell
     [Parameter]
     public bool IsOnCard { get; set; }
 
+    /// <summary>
+    /// The stories whose tasks are shown. A card hands over its own, so that its header opens and closes them all.
+    /// </summary>
+    [Parameter]
+    public OpenSubtasks Open { get; set; } = new();
+
+    /// <summary>
+    /// Told the stories that have tasks, after the sprints were read and after one was opened or closed.
+    /// </summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<int>> OnSubtasksChanged { get; set; }
+
     // A row takes the density as a list's row or a card's item does.
-    private string RowClass => IsOnCard
-        ? "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-2 py-1 rounded-3 bg-1"
-        : "item-row d-flex align-items-start md:align-items-center gap-3 ps-3 pe-3 py-1 rounded-3 bg-1";
+    private string RowClass => IsOnCard ? $"{RowLook.CardRow} gap-2 pe-2 bg-1" : $"{RowLook.ListRow} pe-3 bg-1";
+
+    // A task stands a step further in than its story, as a subtask does under its item.
+    private string ChildRowClass => $"{RowClass} {(IsOnCard ? RowLook.CardStep : RowLook.ListStep)}";
 
     // The component is reused when the page goes from one project to another.
     protected override async Task OnParametersSetAsync()
@@ -31,8 +43,9 @@ public partial class ExternalSprintList(ExternalSprintQueries queries) : Cancell
         if (_shownProjectId == ProjectId) return;
 
         _shownProjectId = ProjectId;
-        _open.Clear();
         _load = queries.GetIsLinked(ProjectId) ? await queries.GetSprintsAsync(ProjectId, DisposalToken) : null;
+
+        await TellSubtasksAsync();
     }
 
     private async Task LoadAsync()
@@ -42,26 +55,25 @@ public partial class ExternalSprintList(ExternalSprintQueries queries) : Cancell
         _load = await queries.GetSprintsAfreshAsync(ProjectId, DisposalToken);
 
         _isLoading = false;
+
+        await TellSubtasksAsync();
     }
 
-    private void Toggle(int id)
+    private static List<int> ParentsOf(ExternalSprint sprint) => sprint.Items.Where(item => item.ChildItems.Count > 0).Select(item => item.Id).ToList();
+
+    private Task TellSubtasksAsync() => OnSubtasksChanged.InvokeAsync(_load?.Sprints.SelectMany(ParentsOf).ToList() ?? []);
+
+    private Task ToggleAsync(int id)
     {
-        if (!_open.Remove(id)) _open.Add(id);
+        Open.Toggle(id);
+
+        return TellSubtasksAsync();
     }
 
-    private bool AreAllOpen(ExternalSprint sprint) => sprint.Items.Where(item => item.ChildItems.Count > 0).All(item => _open.Contains(item.Id));
-
-    private void ToggleAll(ExternalSprint sprint)
+    private Task ToggleAllAsync(ExternalSprint sprint)
     {
-        var parents = sprint.Items.Where(item => item.ChildItems.Count > 0).Select(item => item.Id).ToList();
+        Open.ToggleAll(ParentsOf(sprint));
 
-        if (AreAllOpen(sprint))
-        {
-            _open.ExceptWith(parents);
-        }
-        else
-        {
-            _open.UnionWith(parents);
-        }
+        return TellSubtasksAsync();
     }
 }

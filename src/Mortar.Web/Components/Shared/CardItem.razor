@@ -2,13 +2,15 @@
    project put on it and its archive button. On a narrow screen the title is all there, on as many lines as it
    takes, and the rest keeps to its first line (row-title, in wwwroot/app.css). It is dragged to another card from here, and takes a label dragged from
    the sidebar, of this card's project: the drop is cancelled in the browser too, since what is dragged is a link and
-   Firefox would open it. A subtask dragged from another item goes under this one. The item is the board's, one for every card that shows it, so its tick and its title are
+   Firefox would open it. A subtask dragged from another item goes under this one, and the plus before the archive button, which shows
+   while the pointer or the focus is on the item, opens the box for a first one. The item is the board's, one for every card that shows it, so its tick and its title are
    the same on each. *@
 @inherits CancellableComponent
 @{
     var labels = Card.LabelsOf(Item.Id);
     var areLabelsBelow = Labels == CardLabelDisplay.Below && labels.Count > 0;
-    var isOpen = Item.Subtasks.Count > 0 && Open.IsOpen(Item.Id);
+    var isOpen = Open.IsOpen(Item.Id);
+    var canAddFirst = Item.CanChange && Item.Subtasks.Count == 0;
 
     @* A title is a span with the role of a button, so that Firefox can start a drag from it; it answers to a button's keys. *@
     RenderFragment title =
@@ -24,7 +26,7 @@
         </text>;
 }
 
-<li class="card-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="DropAsync" @ondrop:preventDefault="true">
+<li class="@RowLook.CardRow gap-3 pe-1 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="DropAsync" @ondrop:preventDefault="true">
     <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="Item.CanChange" Label="@($"Done: {Item.Title}")" OnTicked="OnTicked" />
 
     @if (areLabelsBelow)
@@ -62,14 +64,23 @@
         }
     }
 
-    <button type="button" class="btn-text theme-secondary btn-icon btn-sm ms-auto" aria-label="Archive: @Item.Title" title="Archive" disabled="@(!Item.CanChange)" @onclick="ArchiveAsync">
-        <Icon Name="IconName.Archive" />
-    </button>
+    <div class="d-flex ms-auto">
+        @if (canAddFirst)
+        {
+            <button type="button" class="adds-subtask btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Add a subtask to: @Item.Title" title="Add a subtask" @onclick="ToggleSubtasksAsync">
+                <Icon Name="IconName.Plus" />
+            </button>
+        }
+
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Archive: @Item.Title" title="Archive" disabled="@(!Item.CanChange)" @onclick="ArchiveAsync">
+            <Icon Name="IconName.Archive" />
+        </button>
+    </div>
 </li>
 
 @if (isOpen)
 {
     var parents = Items.Where(other => other.Id != Item.Id && other.CanChange).Select(other => (other.Id, other.Title)).ToList();
 
-    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" Place="SubtaskPlace.Card" Parents="parents" OnMovedUnder="ShowSubtasksAsync" @key="@($"subtasks-{Item.Id}")" />
+    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" Place="SubtaskPlace.Card" Parents="parents" OnClose="ToggleSubtasksAsync" OnMovedUnder="ShowSubtasksAsync" @key="@($"subtasks-{Item.Id}")" />
 }

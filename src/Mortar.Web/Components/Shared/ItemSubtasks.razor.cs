@@ -67,6 +67,6 @@ public partial class ItemSubtasks(ItemQueries itemQueries, SubtaskService subtas
             return;
         }
 
-        _refusal = move.Refusal() ?? (move == SubtaskMove.ReadOnly ? null : "One of the two is gone, or you may no longer change it.");
+        _refusal = move.WhyNot();
     }
 }

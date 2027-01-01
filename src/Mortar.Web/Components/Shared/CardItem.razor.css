@@ -11,6 +11,17 @@
     background-color: var(--bs-primary-bg-muted);
 }
 
+/* The plus that adds a first subtask is there while the pointer or the focus is on its item, and while its box is
+   open. A card is narrow, so it takes no room otherwise, which Bootstrap has no class for. A touch screen adds a first subtask in the item's dialog. */
+.adds-subtask {
+    display: none;
+}
+
+.card-item:is(:hover, :focus-within) .adds-subtask,
+.adds-subtask[aria-expanded="true"] {
+    display: inline-flex;
+}
+
 /* A label as a dot in its colour: a theme class gives the colour, and Bootstrap has no shape for it. */
 .label-dot {
     width: 0.625rem;

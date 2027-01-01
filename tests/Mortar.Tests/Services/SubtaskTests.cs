@@ -38,7 +38,6 @@ public class SubtaskTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
 
         var board = await services.GetRequiredService<BoardQueries>().GetAsync(null, token);
         board.ItemsOn(board.Cards.Single(card => card.ProjectId == project.Id)).Should().ContainSingle().Which.Subtasks.Should().Equal(sand, coat);
-        (await services.GetRequiredService<ItemTransferService>().GetCsvAsync(token)).Should().Contain("Paint the shed").And.NotContain("Sand the door");
     }
 
     [Fact]

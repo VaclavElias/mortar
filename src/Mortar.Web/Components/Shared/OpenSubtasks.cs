@@ -25,15 +25,20 @@ public sealed class OpenSubtasks
     /// <summary>
     /// Opens every one of the items, or closes them all when they are all open.
     /// </summary>
-    public void ToggleAll(IReadOnlyCollection<int> itemIds)
+    public void ToggleAll(IReadOnlyCollection<int> itemIds) => SetAll(itemIds, !AreAllOpen(itemIds));
+
+    /// <summary>
+    /// Shows the subtasks of all the given items, or hides them.
+    /// </summary>
+    public void SetAll(IEnumerable<int> itemIds, bool isOpen)
     {
-        if (AreAllOpen(itemIds))
+        if (isOpen)
         {
-            _open.ExceptWith(itemIds);
+            _open.UnionWith(itemIds);
         }
         else
         {
-            _open.UnionWith(itemIds);
+            _open.ExceptWith(itemIds);
         }
     }
 }

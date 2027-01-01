@@ -59,7 +59,7 @@ Open these before changing an area; each type's summary says how its part works 
 | Signing in | `AuthenticationExtensions`, `MortarPrincipal`, `CurrentUser`, `UserService`, `Pages/Welcome` |
 | The demo and a read-only user | `DemoService`, `DemoContent`, `DemoBuilder`, `ReadOnlyUser`, `DemoRefusal` |
 | The account: deleting, export, import | `AccountService`, `UserData`, `ItemTransferService`, `Csv`, `ExportEndpoints`, `Pages/Account` |
-| Subtasks | `SubtaskService`, `Subtask`, `SubtaskMove`, `SubtaskRows`, `ItemSubtasks`, `SubtaskDrag`, `OpenSubtasks`, `Access.OfTheirOwn`, `sql/002-subtasks.sql` |
+| Subtasks | `SubtaskService`, `Subtask`, `SubtaskMove`, `SubtaskRows`, `ItemSubtasks`, `SubtaskDrag`, `OpenSubtasks`, `RowLook`, `Access.OfTheirOwn`, `sql/002-subtasks.sql` |
 | Azure DevOps sprints in a project, a trial | `ExternalSprintQueries`, `IExternalSource`, `AzureDevOpsClient`, `AzureDevOpsOptions`, `ExternalSprintList` |
 | The scripts and their tests | `sql/`, `UpgradeTests`, `SchemaMappingTests`, `DatabaseFixture` |
 
@@ -207,7 +207,7 @@ Do not write any of these out again; each one's comment says what it takes.
 - What a setting does to every page goes on `<html>` as a `data-` attribute, written by `App.razor`, which is rendered once per page load: the menu that changes the main colour, the density or the season reloads the page.
 - A colour a user picks is a value of the `Colour` enum, stored by name and never as a hex value. A new colour is a value of the enum with its `DisplayName`, and a line in each of `$colours` and `$colour-themes` in `Styles/custom.scss`; `npm run css` fails until the two agree.
 - A title in a row has `row-title` (`wwwroot/app.css`): one line, cut, from `md` up and the whole of it on a narrow screen, where its row is `align-items-start md:align-items-center`. Do not put `text-truncate` on one. A box that grows with its text is a `textarea` with `grows`.
-- A row of a list is a soft block, `item-row ... rounded-3 bg-1` in a `ul` of `item-rows list-unstyled vstack gap-2`, as an item of a card is in its `card-items`; no list of items uses `list-group`.
+- A row of a list is a soft block in a `ul` of `item-rows`, as an item of a card is in its `card-items`, and a subtask is that block a step in. The classes are `RowLook`'s: take them from there, and do not write them out or use `list-group` for items.
 - A new kind of row takes the density through one of the classes `wwwroot/app.css` names (`item-row`, `card-item`); do not give a density a rule of its own in a component's stylesheet.
 - A read-only user, the demo's, is cascaded by `MainLayout`: `[CascadingParameter(Name = ReadOnlyUser.CascadeName)] private bool IsReadOnly { get; set; }`. A control that creates something is disabled for one, with `ReadOnlyUser.CannotAdd` as its title. A control that changes something stays as it is: the service refuses and `DemoRefusal` says so. A control the browser changes before the service answers draws itself again when the change was refused, as `DoneTick` does.
 - What a viewer of a shared project cannot change is disabled or left out, not refused with a message, the star apart: ask the item's `CanChange`, the project's `CanEdit`.

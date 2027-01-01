@@ -19,10 +19,11 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
     private const string Projects = "Projects";
     private const string Labels = "Labels";
     private const string Created = "Created";
+    private const string SubtaskOf = "Subtask of";
     private const string Yes = "yes";
     private const string TimeFormat = "yyyy-MM-ddTHH:mm:ssZ";
 
-    private static readonly string[] _columns = [Title, Notes, Done, Archived, Starred, Projects, Labels, Created];
+    private static readonly string[] _columns = [Title, Notes, Done, Archived, Starred, Projects, Labels, Created, SubtaskOf];
 
     /// <summary>
     /// Returns every item the user owns as CSV, oldest first, the archived ones too. What others share with
@@ -44,7 +45,8 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
             .ThenBy(item => item.Id)
             .ToListAsync(token);
 
-        return Csv.Write(items.Select(item => RowOf(item, item.ToSummary(userId))).Prepend(_columns));
+        // A subtask's row stands under its item's, and names it.
+        return Csv.Write(items.SelectMany(item => item.Subtasks.Select(subtask => RowOf(subtask, item)).Prepend(RowOf(item, item.ToSummary(userId)))).Prepend(_columns));
     }
 
     /// <summary>
@@ -110,8 +112,14 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         summary.IsStarred ? Yes : "",
         string.Join("; ", summary.Projects.Where(project => !project.IsInbox).Select(project => project.Name).Order()),
         string.Join("; ", summary.Labels.Select(label => label.Name).Distinct().Order()),
-        Written(item.CreatedAt)
+        Written(item.CreatedAt),
+        ""
     ];
+
+    // A subtask's row: its title, when it was done and added, and the title of its item, which is the row above
+    // it or above its fellow subtasks.
+    private static string[] RowOf(Item subtask, Item parent) =>
+        [subtask.Title, "", Written(subtask.DoneAt), "", "", "", "", Written(subtask.CreatedAt), parent.Title];
 
     // A time as the file holds it, to the second, and nothing for no time.
     private static string Written(DateTime? time) => time?.ToString(TimeFormat, CultureInfo.InvariantCulture) ?? "";
@@ -134,6 +142,9 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
         private readonly List<Project> _projects;
         private readonly int _userId;
         private readonly DateTime _now;
+
+        // The items added so far, the last first to be found: a subtask goes under the nearest one above it that has the title it names.
+        private readonly List<Item> _items = [];
 
         internal Import(MortarDbContext context, List<Project> projects, int userId, DateTime now)
         {
@@ -158,6 +169,13 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
                 return;
             }
 
+            if (row[SubtaskOf].Length > 0)
+            {
+                AddSubtask(row);
+
+                return;
+            }
+
             var item = new Item
             {
                 OwnerId = _userId,
@@ -177,7 +195,33 @@ public class ItemTransferService(IDbContextFactory<MortarDbContext> contextFacto
             if (row.Says(Starred)) item.Stars.Add(new ItemStar { UserId = _userId });
 
             _context.Items.Add(item);
+            _items.Add(item);
             ItemCount++;
+        }
+
+        // A subtask has a title and is done or not; whatever else its row says is left out, as a subtask has none
+        // of it. It is saved with its item, and is no item of the count.
+        private void AddSubtask(Row row)
+        {
+            var parent = _items.FindLast(item => item.Title.Equals(row[SubtaskOf], StringComparison.OrdinalIgnoreCase));
+
+            if (parent is null)
+            {
+                Problems.Add($"Row {row.Number}: it is a subtask of \"{row[SubtaskOf]}\", and no row above it has that title.");
+
+                return;
+            }
+
+            parent.Subtasks.Add(new Item
+            {
+                OwnerId = _userId,
+                CreatedById = _userId,
+                Title = row[Title],
+                DoneAt = WhenSaid(row, Done),
+                Position = parent.Subtasks.Count + 1,
+                CreatedAt = TimeIn(row[Created]) ?? _now,
+                UpdatedAt = _now
+            });
         }
 
         private static string? ProblemOf(Row row)

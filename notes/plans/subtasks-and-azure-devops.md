@@ -81,3 +81,10 @@ How it works is said beside the code: `SubtaskService`, `Subtask`, `SubtaskRows`
 ## Checks each step brings
 
 The build with no warnings and the tests; NDepend; the step in a browser on a database of the session's own, in both modes and at a phone's width. For step 1 the Azure DevOps client is tested against recorded answers with made-up work items, never real ones.
+
+### As built in 0.3.10.0, the last piece of step 2
+
+- A row of a list is dragged onto another (`ItemRow`, through `SubtaskDrag`), and the list shows `SubtaskMove.WhyNot()` when the move was not made.
+- A card item with no subtasks opens its box from a plus (`CardItem`).
+- The export and the import carry subtasks in the column "Subtask of" (`ItemTransferService`).
+- The sprints' tasks stand a step in and answer to the card's header arrow (`ExternalSprintList.Open`, `OnSubtasksChanged`).

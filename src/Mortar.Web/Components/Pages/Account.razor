@@ -56,7 +56,7 @@
             <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3">
                 <div class="flex-fill min-w-0">
                     <div class="fw-semibold">Import items</div>
-                    <div class="fs-sm fg-2">A CSV file as the export writes it; only the Title column is needed. Projects and labels that are missing are made. Every row becomes a new item, so importing a file twice adds its items twice.</div>
+                    <div class="fs-sm fg-2">A CSV file as the export writes it; only the Title column is needed. Projects and labels that are missing are made. A row that names an item above it in the "Subtask of" column becomes that item's subtask. Every row becomes a new item, so importing a file twice adds its items twice.</div>
                 </div>
                 @* The key gives a new, empty box after each file, so the same file can be chosen again. *@
                 <InputFile class="form-control flex-shrink-0 w-auto" accept=".csv,text/csv" aria-label="A CSV file to import" disabled="@(IsReadOnly || _isImporting)" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" OnChange="ImportAsync" @key="@($"import-{_imports}")" />

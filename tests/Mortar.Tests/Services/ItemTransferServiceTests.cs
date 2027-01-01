@@ -122,6 +122,49 @@ public class ItemTransferServiceTests(DatabaseFixture database) : IClassFixture<
         (await services.GetRequiredService<ProjectService>().GetProjectsAsync(token)).Select(project => project.Name).Should().BeEquivalentTo("Garden", "Shed");
     }
 
+    [Fact]
+    public async Task Subtasks_GoOutUnderTheirItem_AndComeInUnderIt_InTheirOrder()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var other = await database.SignInNewUserAsync(token);
+        var itemService = services.GetRequiredService<ItemService>();
+        var subtaskService = services.GetRequiredService<SubtaskService>();
+        var shed = await itemService.CaptureAsync("Paint the shed", token);
+        var sand = await subtaskService.AddAsync(shed.Id, "Sand the door", token);
+        var coat = await subtaskService.AddAsync(shed.Id, "First coat", token);
+        await subtaskService.MoveUnderAsync(coat!.Id, shed.Id, sand!.Id, token);
+        await itemService.SetDoneAsync(sand.Id, true, token);
+        await itemService.CaptureAsync("Mend the roof", token);
+
+        var csv = await services.GetRequiredService<ItemTransferService>().GetCsvAsync(token);
+        var result = await other.GetRequiredService<ItemTransferService>().ImportAsync(csv, token);
+
+        result.Should().BeEquivalentTo(new { Items = 2, Projects = 0 });
+        result.Problems.Should().BeEmpty();
+
+        var inbox = await other.GetRequiredService<ItemQueries>().GetInboxAsync(token);
+        inbox.Select(item => item.Title).Should().BeEquivalentTo("Paint the shed", "Mend the roof");
+        inbox.Single(item => item.Title == "Paint the shed").Subtasks.Select(subtask => (subtask.Title, subtask.IsDone)).Should().Equal(("First coat", false), ("Sand the door", true));
+    }
+
+    [Fact]
+    public async Task ASubtaskInAFile_GoesUnderTheNearestRowAboveWithThatTitle_AndIsLeftOutWhenThereIsNone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var csv = "Title,Subtask of,Notes\nOrphan,Nobody,\nShed,,\nShed,,second\nSand,shed,left out\n";
+
+        var result = await services.GetRequiredService<ItemTransferService>().ImportAsync(csv, token);
+
+        result.Items.Should().Be(2);
+        result.Problems.Should().BeEquivalentTo("Row 2: it is a subtask of \"Nobody\", and no row above it has that title.");
+
+        var inbox = await services.GetRequiredService<ItemQueries>().GetInboxAsync(token);
+        inbox.Single(item => item.Body == "second").Subtasks.Should().ContainSingle(subtask => subtask.Title == "Sand");
+        inbox.Single(item => item.Body == "").Subtasks.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("", "The file is empty.")]
     [InlineData("Name,Notes\nSomething,else", "The file has no Title column. Export your items to see the format.")]

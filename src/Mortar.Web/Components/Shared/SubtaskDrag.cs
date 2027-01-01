@@ -22,14 +22,12 @@ public sealed class SubtaskDrag(SubtaskService subtaskService)
     /// Puts the dragged subtask under the item it was dropped on, before the given subtask of that item or below
     /// them all, and says whether a subtask was dragged at all.
     /// </summary>
-    public async Task<bool> DropUnderAsync(int parentId, int? beforeId = null)
+    public async Task<SubtaskMove?> DropUnderAsync(int parentId, int? beforeId = null)
     {
-        if (DraggedId is not { } subtaskId) return false;
+        if (DraggedId is not { } subtaskId) return null;
 
         DraggedId = null;
 
-        await subtaskService.MoveUnderAsync(subtaskId, parentId, beforeId);
-
-        return true;
+        return await subtaskService.MoveUnderAsync(subtaskId, parentId, beforeId);
     }
 }

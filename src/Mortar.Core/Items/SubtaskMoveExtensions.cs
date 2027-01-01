@@ -16,4 +16,11 @@ public static class SubtaskMoveExtensions
         SubtaskMove.InSeveralProjects => "It is in several projects, and a subtask is where its item is. Leave it in one first.",
         _ => null
     };
+
+    /// <summary>
+    /// What to tell the user after a move that was not made: the refusal, or that one of the two is not there.
+    /// Nothing for a move that was made, one that changed nothing, and a read-only user, who is told elsewhere.
+    /// </summary>
+    public static string? WhyNot(this SubtaskMove move) =>
+        move.Refusal() ?? (move == SubtaskMove.Unavailable ? "One of the two is gone, or you may no longer change it." : null);
 }

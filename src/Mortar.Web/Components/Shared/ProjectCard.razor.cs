@@ -24,6 +24,11 @@ public partial class ProjectCard(ItemService itemService, ItemPlacementService p
     // The items of this card whose subtasks are shown.
     private readonly OpenSubtasks _subtasks = new();
 
+    // The stories of the card's sprints whose tasks are shown, and those that have any: work items of Azure
+    // DevOps, whose numbers are not Mortar's, so they are kept apart.
+    private readonly OpenSubtasks _sprintSubtasks = new();
+    private IReadOnlyList<int> _sprintParentIds = [];
+
     private bool _isFocusDue;
     private ElementReference _titleInput;
 
@@ -174,5 +179,11 @@ public partial class ProjectCard(ItemService itemService, ItemPlacementService p
         if (string.IsNullOrWhiteSpace(text)) return;
 
         await itemService.CaptureAsync(text, Card.ProjectId);
+    }
+
+    private void SetAllSubtasks(List<int> parentIds, bool isOpen)
+    {
+        _subtasks.SetAll(parentIds, isOpen);
+        _sprintSubtasks.SetAll(_sprintParentIds, isOpen);
     }
 }

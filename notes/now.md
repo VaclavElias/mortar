@@ -12,12 +12,11 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **A list's rows as soft blocks, a search that opens subtasks, snapshot reads (0.3.9.0)** - waits on your review, uncommitted. No script.
-    - Built: a row of a list is a soft block with room round it, as an item of a card is, with no line between rows, its subtasks a step in; the sprints of Azure DevOps in a project follow. It is a trial of yours: say if it stays. A search opens the subtasks of an item it found by a word of one, once, as the list loads. The tests' database reads by snapshot, as Azure SQL does.
-    - For you to run, once, with the app stopped, so the development database reads by snapshot too: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE Mortar SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE"`. The hosted database needs nothing if it has Azure SQL's default; `SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()` says so with 1.
-    - Checked: the build with no warnings; 544 tests, twice; NDepend, ND1407 alone; in a browser on a database of my own, reading by snapshot: a project's list with subtasks, a selected row, the sprints from a made-up Azure DevOps, dark mode, 390 px with no overflow, the search opening an item.
-    - Not checked: the densities with the new rows, Firefox, a touch screen.
-    - Left of the subtasks: a list's row dragged onto another to make it a subtask; "Add a subtask" for a card item that has none; subtasks in the export and the import.
+- **The rest of the subtasks, and the rows' look in one place (0.3.10.0)** - waits on your review, uncommitted, on top of 0.3.9.0 (the soft rows, which you keep, the search that opens subtasks, snapshot reads), which is not committed either. No script.
+    - Built: a task of Azure DevOps stands a step in, as a subtask does, and a card's header arrow opens and closes the sprints' tasks with the card's own subtasks. A card item with no subtasks has a plus, while the pointer or the focus is on it, that opens the box for the first. A row of a list is dragged onto another to become its subtask, and the list says why when it cannot. The export writes a subtask under its item with the item's title in a new last column, "Subtask of", and the import reads it. The classes of a row are in `RowLook`, and the sprints keep what is open in `OpenSubtasks` as the items do.
+    - Still for you to run once, with the app stopped, if not done: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE Mortar SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE"`.
+    - Checked: the build with no warnings; 546 tests, twice, before two small changes for NDepend that were built and not tested again; NDepend, ND1407 alone; in a browser on a database of my own: a row dropped on another, the refusal for one that has subtasks, the card's arrow over subtasks and made-up sprints, the tasks' step in, the plus on a card with its box, the focus and Escape.
+    - Not checked: the export and the import in a browser (tests alone), a drag with a real pointer, Firefox, a touch screen, dark mode and 390 px for these parts.
 
 ## 1. Roadmap
 
@@ -30,7 +29,7 @@ What is in hand first, then what is next, in the order I think it should go.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
     - ✅ Step 1: sprints of Azure DevOps in a linked project, read-only and in memory (0.3.5.0). The settings it needs are in the summary of `AzureDevOpsOptions`; not checked in Firefox or in the densities.
-    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). Moving a subtask (0.3.7.0) and the dialog, the search and the key (0.3.8.0) are in too. What is left is named in Section 0.
+    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). Moving a subtask (0.3.7.0) and the dialog, the search and the key (0.3.8.0) are in too. The rest is built (0.3.10.0) and waits on your review.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).

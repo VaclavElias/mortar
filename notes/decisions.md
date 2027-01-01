@@ -67,9 +67,10 @@ Small, not built, and none asked for.
 - An invitation's link is shown once, and the list of pending links tells them apart by role and date alone.
 - The demo shows nothing of sharing. It is on in Development alone; `Demo:Enabled` switches it on where Mortar is hosted.
 - Enter pressed in an add box before the server has heard the title's first letter does nothing, the "Add" button being disabled until then; the letter stays in the box. A tool that types with no pause meets it, a person does not.
-- The export leaves subtasks out.
+- The export names a subtask's item by its title, and the import puts a subtask under the nearest row above it with that title: a file whose rows were sorted anew can put one under another item of the same title.
+- A card item's plus for a first subtask shows on the pointer or the focus; a touch screen adds the first in the item's dialog. Firefox starts no drag of a list's row from its title, which is a button.
 - Notes can be stored on a subtask by a dialog that was open on it as an item when somebody else made it a subtask; nothing shows them.
-- A subtask's menu offers the other items shown beside its own; in a list that mixes owners, one of another owner's that shares no project with it is left out, and a move the service refuses says nothing.
+- A subtask's menu offers the other items shown beside its own; in a list that mixes owners, one of another owner's that shares no project with it is left out, and a move the menu asked for and the service refuses says nothing; a row dropped on another row is told why.
 - The row a dragged subtask is over is not lit, and a list does not hold back a change from elsewhere while a subtask is dragged.
 - A database that does not read by snapshot can choose a list's read as the victim of a deadlock (error 1205) when it meets a change that writes an item's row and then its places in one transaction, as a move of a subtask and a change of places do. Seen once, on 2027-01-01, on a LocalDB database. Azure SQL reads by snapshot from the start, the tests' database is set so by `DatabaseFixture`, and the development database is set so by hand (`READ_COMMITTED_SNAPSHOT ON`); a database made new for development needs it again.
 - Several items added to a project from a list's bar while that project is deleted: both read the project's row with a lock, and it was never seen whether SQL Server ends one of them as the victim of a deadlock.

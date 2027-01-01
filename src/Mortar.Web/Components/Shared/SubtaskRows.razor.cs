@@ -72,16 +72,15 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
     // A row takes the density as a list's row or a card's item does; in the dialog it is a card's item with no step in.
     private string RowClass => Place switch
     {
-        SubtaskPlace.List => "item-row d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 ms-9 md:ms-12",
-        SubtaskPlace.Card => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6",
-        _ => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1"
+        SubtaskPlace.List => $"{RowLook.ListRow} pe-1 bg-1 {RowLook.ListStep}",
+        SubtaskPlace.Card => $"{RowLook.CardRow} gap-2 pe-1 bg-1 {RowLook.CardStep}",
+        _ => $"{RowLook.CardRow} gap-2 pe-1 bg-1"
     };
 
-
-    // An item opened in a list with nothing under it was opened to add a subtask, so its box takes the focus.
+    // An item opened in a list or on a card with nothing under it was opened to add a subtask, so its box takes the focus.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || Place != SubtaskPlace.List || Subtasks.Count > 0 || !CanChange || IsReadOnly) return;
+        if (!firstRender || Place == SubtaskPlace.Dialog || Subtasks.Count > 0 || !CanChange || IsReadOnly) return;
 
         try
         {
