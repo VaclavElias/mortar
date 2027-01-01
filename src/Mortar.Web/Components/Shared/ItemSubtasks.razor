@@ -1,0 +1,38 @@
+@* The subtasks of the item in its dialog, under a heading of their own: the same rows as under the item in a list
+   (SubtaskRows), with the box that adds one. An item with no subtasks can be made the subtask of another here,
+   one of those that share a project with it: what was typed is stored first, then the item goes under the other
+   and the dialog closes, since a subtask has no dialog. An item that holds more than a subtask can is refused,
+   and the line under the box says why. Whoever may only look sees the subtasks, and nothing when there are none. *@
+@inherits CancellableComponent
+
+@if (CanChange || Item.Subtasks.Count > 0)
+{
+    <section class="vstack gap-2">
+        <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Subtasks</h2>
+
+        <ul class="card-items list-unstyled vstack gap-2 mb-0">
+            <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="CanChange" Place="SubtaskPlace.Dialog" OnChanged="OnChanged" />
+        </ul>
+
+        @if (CanChange && Item.Subtasks.Count == 0 && _parents.Count > 0)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)">
+                <label class="fs-sm fg-3" for="@_selectId">Or make this item a subtask of</label>
+
+                <select class="form-control form-control-sm w-auto mw-100" id="@_selectId" disabled="@IsReadOnly" @bind:get="_chosenId" @bind:set="MakeSubtaskOfAsync">
+                    <option value="0">Choose an item</option>
+
+                    @foreach (var parent in _parents)
+                    {
+                        <option value="@parent.Id" @key="parent.Id">@parent.Title</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (_refusal is not null)
+        {
+            <div class="alert theme-warning fs-sm mb-0" role="alert">This item was not made a subtask. @_refusal</div>
+        }
+    </section>
+}

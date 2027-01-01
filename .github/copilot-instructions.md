@@ -59,7 +59,7 @@ Open these before changing an area; each type's summary says how its part works 
 | Signing in | `AuthenticationExtensions`, `MortarPrincipal`, `CurrentUser`, `UserService`, `Pages/Welcome` |
 | The demo and a read-only user | `DemoService`, `DemoContent`, `DemoBuilder`, `ReadOnlyUser`, `DemoRefusal` |
 | The account: deleting, export, import | `AccountService`, `UserData`, `ItemTransferService`, `Csv`, `ExportEndpoints`, `Pages/Account` |
-| Subtasks | `SubtaskService`, `Subtask`, `SubtaskMove`, `SubtaskRows`, `SubtaskDrag`, `OpenSubtasks`, `Access.OfTheirOwn`, `sql/002-subtasks.sql` |
+| Subtasks | `SubtaskService`, `Subtask`, `SubtaskMove`, `SubtaskRows`, `ItemSubtasks`, `SubtaskDrag`, `OpenSubtasks`, `Access.OfTheirOwn`, `sql/002-subtasks.sql` |
 | Azure DevOps sprints in a project, a trial | `ExternalSprintQueries`, `IExternalSource`, `AzureDevOpsClient`, `AzureDevOpsOptions`, `ExternalSprintList` |
 | The scripts and their tests | `sql/`, `UpgradeTests`, `SchemaMappingTests`, `DatabaseFixture` |
 

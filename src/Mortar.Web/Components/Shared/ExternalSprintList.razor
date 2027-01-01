@@ -84,7 +84,7 @@
 
                             @if (item.ChildItems.Count > 0)
                             {
-                                <button type="button" class="chip theme-secondary flex-shrink-0" aria-label="@item.DoneChildItems of @item.ChildItems.Count subtasks closed" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="() => Toggle(item.Id)">@item.DoneChildItems/@item.ChildItems.Count</button>
+                                <button type="button" class="chip @(IsOnCard ? "chip-small" : "") theme-secondary flex-shrink-0" aria-label="@item.DoneChildItems of @item.ChildItems.Count subtasks closed" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="() => Toggle(item.Id)">@item.DoneChildItems/@item.ChildItems.Count</button>
                             }
 
                             @if (!IsOnCard && item.AssignedTo is not null)

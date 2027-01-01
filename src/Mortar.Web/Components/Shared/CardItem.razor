@@ -19,7 +19,7 @@
             @* How many of the subtasks are done, which shows them under the item. *@
             @if (Item.Subtasks.Count > 0)
             {
-                <button type="button" class="subtask-count chip theme-secondary flex-shrink-0" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
+                <button type="button" class="chip chip-small theme-secondary flex-shrink-0" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
             }
         </text>;
 }
@@ -71,5 +71,5 @@
 {
     var parents = Items.Where(other => other.Id != Item.Id && other.CanChange).Select(other => (other.Id, other.Title)).ToList();
 
-    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" IsOnCard="true" Parents="parents" OnMovedUnder="ShowSubtasksAsync" @key="@($"subtasks-{Item.Id}")" />
+    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" Place="SubtaskPlace.Card" Parents="parents" OnMovedUnder="ShowSubtasksAsync" @key="@($"subtasks-{Item.Id}")" />
 }

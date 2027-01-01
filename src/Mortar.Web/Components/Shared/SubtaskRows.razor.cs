@@ -37,10 +37,17 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
     public bool CanChange { get; set; }
 
     /// <summary>
-    /// Whether the rows stand on a card, where a row is a card's item and there is less room.
+    /// Where the rows stand: under a list's row, on a card or in the item's dialog.
     /// </summary>
     [Parameter]
-    public bool IsOnCard { get; set; }
+    public SubtaskPlace Place { get; set; }
+
+    /// <summary>
+    /// Raised after a subtask was added, ticked, renamed, moved or deleted here, for whoever does not hear of a
+    /// change by itself, as the item's dialog does not.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
 
     /// <summary>
     /// The other items shown beside this one that a subtask can go under, which the menu of each subtask offers.
@@ -60,18 +67,23 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
     [Parameter]
     public EventCallback<int> OnMovedUnder { get; set; }
 
-    // A row takes the density as a list's row or a card's item does.
-    private string RowClass => IsOnCard
-        ? "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6"
-        : "item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-9 md:ps-12 pe-0";
+    private bool IsOnCard => Place == SubtaskPlace.Card;
+
+    // A row takes the density as a list's row or a card's item does; in the dialog it is a card's item with no step in.
+    private string RowClass => Place switch
+    {
+        SubtaskPlace.List => "item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-9 md:ps-12 pe-0",
+        SubtaskPlace.Card => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6",
+        _ => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1"
+    };
 
     // In a list the tick stands under its item's title, which the row's own padding does not reach from md up.
-    private string IndentClass => IsOnCard ? "" : "md:ms-10";
+    private string IndentClass => Place == SubtaskPlace.List ? "md:ms-10" : "";
 
-    // An item opened with nothing under it was opened to add a subtask, so its box takes the focus.
+    // An item opened in a list with nothing under it was opened to add a subtask, so its box takes the focus.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || Subtasks.Count > 0 || !CanChange || IsReadOnly) return;
+        if (!firstRender || Place != SubtaskPlace.List || Subtasks.Count > 0 || !CanChange || IsReadOnly) return;
 
         try
         {
@@ -89,6 +101,7 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         if (string.IsNullOrWhiteSpace(_newText)) return;
 
         await subtaskService.AddAsync(ParentId, _newText);
+        await OnChanged.InvokeAsync();
     }
 
     private async Task CloseOnEscapeAsync(KeyboardEventArgs args)
@@ -107,6 +120,7 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         var isLast = Subtasks.Count == 1;
 
         await subtaskService.MoveUnderAsync(subtask.Id, parentId, beforeId);
+        await OnChanged.InvokeAsync();
 
         if (parentId == ParentId) return;
 
@@ -119,6 +133,7 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         var isLast = Subtasks.Count == 1;
 
         await subtaskService.MakeItemAsync(subtask.Id);
+        await OnChanged.InvokeAsync();
         await CloseWhenEmptyAsync(isLast);
     }
 
@@ -137,6 +152,14 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         int? beforeId = from >= 0 && from < onto ? (onto + 1 < ids.Count ? ids[onto + 1] : null) : target.Id;
 
         await subtaskDrag.DropUnderAsync(ParentId, beforeId);
+        await OnChanged.InvokeAsync();
+    }
+
+    // Dropped on the box that adds one, a subtask goes below them all.
+    private async Task DropAtEndAsync()
+    {
+        await subtaskDrag.DropUnderAsync(ParentId);
+        await OnChanged.InvokeAsync();
     }
 
     private async Task RenameAsync(Subtask subtask, string title)
@@ -144,6 +167,7 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         _renamingId = null;
 
         await itemService.SaveTextAsync(new ItemTextEdit(subtask.Id, new TextEdit(subtask.Title, title), new TextEdit("", "")));
+        await OnChanged.InvokeAsync();
     }
 
     private async Task DeleteAsync(Subtask subtask)
@@ -151,5 +175,6 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         _deletingId = null;
 
         await subtaskService.DeleteAsync(subtask.Id);
+        await OnChanged.InvokeAsync();
     }
 }

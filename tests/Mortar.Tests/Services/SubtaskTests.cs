@@ -29,9 +29,9 @@ public class SubtaskTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
         listed.DoneSubtasks.Should().Be(0);
         (await queries.GetAsync(paint.Id, token))!.Subtasks.Should().Equal(sand, coat);
 
-        // Neither a list, a search nor a count takes a subtask for an item.
+        // Neither a list nor a count takes a subtask for an item, and a search finds the item it is under.
         (await queries.GetInboxAsync(token)).Should().BeEmpty();
-        (await queries.GetMatchingAsync("door", token)).Should().BeEmpty();
+        (await queries.GetMatchingAsync("door", token)).Should().ContainSingle(item => item.Id == paint.Id, "a word of a subtask finds its item");
         (await queries.GetMatchingAsync("shed", token)).Should().ContainSingle(item => item.Id == paint.Id);
         (await queries.GetOpenCountsAsync(token)).Should().BeEquivalentTo(new { Inbox = 0, Starred = 0, Archived = 0 });
         (await queries.GetOpenCountsAsync(token)).ByProject[project.Id].Should().Be(1);

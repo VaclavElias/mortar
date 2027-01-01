@@ -6,7 +6,8 @@
    The title is below it, across the dialog, in a box as high as its text (TitleBox), and the box of the notes grows with them too. The row above the notes says whether they are stored. Only a text the user edited is stored (ItemDraft), and one that was changed
    elsewhere meanwhile is shown beside the user's own, with the choice (TextConflict). The dialog is ModalDialog, the browser's own modal one, so Escape closes it.
    "Archive" in the bottom row puts the item away and closes the dialog, and on an archived item the same button, "Unarchive", takes it out again.
-   The item's owner deletes it for good with "Delete" at the start of that row, which asks first, in the row's place. *@
+   The item's owner deletes it for good with "Delete" at the start of that row, which asks first, in the row's place.
+   The subtasks are under the notes (ItemSubtasks), where the item is also made a subtask of another. *@
 @inherits CancellableComponent
 <ModalDialog Class="dialog-lg dialog-scrollable" Label="Item" OnClosed="OnDialogClosedAsync" @ref="_dialog">
     @if (_item is { } item && _draft is { } draft)
@@ -91,6 +92,8 @@
                     <textarea class="form-control grows notes-box" rows="9" placeholder="Notes, in Markdown: **bold**, - a list, [a link](https://...)" aria-label="Notes, in Markdown" maxlength="@Item.BodyMaxLength" @bind="draft.Body.Current" @bind:event="oninput" @onblur="SaveTextAsync" onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (!event.repeat) this.closest('section').querySelector('[data-saves-notes]')?.click(); }"></textarea>
                 }
             </section>
+
+            <ItemSubtasks Item="item" CanChange="@(CanEdit && !item.IsArchived)" OnChanged="ReloadItemAsync" OnStoring="SaveTextAsync" OnMadeSubtask="CloseAsync" />
 
             <section class="vstack gap-2">
                 <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Projects</h2>

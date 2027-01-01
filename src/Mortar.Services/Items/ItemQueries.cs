@@ -10,6 +10,9 @@ namespace Mortar.Services;
 /// </summary>
 public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, CurrentUser currentUser)
 {
+    // A control that offers items to choose from shows no more than this many.
+    private const int MaxPossibleParents = 200;
+
     /// <summary>
     /// Returns the items in the inbox that are not archived, the open ones first.
     /// </summary>
@@ -86,6 +89,30 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
     }
 
     /// <summary>
+    /// The items the given one can be made a subtask of, newest first: the open items of its owner that the user
+    /// may change and that share a project with it. None for an item that is a subtask already, or that the user
+    /// may not change. Whether the item itself can be one is the move's to say (<see cref="SubtaskService.MoveUnderAsync"/>).
+    /// </summary>
+    public async Task<List<ItemTitle>> GetPossibleParentsAsync(int itemId, CancellationToken token = default)
+    {
+        var userId = currentUser.GetId();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Items.AsNoTracking()
+            .EditableBy(userId)
+            .OfTheirOwn()
+            .Where(other => other.Id != itemId && other.DoneAt == null && other.ArchivedAt == null)
+            .Where(other => context.Items.EditableBy(userId).Any(item => item.Id == itemId && item.ParentId == null && item.OwnerId == other.OwnerId
+                && item.Placements.Any(placement => other.Placements.Any(shared => shared.ProjectId == placement.ProjectId))))
+            .OrderByDescending(other => other.CreatedAt)
+            .ThenByDescending(other => other.Id)
+            .Take(MaxPossibleParents)
+            .Select(other => new ItemTitle(other.Id, other.Title))
+            .ToListAsync(token);
+    }
+
+    /// <summary>
     /// Counts the user's open items, those neither done nor archived, for the sidebar: in the inbox, starred,
     /// in each project and under each label name. The archive's count is of everything in it.
     /// </summary>
@@ -159,7 +186,10 @@ public class ItemQueries(IDbContextFactory<MortarDbContext> contextFactory, Curr
     {
         foreach (var pattern in query.Patterns)
         {
-            items = items.Where(item => EF.Functions.Like(item.Title, pattern, SearchPattern.Escape) || EF.Functions.Like(item.Body, pattern, SearchPattern.Escape));
+            // A word in a subtask's title finds its item, which shows the subtask under it.
+            items = items.Where(item => EF.Functions.Like(item.Title, pattern, SearchPattern.Escape)
+                || EF.Functions.Like(item.Body, pattern, SearchPattern.Escape)
+                || item.Subtasks.Any(subtask => EF.Functions.Like(subtask.Title, pattern, SearchPattern.Escape)));
         }
 
         foreach (var label in query.Labels)

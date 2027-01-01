@@ -67,9 +67,11 @@ Small, not built, and none asked for.
 - An invitation's link is shown once, and the list of pending links tells them apart by role and date alone.
 - The demo shows nothing of sharing. It is on in Development alone; `Demo:Enabled` switches it on where Mortar is hosted.
 - Enter pressed in an add box before the server has heard the title's first letter does nothing, the "Add" button being disabled until then; the letter stays in the box. A tool that types with no pause meets it, a person does not.
-- The export leaves subtasks out, and the search does not find one; both belong to what is left of the subtasks' plan.
+- The export leaves subtasks out. The search finds an item by a word of its subtask and shows the item closed.
+- Notes can be stored on a subtask by a dialog that was open on it as an item when somebody else made it a subtask; nothing shows them.
 - A subtask's menu offers the other items shown beside its own; in a list that mixes owners, one of another owner's that shares no project with it is left out, and a move the service refuses says nothing.
 - The row a dragged subtask is over is not lit, and a list does not hold back a change from elsewhere while a subtask is dragged.
+- On LocalDB a list's read can be chosen as the victim of a deadlock (error 1205) when it meets a change that writes an item's row and then its places in one transaction, as a move of a subtask and a change of places do. Seen once, on 2027-01-01, in a session's own build: the dialog stored cleared notes, the list began to read again, and the item was made a subtask meanwhile. The page went on working, the next notice having read the list again. Azure SQL reads committed rows by snapshot by default, where a read takes no lock and this cannot happen; LocalDB does not. Proposed and not done: `READ_COMMITTED_SNAPSHOT ON` for the development database and the tests' one, so both behave as the hosted one does.
 - Several items added to a project from a list's bar while that project is deleted: both read the project's row with a lock, and it was never seen whether SQL Server ends one of them as the victim of a deadlock.
 
 Never checked by a session; the maintainer tests each piece in the browser:

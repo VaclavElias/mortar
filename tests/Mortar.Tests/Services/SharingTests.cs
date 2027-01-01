@@ -525,6 +525,37 @@ public class SharingTests(DatabaseFixture database) : IClassFixture<DatabaseFixt
     }
 
     // An owner with a project that is shared with a second user in the given role, and one that is not.
+    [Theory]
+    [InlineData(ProjectRole.Viewer)]
+    [InlineData(ProjectRole.Editor)]
+    public async Task AMember_IsOfferedAsParents_TheOpenItemsOfTheSameProject_AndOfASharedOneOnlyAsAnEditor(ProjectRole role)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var sharing = await ShareAsync(role, token);
+        var ownerItems = sharing.Owner.GetRequiredService<ItemService>();
+        var memberItems = sharing.Member.GetRequiredService<ItemService>();
+        var paint = await ownerItems.CaptureAsync("Paint the shed", sharing.SharedId, token);
+        var roof = await ownerItems.CaptureAsync("Mend the roof", sharing.SharedId, token);
+        var finished = await ownerItems.CaptureAsync("Buy the paint", sharing.SharedId, token);
+        var secret = await ownerItems.CaptureAsync("The owner's own", sharing.PrivateId, token);
+        var felt = (await sharing.Owner.GetRequiredService<SubtaskService>().AddAsync(roof.Id, "Order the felt", token))!;
+        await ownerItems.SetDoneAsync(finished.Id, true, token);
+        var mine = await memberItems.CaptureAsync("The member's own", token);
+        var mineToo = await memberItems.CaptureAsync("Another of the member's", token);
+        var ownerQueries = sharing.Owner.GetRequiredService<ItemQueries>();
+        var memberQueries = sharing.Member.GetRequiredService<ItemQueries>();
+
+        // The owner is offered the open items of the same project: not a done one, a subtask or one of another project.
+        (await ownerQueries.GetPossibleParentsAsync(paint.Id, token)).Should().Equal(new ItemTitle(roof.Id, "Mend the roof"));
+        (await ownerQueries.GetPossibleParentsAsync(secret.Id, token)).Should().BeEmpty();
+        (await ownerQueries.GetPossibleParentsAsync(felt.Id, token)).Should().BeEmpty();
+
+        // A member is offered them as an editor alone, and never across owners.
+        (await memberQueries.GetPossibleParentsAsync(paint.Id, token)).Select(parent => parent.Id).Should().Equal(role == ProjectRole.Editor ? [roof.Id] : []);
+        (await memberQueries.GetPossibleParentsAsync(secret.Id, token)).Should().BeEmpty();
+        (await memberQueries.GetPossibleParentsAsync(mine.Id, token)).Should().Equal(new ItemTitle(mineToo.Id, "Another of the member's"));
+    }
+
     private async Task<Sharing> ShareAsync(ProjectRole role, CancellationToken token)
     {
         var (owner, ownerUser) = await database.CreateServicesForNewUserAsync(token);

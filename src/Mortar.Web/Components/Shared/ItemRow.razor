@@ -39,13 +39,13 @@
        titles stay in line. *@
     @if (Item.Subtasks.Count > 0)
     {
-        <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Subtasks of: @Item.Title" title="@subtasksWord" @onclick="ToggleSubtasksAsync">
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Subtasks of: @Item.Title" title="@subtasksWord" data-key="t" @onclick="ToggleSubtasksAsync">
             <Icon Name="@(isOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
         </button>
     }
     else if (canEdit && !Item.IsArchived)
     {
-        <button type="button" class="adds-subtask btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Add a subtask to: @Item.Title" title="Add a subtask" @onclick="ToggleSubtasksAsync">
+        <button type="button" class="adds-subtask btn-text theme-secondary btn-icon btn-sm" aria-expanded="@(isOpen ? "true" : "false")" aria-label="Add a subtask to: @Item.Title" title="Add a subtask" data-key="t" @onclick="ToggleSubtasksAsync">
             <Icon Name="IconName.Plus" />
         </button>
     }

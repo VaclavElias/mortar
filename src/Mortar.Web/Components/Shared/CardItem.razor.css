@@ -24,11 +24,3 @@
     background-color: var(--bs-primary-bg-subtle);
     outline: 1px dashed var(--bs-primary-border);
 }
-
-/* The count of an item's subtasks is smaller on a card than in a list: Bootstrap's chip has one size, which its
-   variables change. */
-.subtask-count {
-    --bs-chip-height: 1.25rem;
-    --bs-chip-padding-x: 0.375rem;
-    --bs-chip-font-size: var(--bs-font-size-xs);
-}

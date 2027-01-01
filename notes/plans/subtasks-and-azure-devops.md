@@ -49,14 +49,21 @@ How it works is said beside the code: `SubtaskService`, `Subtask`, `SubtaskRows`
 
 - **Built**: `SubtaskService.MoveUnderAsync` and `MakeItemAsync`, with the refusal as `SubtaskMove`; a subtask dragged onto an item or onto a subtask (`SubtaskDrag`), and its menu, which does the same and the order by hand. Escape closes the box of an item with no subtask; the count on a card is smaller.
 - **Different from the plan**: a subtask made an item goes into the projects its parent is in, with no label; nothing is dropped "onto the list" for that, the menu does it. An item made a subtask keeps its star in the database, unseen, and has it back when it is an item again. An archived item is neither made a subtask nor given one by a move.
-- **To decide**: how an item is made a subtask in a page. The service does it and no control asks for it. A list's rows are not dragged today, and a row's title is a button, which Firefox does not start a drag from; on a card an item is dragged already, to another card, so a drop onto an item there would be read two ways. Proposed: in the item's dialog, "Make it a subtask of", which a touch screen needs anyway, and a drag of a list's row onto another row after that, with the refusal said above the list.
+- **An item made a subtask in a page** came in the third piece, in the item's dialog. A list's rows are not dragged today, and a row's title is a button, which Firefox does not start a drag from; on a card an item is dragged already, to another card, so a drop onto an item there would be read two ways.
 - **Still not built**: the dialog; the search finding a subtask; the key; "Add a subtask" for a card item that has none; the toggle for all in `UserSettings`; the export and the import.
+
+### As built in 0.3.8.0, the third piece
+
+- **Built**: `ItemSubtasks`, the dialog's part, with `SubtaskRows` in a third place (`SubtaskPlace`); an item made a subtask from its dialog, over `ItemQueries.GetPossibleParentsAsync`; the search finds an item by a word of its subtask; the key T.
+- **Decided by the maintainer (2027-01-01)**: which subtasks are open is not remembered, neither for all nor for one item.
+- **Different from the plan**: the search shows the item and not the subtask opened under it. An item is made a subtask in the dialog alone: no row of a list is dragged for it yet.
+- **Still not built**: a list's row dragged onto another; "Add a subtask" for a card item that has none; the export and the import.
 
 ## The look, for both steps
 
 - **A card**: when an item of the card has subtasks, the card's header gets a toggle that opens all of them, a little indented. A parent shows its count, "0/2", which opens that one item.
 - **A list**: a chevron before the title of a row that has subtasks. Its space is kept on every row of a list in which some row has one, so the titles stay in line; a list with none looks as it does today.
-- **All at once**: a toggle beside "Select items to act on several at once", remembered in `UserSettings`.
+- **All at once**: a toggle beside "Select items to act on several at once". It is not remembered.
 - **The plus, as Azure DevOps has it**: at the start of a row, shown while the pointer is over the row, while something in it has the focus, and while the row is selected. It opens the add box under that row. On a touch screen, which has no hover, the row's menu has "Add a subtask". A key for it goes in `shortcuts.js` and `ShortcutsDialog`.
 - **No second menu of three dots**: the row has its menus already.
 
