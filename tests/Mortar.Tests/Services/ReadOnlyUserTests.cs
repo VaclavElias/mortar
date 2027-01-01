@@ -31,6 +31,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["ItemService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().DeleteAsync(seed.InboxItemId, token),
         ["ItemService.DeleteAsync(IReadOnlyCollection`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemService>().DeleteAsync([seed.InboxItemId, seed.GardenItemId], token),
         ["SubtaskService.AddAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().AddAsync(seed.InboxItemId, "New", token),
+        ["SubtaskService.MoveUnderAsync(Int32, Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().MoveUnderAsync(seed.SubtaskId, seed.InboxItemId, null, token),
+        ["SubtaskService.MakeItemAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().MakeItemAsync(seed.SubtaskId, token),
         ["SubtaskService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<SubtaskService>().DeleteAsync(seed.SubtaskId, token),
         ["ItemPlacementService.AddToProjectAsync(IReadOnlyCollection`1, Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().AddToProjectAsync([seed.InboxItemId, seed.GardenItemId], seed.ShedId, token),
         ["ItemPlacementService.SetInProjectAsync(Int32, Int32, Boolean, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ItemPlacementService>().SetInProjectAsync(seed.GardenItemId, seed.GardenId, false, token),

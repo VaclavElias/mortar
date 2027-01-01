@@ -73,7 +73,7 @@
             <ul class="card-items list-unstyled vstack gap-2 mb-0" style="@(Card.Colour is { } colour ? $"--card-item-hover-bg: var(--bs-{colour.Key()}-bg-subtle)" : null)">
                 @foreach (var item in items)
                 {
-                    <CardItem Item="item" Card="Card" Labels="Labels" Drag="Drag" OnDragChanged="OnDragChanged" OnOpen="OnOpenItem" OnTicked="OnTicked" OnArchived="OnItemsChanged" Open="_subtasks" OnOpenChanged="StateHasChanged" @key="@($"item-{item.Id}")" />
+                    <CardItem Item="item" Items="items" Card="Card" Labels="Labels" Drag="Drag" OnDragChanged="OnDragChanged" OnOpen="OnOpenItem" OnTicked="OnTicked" OnArchived="OnItemsChanged" Open="_subtasks" OnOpenChanged="StateHasChanged" @key="@($"item-{item.Id}")" />
                 }
             </ul>
         }

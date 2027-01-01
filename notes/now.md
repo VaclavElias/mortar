@@ -12,11 +12,13 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Subtasks, the first piece of step 2 (0.3.6.0)** - waits on your review, uncommitted. It needs `sql\002-subtasks.sql` run before the app starts with this code: `sqlcmd -S "(localdb)\MSSQLLocalDB" -d Mortar -I -b -i sql\002-subtasks.sql`, and the same script on the hosted database before a deployment.
-    - Built: an item has subtasks, each a title and a tick. In a list a row has a plus before its title, shown on hover, on focus and on a selected row, which opens "Add a subtask"; a row with subtasks has a chevron there and the count, "1/3"; the bar above has a toggle for all. On a card the count opens an item's subtasks and the header has the toggle for all. A subtask is ticked, renamed and deleted in its row. The demo has two items with subtasks.
-    - Checked: the build with no warnings; 526 tests; NDepend, ND1407 alone; the script's rules tried by hand on a scratch database (a subtask of a subtask and a parent of another owner are refused, a second run is refused); in a browser on a database of my own: the inbox and the cards page, adding, ticking, renaming and deleting, both modes, 390 px with no overflow, the demo as a read-only user.
-    - Not checked: Firefox, a touch screen, the densities, a member of a shared project in a browser (the tests carry the rules).
-    - Left for the next piece, none of it built: moving a subtask to another item and an item under another, by drag and by menu, with the refusal; a subtask's order changed by hand; subtasks in the item's dialog; the search finding a subtask; a key; the toggle for all remembered; subtasks in the export.
+- **Subtasks, the second piece of step 2 (0.3.7.0)** - waits on your review, uncommitted. It needs no script.
+    - Built: a subtask is moved. Dragged onto another item it goes under it, and onto a subtask it takes its place; its menu (the three dots) has "Move up", "Move down", "Make it an item" and "Move under" with the other items shown. In a list and on a card; on a card the menu holds "Rename" and "Delete" too, for want of room. The service also makes an item a subtask and refuses one with subtasks, notes, labels or several projects, saying which; nothing in a page asks for that yet.
+    - Your two comments: Escape in the box of an item with no subtask yet closes it; the count on a card is smaller (20px high, 12px type).
+    - Checked: the build with no warnings; 537 tests, with two changes that meet; NDepend, ND1407 alone; in a browser on a database of my own: Escape, each entry of the menu, a drag in the list and on a card (by events sent from a script, not a real pointer), the count's size.
+    - Not checked: a drag with a real pointer, Firefox, a touch screen, dark mode and 390 px for the new menu, a member of a shared project in a browser.
+    - To decide, before it is built: how an item is made a subtask in a page. See the plan.
+    - Left after that: subtasks in the item's dialog; the search finding a subtask; a key; the toggle for all remembered; subtasks in the export.
 
 ## 1. Roadmap
 
@@ -29,7 +31,7 @@ What is in hand first, then what is next, in the order I think it should go.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
     - ✅ Step 1: sprints of Azure DevOps in a linked project, read-only and in memory (0.3.5.0). The settings it needs are in the summary of `AzureDevOpsOptions`; not checked in Firefox or in the densities.
-    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is built (0.3.6.0) and waits on your review, with script 002; moving, order, the dialog and the search are the next piece.
+    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). The second, moving a subtask, is built (0.3.7.0) and waits on your review; an item made a subtask in a page, the dialog and the search come after.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).
@@ -43,6 +45,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2027-01-01 - An item has subtasks, in the lists and on the cards, with script 002 (0.3.6.0).
 - 2027-01-01 - Azure DevOps sprints show in a linked project, a trial in memory, tried with a real sprint (0.3.5.0).
 - 2026-12-29 - The item's dialog has Bootstrap's header, and a narrow screen shows a whole title (0.3.4.0).
 - 2026-12-26 - In the item's dialog the tick, the star and the close button stand at the first line of a long title (0.3.1.3).

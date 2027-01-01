@@ -10,6 +10,8 @@ public sealed class OpenSubtasks
 
     public bool IsOpen(int itemId) => _open.Contains(itemId);
 
+    public void Show(int itemId) => _open.Add(itemId);
+
     public void Toggle(int itemId)
     {
         if (!_open.Remove(itemId)) _open.Add(itemId);

@@ -7,7 +7,7 @@ namespace Mortar.Web.Components.Shared;
 /// The row changes its item through the service and says so with <see cref="OnChanged"/>; the item itself,
 /// which rows are selected and which one a dragged label is over are the list's to know.
 /// </summary>
-public partial class ItemRow(ItemService itemService, ItemPlacementService placementService, Clipboard clipboard) : CancellableComponent
+public partial class ItemRow(ItemService itemService, ItemPlacementService placementService, Clipboard clipboard, SubtaskDrag subtaskDrag) : CancellableComponent
 {
     [Parameter, EditorRequired]
     public required ItemSummary Item { get; set; }
@@ -23,6 +23,12 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
     /// </summary>
     [Parameter, EditorRequired]
     public required List<Label> Labels { get; set; }
+
+    /// <summary>
+    /// The items the list shows, of which a subtask of this row is offered those it can go under.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<ItemSummary> Items { get; set; } = [];
 
     /// <summary>
     /// The project the list shows, when it shows one. Its own chip is left off the row.
@@ -102,6 +108,28 @@ public partial class ItemRow(ItemService itemService, ItemPlacementService place
         Open.Toggle(Item.Id);
 
         await OnOpenChanged.InvokeAsync();
+    }
+
+    private async Task ShowSubtasksAsync(int itemId)
+    {
+        Open.Show(itemId);
+
+        await OnOpenChanged.InvokeAsync();
+    }
+
+    // A dragged subtask goes under this row's item, which then shows its subtasks; anything else that is dropped
+    // is a label, and the list's to deal with.
+    private async Task DropAsync()
+    {
+        if (subtaskDrag.DraggedId is null || !Item.CanChange || Item.IsArchived)
+        {
+            await OnDrop.InvokeAsync();
+
+            return;
+        }
+
+        await subtaskDrag.DropUnderAsync(Item.Id);
+        await ShowSubtasksAsync(Item.Id);
     }
 
     private async Task ToggleArchivedAsync()

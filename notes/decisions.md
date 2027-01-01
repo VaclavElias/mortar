@@ -67,7 +67,9 @@ Small, not built, and none asked for.
 - An invitation's link is shown once, and the list of pending links tells them apart by role and date alone.
 - The demo shows nothing of sharing. It is on in Development alone; `Demo:Enabled` switches it on where Mortar is hosted.
 - Enter pressed in an add box before the server has heard the title's first letter does nothing, the "Add" button being disabled until then; the letter stays in the box. A tool that types with no pause meets it, a person does not.
-- The export leaves subtasks out, and the search does not find one; both belong to the next piece of the subtasks' plan.
+- The export leaves subtasks out, and the search does not find one; both belong to what is left of the subtasks' plan.
+- A subtask's menu offers the other items shown beside its own; in a list that mixes owners, one of another owner's that shares no project with it is left out, and a move the service refuses says nothing.
+- The row a dragged subtask is over is not lit, and a list does not hold back a change from elsewhere while a subtask is dragged.
 - Several items added to a project from a list's bar while that project is deleted: both read the project's row with a lock, and it was never seen whether SQL Server ends one of them as the victim of a deadlock.
 
 Never checked by a session; the maintainer tests each piece in the browser:

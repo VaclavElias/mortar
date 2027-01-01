@@ -2,7 +2,7 @@
    project put on it and its archive button. On a narrow screen the title is all there, on as many lines as it
    takes, and the rest keeps to its first line (row-title, in wwwroot/app.css). It is dragged to another card from here, and takes a label dragged from
    the sidebar, of this card's project: the drop is cancelled in the browser too, since what is dragged is a link and
-   Firefox would open it. The item is the board's, one for every card that shows it, so its tick and its title are
+   Firefox would open it. A subtask dragged from another item goes under this one. The item is the board's, one for every card that shows it, so its tick and its title are
    the same on each. *@
 @inherits CancellableComponent
 @{
@@ -19,12 +19,12 @@
             @* How many of the subtasks are done, which shows them under the item. *@
             @if (Item.Subtasks.Count > 0)
             {
-                <button type="button" class="chip theme-secondary flex-shrink-0" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
+                <button type="button" class="subtask-count chip theme-secondary flex-shrink-0" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@Item.DoneSubtasks of @Item.Subtasks.Count subtasks done" title="@(isOpen ? "Hide the subtasks" : "Show the subtasks")" @onclick="ToggleSubtasksAsync">@Item.DoneSubtasks/@Item.Subtasks.Count</button>
             }
         </text>;
 }
 
-<li class="card-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="() => labelDrag.DropAsync(Item.Id, Card.ProjectId)" @ondrop:preventDefault="true">
+<li class="card-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 @(labelDrag.IsOver(Item.Id) ? "bg-subtle-primary" : "bg-1") @(Drag.IsLeaving(Item, Card) ? "card-item-dragged" : "")" draggable="@(Card.CanEdit ? "true" : "false")" @ondragstart="() => ChangeDragAsync(() => Drag.Start(Item, Card))" @ondragend="() => ChangeDragAsync(Drag.End)" @ondragenter="() => ChangeDragAsync(() => labelDrag.Enter(Item.Id))" @ondrop="DropAsync" @ondrop:preventDefault="true">
     <DoneTick ItemId="Item.Id" IsDone="Item.IsDone" CanChange="Item.CanChange" Label="@($"Done: {Item.Title}")" OnTicked="OnTicked" />
 
     @if (areLabelsBelow)
@@ -69,5 +69,7 @@
 
 @if (isOpen)
 {
-    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" IsOnCard="true" @key="@($"subtasks-{Item.Id}")" />
+    var parents = Items.Where(other => other.Id != Item.Id && other.CanChange).Select(other => (other.Id, other.Title)).ToList();
+
+    <SubtaskRows ParentId="Item.Id" ParentTitle="@Item.Title" Subtasks="Item.Subtasks" CanChange="Item.CanChange" IsOnCard="true" Parents="parents" OnMovedUnder="ShowSubtasksAsync" @key="@($"subtasks-{Item.Id}")" />
 }

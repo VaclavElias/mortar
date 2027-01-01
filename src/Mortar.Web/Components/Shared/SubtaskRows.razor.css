@@ -1,0 +1,7 @@
+/* The menu that moves a subtask names the other items, whose titles can be long and many: it is no wider than
+   this and scrolls, through the variables Bootstrap's menu has for it. Bootstrap has no class for a menu's width. */
+.moves-subtask {
+    --bs-menu-max-height: 20rem;
+    --bs-menu-overflow-y: auto;
+    max-width: min(22rem, 90vw);
+}

@@ -45,6 +45,13 @@ How it works is said beside the code: `SubtaskService`, `Subtask`, `SubtaskRows`
 - **Different from the plan**: a subtask is added by `SubtaskService.AddAsync`, which takes the text as the title and reads nothing in it, and not by `CaptureAsync`. The database cannot cascade from a table to itself, so the code deletes an item's subtasks with it; an account's items still go in one statement, so `UserData` did not change. The chevron and the plus share one place before the title, which every row keeps, so the titles stay in line in every list. Whoever may change the item deletes a subtask, an editor too, since a subtask cannot be archived. Which items are open is forgotten with the page.
 - **The next piece, not built**: moving, with the refusal settled below, and its test of two moves that meet; the order changed by hand; the dialog; the search finding a subtask; the key; "Add a subtask" in a card item's menu, since a card item with no subtasks has no plus; the toggle for all in `UserSettings`; subtasks in the export and the import.
 
+### As built in 0.3.7.0, the second piece
+
+- **Built**: `SubtaskService.MoveUnderAsync` and `MakeItemAsync`, with the refusal as `SubtaskMove`; a subtask dragged onto an item or onto a subtask (`SubtaskDrag`), and its menu, which does the same and the order by hand. Escape closes the box of an item with no subtask; the count on a card is smaller.
+- **Different from the plan**: a subtask made an item goes into the projects its parent is in, with no label; nothing is dropped "onto the list" for that, the menu does it. An item made a subtask keeps its star in the database, unseen, and has it back when it is an item again. An archived item is neither made a subtask nor given one by a move.
+- **To decide**: how an item is made a subtask in a page. The service does it and no control asks for it. A list's rows are not dragged today, and a row's title is a button, which Firefox does not start a drag from; on a card an item is dragged already, to another card, so a drop onto an item there would be read two ways. Proposed: in the item's dialog, "Make it a subtask of", which a touch screen needs anyway, and a drag of a list's row onto another row after that, with the refusal said above the list.
+- **Still not built**: the dialog; the search finding a subtask; the key; "Add a subtask" for a card item that has none; the toggle for all in `UserSettings`; the export and the import.
+
 ## The look, for both steps
 
 - **A card**: when an item of the card has subtasks, the card's header gets a toggle that opens all of them, a little indented. A parent shows its count, "0/2", which opens that one item.

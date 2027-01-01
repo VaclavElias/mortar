@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace Mortar.Web.Components.Shared;
@@ -7,7 +8,7 @@ namespace Mortar.Web.Components.Shared;
 /// changes a subtask through the services and keeps nothing of what it is handed: the list or the board hears
 /// of the change (<see cref="ChangeNotifier"/>) and reads the item again, with its subtasks.
 /// </summary>
-public partial class SubtaskRows(SubtaskService subtaskService, ItemService itemService) : CancellableComponent
+public partial class SubtaskRows(SubtaskService subtaskService, ItemService itemService, SubtaskDrag subtaskDrag) : CancellableComponent
 {
     private ElementReference _addBox;
     private string _newText = "";
@@ -41,6 +42,24 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
     [Parameter]
     public bool IsOnCard { get; set; }
 
+    /// <summary>
+    /// The other items shown beside this one that a subtask can go under, which the menu of each subtask offers.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<(int Id, string Title)> Parents { get; set; } = [];
+
+    /// <summary>
+    /// Raised by Escape in the add box while the item has no subtask: whoever opened the box closes it.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>
+    /// Raised with the item a subtask was moved under by the menu, so its subtasks can be shown.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnMovedUnder { get; set; }
+
     // A row takes the density as a list's row or a card's item does.
     private string RowClass => IsOnCard
         ? "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6"
@@ -70,6 +89,54 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
         if (string.IsNullOrWhiteSpace(_newText)) return;
 
         await subtaskService.AddAsync(ParentId, _newText);
+    }
+
+    private async Task CloseOnEscapeAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape" || Subtasks.Count > 0) return;
+
+        _newText = "";
+
+        await OnClose.InvokeAsync();
+    }
+
+    // Under its own item a subtask goes before the one that is named, or below them all; under another it goes
+    // to the end, and that item shows its subtasks.
+    private async Task MoveAsync(Subtask subtask, int parentId, int? beforeId)
+    {
+        var isLast = Subtasks.Count == 1;
+
+        await subtaskService.MoveUnderAsync(subtask.Id, parentId, beforeId);
+
+        if (parentId == ParentId) return;
+
+        await OnMovedUnder.InvokeAsync(parentId);
+        await CloseWhenEmptyAsync(isLast);
+    }
+
+    private async Task MakeItemAsync(Subtask subtask)
+    {
+        var isLast = Subtasks.Count == 1;
+
+        await subtaskService.MakeItemAsync(subtask.Id);
+        await CloseWhenEmptyAsync(isLast);
+    }
+
+    // An item whose last subtask the menu sent away is closed, and not left open over an empty box.
+    private async Task CloseWhenEmptyAsync(bool wasLast)
+    {
+        if (wasLast) await OnClose.InvokeAsync();
+    }
+
+    // A dragged subtask takes the place of the one it is dropped on: before it, or after it when it came from
+    // above among the same subtasks, where "before" would leave it where it was.
+    private async Task DropOnAsync(Subtask target)
+    {
+        var ids = Subtasks.Select(subtask => subtask.Id).ToList();
+        var (from, onto) = (subtaskDrag.DraggedId is { } draggedId ? ids.IndexOf(draggedId) : -1, ids.IndexOf(target.Id));
+        int? beforeId = from >= 0 && from < onto ? (onto + 1 < ids.Count ? ids[onto + 1] : null) : target.Id;
+
+        await subtaskDrag.DropUnderAsync(ParentId, beforeId);
     }
 
     private async Task RenameAsync(Subtask subtask, string title)

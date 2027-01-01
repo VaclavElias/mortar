@@ -7,10 +7,16 @@ namespace Mortar.Web.Components.Shared;
 /// board's (<see cref="Board"/>): a tick's answer goes to the page, which takes it in for every card. What the user
 /// may do to the item, tick and archive it, is the item's to say; dragging it out and labelling it are the card's.
 /// </summary>
-public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clipboard clipboard) : CancellableComponent
+public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clipboard clipboard, SubtaskDrag subtaskDrag) : CancellableComponent
 {
     [Parameter, EditorRequired]
     public required BoardItem Item { get; set; }
+
+    /// <summary>
+    /// The items of the card, of which a subtask of this one is offered those it can go under.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<BoardItem> Items { get; set; } = [];
 
     /// <summary>
     /// The card that shows the item, whose project's labels the item shows here.
@@ -78,6 +84,28 @@ public partial class CardItem(ItemService itemService, LabelDrag labelDrag, Clip
         Open.Toggle(Item.Id);
 
         await OnOpenChanged.InvokeAsync();
+    }
+
+    private async Task ShowSubtasksAsync(int itemId)
+    {
+        Open.Show(itemId);
+
+        await OnOpenChanged.InvokeAsync();
+    }
+
+    // A dragged subtask goes under this item, which then shows its subtasks; anything else that is dropped here
+    // is a label from the sidebar.
+    private async Task DropAsync()
+    {
+        if (subtaskDrag.DraggedId is null || !Item.CanChange)
+        {
+            await labelDrag.DropAsync(Item.Id, Card.ProjectId);
+
+            return;
+        }
+
+        await subtaskDrag.DropUnderAsync(Item.Id);
+        await ShowSubtasksAsync(Item.Id);
     }
 
     private async Task ArchiveAsync()

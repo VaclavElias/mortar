@@ -1,12 +1,20 @@
 @* The subtasks of an item, as rows under it in a list or on a card, and the box that adds one. A subtask has a
    tick and a title and nothing else; whoever may change the item ticks, renames and deletes it here, and adds
    one below. The rows stand further in than their item: in a list under its title, on a card a step in. The box
-   is emptied in the browser as its form is sent (wwwroot/boxes.js), as every add box is. *@
+   is emptied in the browser as its form is sent (wwwroot/boxes.js), as every add box is.
+   A subtask is dragged onto another item, to go under it, and onto a subtask, to stand in its place; its menu
+   does the same for a touch screen, and makes it an item of its own. The row cannot be dragged while its name
+   is typed, or the pointer could not select in the box. Escape in the box of an item with no subtasks yet
+   closes it: the box was opened to add the first, and the user thought again. *@
 @inherits CancellableComponent
 
-@foreach (var subtask in Subtasks)
+@for (var index = 0; index < Subtasks.Count; index++)
 {
-    <li class="@RowClass" @key="@($"subtask-{subtask.Id}")">
+    var subtask = Subtasks[index];
+    var (previous, afterNext) = (index > 0 ? Subtasks[index - 1] : null, index + 2 < Subtasks.Count ? Subtasks[index + 2] : null);
+    var isLast = index == Subtasks.Count - 1;
+
+    <li class="@RowClass" draggable="@(CanChange && _renamingId != subtask.Id ? "true" : "false")" ondragover="event.preventDefault();" @ondragstart="() => subtaskDrag.Start(subtask.Id)" @ondragend="subtaskDrag.End" @ondrop="() => DropOnAsync(subtask)" @ondrop:preventDefault="true" @key="@($"subtask-{subtask.Id}")">
         <DoneTick ItemId="subtask.Id" IsDone="subtask.IsDone" CanChange="CanChange" Label="@($"Done: {subtask.Title}")" Class="@IndentClass" />
 
         @if (_renamingId == subtask.Id)
@@ -21,7 +29,8 @@
         {
             <span class="row-title min-w-0 flex-fill @(subtask.IsDone ? "text-decoration-line-through fg-3" : "")">@subtask.Title</span>
 
-            @if (CanChange)
+            @* A card has room for one button, so renaming and deleting are in the menu there. *@
+            @if (CanChange && !IsOnCard)
             {
                 <button type="button" class="btn-text theme-secondary btn-icon btn-sm" aria-label="Rename: @subtask.Title" title="Rename" @onclick="() => _renamingId = subtask.Id">
                     <Icon Name="IconName.Pencil" />
@@ -30,15 +39,43 @@
                     <Icon Name="IconName.Trash" />
                 </button>
             }
+
+            @if (CanChange)
+            {
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Move: @subtask.Title" title="Move: a subtask can be dragged too">
+                    <Icon Name="IconName.More" />
+                </button>
+                <div class="menu moves-subtask">
+                    @if (IsOnCard)
+                    {
+                        <button type="button" class="menu-item" @onclick="() => _renamingId = subtask.Id"><Icon Name="IconName.Pencil" /> Rename</button>
+                        <button type="button" class="menu-item theme-danger" @onclick="() => _deletingId = subtask.Id"><Icon Name="IconName.Trash" /> Delete</button>
+                    }
+
+                    <button type="button" class="menu-item" disabled="@(previous is null)" @onclick="() => MoveAsync(subtask, ParentId, previous?.Id)"><Icon Name="IconName.ArrowUp" /> Move up</button>
+                    <button type="button" class="menu-item" disabled="@isLast" @onclick="() => MoveAsync(subtask, ParentId, afterNext?.Id)"><Icon Name="IconName.ArrowDown" /> Move down</button>
+                    <button type="button" class="menu-item" @onclick="() => MakeItemAsync(subtask)"><Icon Name="IconName.ArrowLeft" /> Make it an item</button>
+
+                    @if (Parents.Count > 0)
+                    {
+                        <div class="menu-header">Move under</div>
+
+                        @foreach (var (parentId, parentTitle) in Parents)
+                        {
+                            <button type="button" class="menu-item" @key="@($"under-{parentId}")" @onclick="() => MoveAsync(subtask, parentId, null)"><span class="text-truncate">@parentTitle</span></button>
+                        }
+                    }
+                </div>
+            }
         }
     </li>
 }
 
 @if (CanChange)
 {
-    <li class="@RowClass" @key="@($"subtask-add-{ParentId}")">
+    <li class="@RowClass" ondragover="event.preventDefault();" @ondrop="() => subtaskDrag.DropUnderAsync(ParentId)" @ondrop:preventDefault="true" @key="@($"subtask-add-{ParentId}")">
         <form class="d-flex gap-2 flex-fill @IndentClass @(IsOnCard ? "" : "pe-3")" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" data-add-box @onsubmit="AddAsync">
-            <input type="text" class="form-control form-control-sm" placeholder="Add a subtask" aria-label="Add a subtask to: @ParentTitle" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @ref="_addBox" @bind="_newText" @bind:event="oninput" />
+            <input type="text" class="form-control form-control-sm" placeholder="Add a subtask" aria-label="Add a subtask to: @ParentTitle" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @ref="_addBox" @bind="_newText" @bind:event="oninput" @onkeydown="CloseOnEscapeAsync" />
             <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newText))">Add</button>
         </form>
     </li>
