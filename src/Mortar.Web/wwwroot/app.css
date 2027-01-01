@@ -89,7 +89,7 @@ textarea.grows {
 }
 
 /* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
-   nothing for the roomy rows Mortar starts with. A row of a list is item-row, an item of a card card-item in
+   nothing for the roomy rows Mortar starts with. A row of a list is item-row in its item-rows, an item of a card card-item in
    its card-items. The text keeps its size, with its lines closer in the tightest rows alone; the room around it,
    the boxes and the buttons get smaller, through
    Bootstrap's own variables where it has one. A label and a project's chip in a row get smaller with it, their
@@ -139,7 +139,6 @@ textarea.grows {
 }
 
 [data-density] :is(.item-row, .card-item) {
-    --bs-list-group-item-padding-y: var(--density-row-padding);
     line-height: var(--density-line-height, inherit);
 }
 
@@ -177,11 +176,11 @@ textarea.grows {
     --bs-chip-font-size: var(--bs-font-size-xs);
 }
 
-[data-density] .card-item {
+[data-density] :is(.card-item, .item-row) {
     padding-block: var(--density-row-padding);
 }
 
-[data-density] .card-items {
+[data-density] :is(.card-items, .item-rows) {
     gap: var(--density-card-gap);
 }
 

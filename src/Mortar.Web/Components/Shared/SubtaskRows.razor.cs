@@ -72,13 +72,11 @@ public partial class SubtaskRows(SubtaskService subtaskService, ItemService item
     // A row takes the density as a list's row or a card's item does; in the dialog it is a card's item with no step in.
     private string RowClass => Place switch
     {
-        SubtaskPlace.List => "item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-9 md:ps-12 pe-0",
+        SubtaskPlace.List => "item-row d-flex align-items-start md:align-items-center gap-3 ps-3 pe-1 py-1 rounded-3 bg-1 ms-9 md:ms-12",
         SubtaskPlace.Card => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1 ms-6",
         _ => "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-1 py-1 rounded-3 bg-1"
     };
 
-    // In a list the tick stands under its item's title, which the row's own padding does not reach from md up.
-    private string IndentClass => Place == SubtaskPlace.List ? "md:ms-10" : "";
 
     // An item opened in a list with nothing under it was opened to add a subtask, so its box takes the focus.
     protected override async Task OnAfterRenderAsync(bool firstRender)

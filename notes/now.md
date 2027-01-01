@@ -12,14 +12,12 @@ Mortar runs on an Azure web app. You can sign in with Google or Microsoft, add i
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- **Subtasks, the third piece of step 2 (0.3.8.0)** - waits on your review, uncommitted. It needs no script.
-    - Built: the item's dialog has "Subtasks" under the notes, with the same rows as a list: add, tick, rename, delete, order. An item with no subtasks is made the subtask of another there, "Or make this item a subtask of", which offers the open items that share a project with it; what was typed is stored first, an item with notes, labels, several projects or subtasks is refused with the reason, and the dialog closes when it went. A word of a subtask finds its item in the search. T on a row shows its subtasks or opens the box for the first.
-    - Your two comments: the count of an Azure DevOps story on a card is the small one; the box that adds a subtask has `my-1`, in a list, on a card and in the dialog.
-    - Checked: the build with no warnings; 539 tests; NDepend, ND1407 alone; in a browser on a database of my own: the dialog's subtasks, the refusal for notes typed and not yet stored, the move and the dialog closing, the search, the key, the box's margin.
-    - Not checked: the Azure DevOps count on a card in a browser (one class, as the native count has); dark mode and 390 px for the dialog's part; Firefox; a touch screen; a member of a shared project in a browser.
-    - Found on the way, and yours to decide: on LocalDB a list's read was once the victim of a deadlock with a move of a subtask; the page went on working. Azure SQL cannot have it by default. What I propose is in [decisions.md](decisions.md#known-gaps).
-    - Dropped by your word (2027-01-01): remembering which subtasks are open. Azure DevOps does not, and it was not missed.
-    - Left: a list's row dragged onto another to make it a subtask; "Add a subtask" for a card item that has none; subtasks in the export and the import.
+- **A list's rows as soft blocks, a search that opens subtasks, snapshot reads (0.3.9.0)** - waits on your review, uncommitted. No script.
+    - Built: a row of a list is a soft block with room round it, as an item of a card is, with no line between rows, its subtasks a step in; the sprints of Azure DevOps in a project follow. It is a trial of yours: say if it stays. A search opens the subtasks of an item it found by a word of one, once, as the list loads. The tests' database reads by snapshot, as Azure SQL does.
+    - For you to run, once, with the app stopped, so the development database reads by snapshot too: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE Mortar SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE"`. The hosted database needs nothing if it has Azure SQL's default; `SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()` says so with 1.
+    - Checked: the build with no warnings; 544 tests, twice; NDepend, ND1407 alone; in a browser on a database of my own, reading by snapshot: a project's list with subtasks, a selected row, the sprints from a made-up Azure DevOps, dark mode, 390 px with no overflow, the search opening an item.
+    - Not checked: the densities with the new rows, Firefox, a touch screen.
+    - Left of the subtasks: a list's row dragged onto another to make it a subtask; "Add a subtask" for a card item that has none; subtasks in the export and the import.
 
 ## 1. Roadmap
 
@@ -32,7 +30,7 @@ What is in hand first, then what is next, in the order I think it should go.
 - ⬜ **M5, Azure DevOps** - the same shape as M4 behind the same abstraction.
 - 🟡 **Subtasks, and Azure DevOps as a trial** - ahead of M4, by your word of 2027-01-01 → [plans/subtasks-and-azure-devops.md](plans/subtasks-and-azure-devops.md).
     - ✅ Step 1: sprints of Azure DevOps in a linked project, read-only and in memory (0.3.5.0). The settings it needs are in the summary of `AzureDevOpsOptions`; not checked in Firefox or in the densities.
-    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). Moving a subtask is in too (0.3.7.0). The third piece, the dialog, an item made a subtask there, the search and the key, is built (0.3.8.0) and waits on your review.
+    - 🟡 Step 2: Mortar's own subtasks, an item with a parent, one level deep. The first piece is in (0.3.6.0, script 002). Moving a subtask (0.3.7.0) and the dialog, the search and the key (0.3.8.0) are in too. What is left is named in Section 0.
 - 💡 **M7, later** - what has no date yet, in no order:
     - Saved searches, decided in detail → [decisions.md](decisions.md#for-m7-later).
     - Live pages for others: telling somebody else who sees a shared project of a change, and a second instance of the app → [decisions.md](decisions.md#for-m7-later).
@@ -46,6 +44,7 @@ What is in hand first, then what is next, in the order I think it should go.
 
 Newest first, a line each. What a piece of work did is in its commit. Work that waits on your review is in Section 0, with what was checked; once it is committed it is a line here.
 
+- 2027-01-01 - The item's dialog has its subtasks and makes an item a subtask; T shows a row's subtasks (0.3.8.0).
 - 2027-01-01 - A subtask is moved, by drag and by its menu (0.3.7.0).
 - 2027-01-01 - An item has subtasks, in the lists and on the cards, with script 002 (0.3.6.0).
 - 2027-01-01 - Azure DevOps sprints show in a linked project, a trial in memory, tried with a real sprint (0.3.5.0).

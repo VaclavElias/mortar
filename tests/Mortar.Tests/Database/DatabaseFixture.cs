@@ -146,6 +146,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await ExecuteAsync($"{_server};Database=master", $"CREATE DATABASE [{_databaseName}]");
+
+        // A read takes no lock, as on Azure SQL, where this is on from the start and a read is never the victim of a deadlock.
+        await ExecuteAsync($"{_server};Database=master", $"ALTER DATABASE [{_databaseName}] SET READ_COMMITTED_SNAPSHOT ON");
         await UpgradeAsync(_firstVersion);
     }
 

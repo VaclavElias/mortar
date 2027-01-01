@@ -13,8 +13,10 @@ public class DatabaseErrorsTests(DatabaseFixture database) : IClassFixture<Datab
         await using var connection = new SqlConnection(database.ConnectionString);
         await connection.OpenAsync(token);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(token);
-        await using var lockItems = new SqlCommand("SELECT COUNT(*) FROM Items WITH (TABLOCKX, HOLDLOCK)", connection, transaction);
-        await lockItems.ExecuteScalarAsync(token);
+        // The database reads by snapshot, so a read waits for no row that is being written: what it does wait for
+        // is a change of the table itself, which this begins and never commits.
+        await using var lockItems = new SqlCommand("ALTER TABLE dbo.Items SET (LOCK_ESCALATION = AUTO)", connection, transaction);
+        await lockItems.ExecuteNonQueryAsync(token);
 
         using var leaving = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
         var load = () => services.GetRequiredService<ItemQueries>().GetInboxAsync(leaving.Token);

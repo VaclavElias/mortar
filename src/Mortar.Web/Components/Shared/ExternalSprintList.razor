@@ -57,7 +57,7 @@
             }
             else
             {
-                <ul class="@(IsOnCard ? "card-items list-unstyled vstack gap-2 mb-0" : "list-group list-group-flush")" @key="@($"items-{sprint.Name}")">
+                <ul class="@(IsOnCard ? "card-items" : "item-rows") list-unstyled vstack gap-2 mb-0" @key="@($"items-{sprint.Name}")">
                     @foreach (var item in sprint.Items)
                     {
                         var isOpen = _open.Contains(item.Id);

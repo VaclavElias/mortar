@@ -34,6 +34,17 @@ public sealed class SearchQuery
     internal IReadOnlyList<string> Patterns { get; private set; } = [];
 
     /// <summary>
+    /// Whether a word of the search is in one of the item's subtasks, so that the item a search found is shown
+    /// with them: the word may be in no other place of it. The filters are no words.
+    /// </summary>
+    public static bool FindsSubtaskOf(string? text, ItemSummary item)
+    {
+        var words = (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(part => !new SearchQuery().TakeFilter(part)).Take(SearchPattern.MaxWords).ToList();
+
+        return item.Subtasks.Any(subtask => words.Exists(word => subtask.Title.Contains(word, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
     /// The names of the labels an item must carry, as they are written in a filter.
     /// </summary>
     internal IReadOnlyList<string> Labels => _labels;

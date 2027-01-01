@@ -1,6 +1,6 @@
 @* The subtasks of an item, as rows under it in a list or on a card, and the box that adds one. A subtask has a
    tick and a title and nothing else; whoever may change the item ticks, renames and deletes it here, and adds
-   one below. The rows stand further in than their item: in a list under its title, on a card a step in. The box
+   one below. The rows stand a step further in than their item, in a list and on a card. The box
    is emptied in the browser as its form is sent (wwwroot/boxes.js), as every add box is.
    A subtask is dragged onto another item, to go under it, and onto a subtask, to stand in its place; its menu
    does the same for a touch screen, and makes it an item of its own. The row cannot be dragged while its name
@@ -16,7 +16,7 @@
     var isLast = index == Subtasks.Count - 1;
 
     <li class="@RowClass" draggable="@(CanChange && _renamingId != subtask.Id ? "true" : "false")" ondragover="event.preventDefault();" @ondragstart="() => subtaskDrag.Start(subtask.Id)" @ondragend="subtaskDrag.End" @ondrop="() => DropOnAsync(subtask)" @ondrop:preventDefault="true" @key="@($"subtask-{subtask.Id}")">
-        <DoneTick ItemId="subtask.Id" IsDone="subtask.IsDone" CanChange="CanChange" Label="@($"Done: {subtask.Title}")" Class="@IndentClass" OnTicked="_ => OnChanged.InvokeAsync()" />
+        <DoneTick ItemId="subtask.Id" IsDone="subtask.IsDone" CanChange="CanChange" Label="@($"Done: {subtask.Title}")" OnTicked="_ => OnChanged.InvokeAsync()" />
 
         @if (_renamingId == subtask.Id)
         {
@@ -75,7 +75,7 @@
 @if (CanChange)
 {
     <li class="@RowClass" ondragover="event.preventDefault();" @ondrop="DropAtEndAsync" @ondrop:preventDefault="true" @key="@($"subtask-add-{ParentId}")">
-        <form class="d-flex gap-2 flex-fill my-1 @IndentClass @(Place == SubtaskPlace.List ? "pe-3" : "")" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" data-add-box @onsubmit="AddAsync">
+        <form class="d-flex gap-2 flex-fill my-1" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" data-add-box @onsubmit="AddAsync">
             <input type="text" class="form-control form-control-sm" placeholder="Add a subtask" aria-label="Add a subtask to: @ParentTitle" maxlength="@Item.TitleMaxLength" disabled="@IsReadOnly" @ref="_addBox" @bind="_newText" @bind:event="oninput" @onkeydown="CloseOnEscapeAsync" />
             <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsReadOnly || string.IsNullOrWhiteSpace(_newText))">Add</button>
         </form>

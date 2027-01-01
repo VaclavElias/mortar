@@ -64,4 +64,17 @@ public class SearchQueryTests
     {
         SearchQuery.Of(text).IsEmpty.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("door", true)]
+    [InlineData("paint DOOR", true)]
+    [InlineData("paint", false)]
+    [InlineData("label:door", false)]
+    [InlineData(null, false)]
+    public void AWordInASubtask_IsFound_AndAFilterIsNoWord(string? text, bool isFound)
+    {
+        var item = new ItemSummary { Id = 1, OwnerId = 1, Title = "Paint the shed", Subtasks = [new Subtask(2, "Sand the door", false)] };
+
+        SearchQuery.FindsSubtaskOf(text, item).Should().Be(isFound);
+    }
 }

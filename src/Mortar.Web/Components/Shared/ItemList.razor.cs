@@ -13,6 +13,7 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     private readonly ListedItems _listed = new();
     private readonly LatestRequest _loads = new();
     private readonly OpenSubtasks _subtasks = new();
+    private bool _isLoadedOnce;
 
     // The items that came from elsewhere while the user was typing or dragging here: they wait to be asked for.
     private readonly HashSet<int> _heldIds = [];
@@ -33,6 +34,13 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
     /// </summary>
     [Parameter, EditorRequired]
     public Func<CancellationToken, Task<List<ItemSummary>>> Load { get; set; } = default!;
+
+    /// <summary>
+    /// Says of an item whether its subtasks are shown as the list is first loaded, as a search does for an item
+    /// it found by a word of a subtask. After that the user opens and closes them.
+    /// </summary>
+    [Parameter]
+    public Func<ItemSummary, bool>? OpensSubtasks { get; set; }
 
     /// <summary>
     /// Shows the box that adds an item: to <see cref="ProjectId"/> when it is set, otherwise to the inbox.
@@ -207,6 +215,16 @@ public partial class ItemList(ItemService itemService, ItemPlacementService plac
 
         if (!_loads.IsLatest(request)) return;
 
+        // Only the first load opens subtasks by itself: what the user closed stays closed.
+        if (OpensSubtasks is { } opens && !_isLoadedOnce)
+        {
+            foreach (var item in items.Where(opens))
+            {
+                _subtasks.Show(item.Id);
+            }
+        }
+
+        _isLoadedOnce = true;
         _projects = projects;
         _labels = labels;
         _listed.Take(items, _heldIds);

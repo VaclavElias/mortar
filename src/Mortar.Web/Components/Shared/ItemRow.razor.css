@@ -1,8 +1,7 @@
-/* A row under the pointer is in the grey Bootstrap gives a list's row that is a link (list-group-item-action,
-   which would also grey its text), and so is the one the keys act on. One that a dragged label is over keeps
-   that colour. */
+/* A row under the pointer is in the next grey, as an item of a card is, and so is the one the keys act on. One
+   that is selected or that a dragged label is over keeps that colour. */
 .item-row:is(:hover, :has(:focus-visible)):not(.bg-subtle-primary) {
-    background-color: var(--bs-list-group-action-hover-bg);
+    background-color: var(--bs-bg-2);
 }
 
 /* The plus that adds a first subtask shows while the pointer is over its row, while something in the row has the

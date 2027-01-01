@@ -23,7 +23,7 @@ public partial class ExternalSprintList(ExternalSprintQueries queries) : Cancell
     // A row takes the density as a list's row or a card's item does.
     private string RowClass => IsOnCard
         ? "card-item d-flex align-items-start md:align-items-center gap-2 ps-3 pe-2 py-1 rounded-3 bg-1"
-        : "item-row list-group-item d-flex align-items-start md:align-items-center gap-3 ps-3 pe-3";
+        : "item-row d-flex align-items-start md:align-items-center gap-3 ps-3 pe-3 py-1 rounded-3 bg-1";
 
     // The component is reused when the page goes from one project to another.
     protected override async Task OnParametersSetAsync()
